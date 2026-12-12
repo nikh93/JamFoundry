@@ -543,4 +543,409 @@ public:
 };
 
 FreeRecordingTests freeRecordingTests;
+
+// A chain that halves the signal, counts its calls and can be slowed down.
+struct CountingChain final : TrackProcessor
+{
+    void prepare(double, int) override {}
+    void process(float* mono, float* left, float* right, int numSamples) noexcept override
+    {
+        ++calls;
+        if (const auto wait = delayMs.load(); wait > 0)
+            juce::Thread::sleep(wait);
+        for (int sample = 0; sample < numSamples; ++sample)
+            left[sample] = right[sample] = mono[sample] * 0.5f;
+    }
+    int latencySamples() const override { return 0; }
+    std::atomic<int> calls { 0 };
+    static inline std::atomic<int> delayMs { 0 };
+};
+
+class AutoFreezeTests final : public juce::UnitTest
+{
+public:
+    AutoFreezeTests() : UnitTest("Automatic freeze: recordings rest frozen", "DAW") {}
+
+    void runTest() override
+    {
+        beginTest("A recording through a chain is frozen as it is recorded, keeps its dry original and stays editable");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        juce::AudioDeviceManager devices;
+        devices.addAudioDeviceType(std::make_unique<SilentDeviceType>());
+        devices.setCurrentAudioDeviceType("Silent", true);
+        juce::AudioDeviceManager::AudioDeviceSetup setup;
+        setup.outputDeviceName = setup.inputDeviceName = "Silent";
+        setup.sampleRate = rate;
+        setup.bufferSize = 256;
+        const auto opened = devices.setAudioDeviceSetup(setup, true);
+        expect(opened.isEmpty() && devices.getCurrentAudioDevice() != nullptr, opened);
+        if (devices.getCurrentAudioDevice() == nullptr)
+            return;
+
+        constexpr int block = 256;
+        ArrangementEngine engine;
+        engine.prepare(rate, block);
+        ArrangementController controller(engine, devices, [] { return 0; });
+        const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryFreeze-" + juce::Uuid().toString());
+        expect(controller.saveAs(folder.getChildFile("Freeze.tonproj")).wasOk());
+        juce::StringArray messages;
+        controller.onMessage = [&messages](const juce::String& message) { messages.add(message); };
+        controller.setAutoFreezeDelayMs(100);
+        controller.setCountIn(false);
+        controller.setTempo(120.0, 4, 4); // a typed tempo: no free recording
+        CountingChain::delayMs = 0;
+        std::vector<std::shared_ptr<CountingChain>> chains;
+        controller.setTrackFxHandlers([&chains] { chains.push_back(std::make_shared<CountingChain>()); return chains.back(); },
+                                      [](TrackProcessor&, const juce::ValueTree&) {});
+        const auto id = controller.state().tracks[1].id; // "DI / Mikro", device input 1
+        controller.setTrackFx(id, juce::ValueTree("Sound"), true, false);
+        expect(chains.size() == 1);
+        if (chains.empty())
+            return;
+        auto& chain = *chains.front();
+        const auto track = [&]() -> const Track& { return *controller.state().findTrack(id); };
+        const auto freezeFiles = [&] { return folder.getChildFile("Audio/Freeze").findChildFiles(juce::File::findFiles, false, "*.wav"); };
+
+        const auto played = recording(1.5, [](auto& buffer) { for (int index = 0; index < 4; ++index) pluck(buffer, 0.1 + index * 0.3, 0.12); });
+        const auto run = [&](bool withInput)
+        {
+            juce::AudioBuffer<float> out(2, block);
+            float peak = 0.0f;
+            for (int at = 0; at + block <= static_cast<int>(played->length()); at += block)
+            {
+                const float* inputs[] { played->samples.getReadPointer(0, at) };
+                out.clear();
+                engine.process(inputs, withInput ? 1 : 0, nullptr, nullptr, out.getWritePointer(0), out.getWritePointer(1), block);
+                peak = std::max(peak, out.getMagnitude(0, block));
+                if ((at / block) % 32 == 31)
+                    juce::Thread::sleep(5); // far faster than real time: give the disk writer a moment
+            }
+            return peak;
+        };
+        const auto waitFor = [](const std::function<bool()>& done)
+        {
+            for (int round = 0; round < 500 && ! done(); ++round)
+                juce::MessageManager::getInstance()->runDispatchLoopUntil(20);
+            return done();
+        };
+
+        // REC with no track armed takes the selected one - and lets go of it again.
+        controller.toggleRecord(1);
+        expect(engine.isRecording() && track().armed);
+        const auto recordCalls = chain.calls.load();
+        run(true);
+        controller.stop();
+        expectGreaterThan(chain.calls.load(), recordCalls); // heard through the chain while it records
+        expect(! track().armed);
+        expect(waitFor([&] { return ! track().clips.empty(); }), messages.joinIntoString(" | "));
+        if (track().clips.empty())
+            return;
+
+        // What was heard is the recording, frozen from the start: no render, no waiting.
+        // The dry original lies beside it.
+        const auto printFile = track().clips[0].file;
+        const auto dryFile = track().clips[0].dryFile;
+        expect(track().clips.size() == 1 && track().clips[0].hasOriginal() && printFile.existsAsFile() && dryFile.existsAsFile() && printFile != dryFile);
+        expect(track().clips[0].source != nullptr && track().clips[0].source->numChannels() == 2);
+        expect(controller.isTrackFrozen(id) && track().restsOnPrints() && ! track().originals && ! track().keepLive);
+        expect(track().recordedSound.isValid() && track().fx->enabled.load());
+        expectEquals(freezeFiles().size(), 0);
+
+        // Playback plays the recording: the chain rests.
+        auto calls = chain.calls.load();
+        controller.togglePlay();
+        const auto printPeak = run(false);
+        controller.stop();
+        expectGreaterThan(printPeak, 0.01f);
+        expectEquals(chain.calls.load(), calls);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(400); // and no render starts while the transport rests
+        expect(! controller.isFreezing(id));
+        expectEquals(freezeFiles().size(), 0);
+
+        // One undo takes the take away, redo brings it back frozen.
+        expect(controller.undo());
+        expect(track().clips.empty());
+        expect(controller.redo());
+        expect(controller.isTrackFrozen(id));
+
+        // Armed, the input is still heard through the chain.
+        controller.modify([&](ArrangementState& state) { state.findTrack(id)->armed = true; });
+        calls = chain.calls.load();
+        run(true);
+        expectGreaterThan(chain.calls.load(), calls);
+        controller.modify([&](ArrangementState& state) { state.findTrack(id)->armed = false; });
+
+        // Thawed, the dry original plays through the chain - and sounds like the recording.
+        controller.unfreezeTrack(id);
+        expect(track().originals && track().keepLive && ! controller.isTrackFrozen(id), messages.joinIntoString(" | "));
+        expect(waitFor([&] { return track().clips[0].dry != nullptr; }), messages.joinIntoString(" | "));
+        calls = chain.calls.load();
+        controller.togglePlay();
+        const auto livePeak = run(false);
+        controller.stop();
+        expectGreaterThan(chain.calls.load(), calls);
+        expectWithinAbsoluteError(livePeak, printPeak, 0.02f);
+
+        // Thawing is an undo step: back on the recording the chain rests again.
+        expect(controller.undo());
+        expect(controller.isTrackFrozen(id));
+        calls = chain.calls.load();
+        controller.togglePlay();
+        expectWithinAbsoluteError(run(false), printPeak, 0.02f);
+        controller.stop();
+        expectEquals(chain.calls.load(), calls);
+        expect(controller.redo());
+        expect(track().originals && ! controller.isTrackFrozen(id));
+
+        // Frozen again unchanged, the track simply plays the recording again.
+        controller.freezeTrack(id);
+        expect(controller.isTrackFrozen(id) && track().restsOnPrints() && ! track().keepLive && ! controller.isFreezing(id));
+        expect(track().clips[0].dry == nullptr); // the original rests on disk
+        expectEquals(freezeFiles().size(), 0);
+
+        // With a changed chain, freezing renders the originals through it.
+        controller.unfreezeTrack(id);
+        auto changed = juce::ValueTree("Sound");
+        changed.setProperty("gain", 3, nullptr);
+        controller.setTrackFx(id, changed, true, false);
+        expect(waitFor([&] { return track().clips[0].dry != nullptr; }));
+        controller.freezeTrack(id);
+        expect(waitFor([&] { return track().isFrozen(controller.state()); }), messages.joinIntoString(" | "));
+        expect(track().originals && ! track().keepLive && track().clips[0].file == printFile);
+        expectEquals(freezeFiles().size(), 1);
+        calls = chain.calls.load();
+        controller.togglePlay();
+        expectGreaterThan(run(false), 0.01f);
+        controller.stop();
+        expectEquals(chain.calls.load(), calls);
+
+        // Recording on the frozen track needs no thawing: it runs live while it records and is frozen anew.
+        engine.setPosition(0);
+        const auto firstRender = track().frozen != nullptr ? track().frozen->file : juce::File();
+        controller.toggleRecord(1);
+        expect(engine.isRecording());
+        run(true);
+        controller.stop();
+        expectGreaterThan(chain.calls.load(), calls);
+        expect(waitFor([&] { return ! track().clips.empty() && track().clips[0].file != printFile; }), messages.joinIntoString(" | "));
+        expect(track().clips[0].hasOriginal());
+        expect(waitFor([&] { return track().isFrozen(controller.state()) && track().frozen->file != firstRender; }), messages.joinIntoString(" | "));
+        expect(! firstRender.existsAsFile()); // the render it replaced is gone
+        expectEquals(freezeFiles().size(), 1);
+
+        // An edit thaws; the new freeze gives way the moment playback starts and comes back afterwards.
+        CountingChain::delayMs = 2;
+        changed.setProperty("gain", 4, nullptr);
+        controller.setTrackFx(id, changed, true, false);
+        expect(! controller.isTrackFrozen(id));
+        expect(waitFor([&] { return controller.isFreezing(id); }));
+        controller.togglePlay();
+        expect(engine.isPlaying() && ! controller.isFreezing(id) && ! controller.isTrackFrozen(id));
+        expect(engine.currentSnapshot()->tracks[1].processor != nullptr); // the chain is back before the first block
+        expectEquals(freezeFiles().size(), 1);                             // the broken-off render left no file
+        CountingChain::delayMs = 0;
+        expectGreaterThan(run(false), 0.01f);
+        controller.stop();
+        expect(waitFor([&] { return controller.isTrackFrozen(id); }), messages.joinIntoString(" | "));
+        expectEquals(freezeFiles().size(), 1);
+
+        // Thawed by hand, the track stays live until it is frozen by hand.
+        controller.unfreezeTrack(id);
+        expect(track().keepLive && ! controller.isTrackFrozen(id));
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
+        expect(! controller.isTrackFrozen(id) && ! controller.isFreezing(id));
+        controller.freezeTrack(id);
+        expect(waitFor([&] { return controller.isTrackFrozen(id); }), messages.joinIntoString(" | "));
+        expect(! track().keepLive);
+
+        // Saved and opened again, the recording still rests beside its original.
+        expect(controller.save().wasOk());
+        expect(controller.openProject(folder.getChildFile("Freeze.tonproj")).wasOk());
+        expect(track().clips.size() == 1 && track().clips[0].hasOriginal() && track().clips[0].dryFile.existsAsFile());
+        expect(track().originals && track().recordedSound.isValid());
+        expect(waitFor([&] { return controller.isTrackFrozen(id); }), messages.joinIntoString(" | "));
+
+        // Switched off, nothing freezes by itself, and a recording is the dry take as before.
+        controller.setAutoFreeze(false);
+        controller.setTrackFx(id, juce::ValueTree("Sound"), true, false);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
+        expect(! controller.isTrackFrozen(id) && ! controller.isFreezing(id));
+        engine.setPosition(0);
+        const auto before = track().clips[0].file;
+        controller.toggleRecord(1);
+        run(true);
+        controller.stop();
+        expect(waitFor([&] { return ! track().clips.empty() && track().clips[0].file != before && track().clips[0].source != nullptr; }), messages.joinIntoString(" | "));
+        expect(! track().clips[0].hasOriginal() && track().clips[0].source != nullptr && track().clips[0].source->numChannels() == 1);
+        folder.deleteRecursively();
+
+        rigRecording();
+    }
+
+    // The usual recording: the live rig on a Rig track.
+    void rigRecording()
+    {
+        beginTest("A recording of the rig keeps the dry guitar and the rig's sound; thawed, the track plays them");
+        juce::AudioDeviceManager devices;
+        devices.addAudioDeviceType(std::make_unique<SilentDeviceType>());
+        devices.setCurrentAudioDeviceType("Silent", true);
+        juce::AudioDeviceManager::AudioDeviceSetup setup;
+        setup.outputDeviceName = setup.inputDeviceName = "Silent";
+        setup.sampleRate = rate;
+        setup.bufferSize = 256;
+        devices.setAudioDeviceSetup(setup, true);
+        if (devices.getCurrentAudioDevice() == nullptr)
+            return;
+
+        constexpr int block = 256;
+        ArrangementEngine engine;
+        engine.prepare(rate, block);
+        ArrangementController controller(engine, devices, [] { return 0; });
+        const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryRig-" + juce::Uuid().toString());
+        expect(controller.saveAs(folder.getChildFile("Rig.tonproj")).wasOk());
+        juce::StringArray messages;
+        controller.onMessage = [&messages](const juce::String& message) { messages.add(message); };
+        controller.setAutoFreezeDelayMs(100);
+        controller.setCountIn(false);
+        controller.setTempo(120.0, 4, 4);
+        CountingChain::delayMs = 0;
+        std::vector<std::shared_ptr<CountingChain>> chains;
+        juce::StringArray configured;
+        controller.setTrackFxHandlers([&chains] { chains.push_back(std::make_shared<CountingChain>()); return chains.back(); },
+                                      [&configured](TrackProcessor&, const juce::ValueTree& settings) { configured.add(settings.getProperty("amp").toString()); });
+        controller.setRigSound([]
+        {
+            juce::ValueTree sound("Sound");
+            sound.setProperty("amp", "Plexi", nullptr);
+            return sound;
+        });
+        const auto id = controller.state().tracks[0].id; // "Gitarre (Rig)"
+        expect(controller.state().tracks[0].inputChannel < 0);
+        const auto track = [&]() -> const Track& { return *controller.state().findTrack(id); };
+        const auto freezeFiles = [&] { return folder.getChildFile("Audio/Freeze").findChildFiles(juce::File::findFiles, false, "*.wav"); };
+
+        // The "rig" doubles its input; the track chain (CountingChain) halves.
+        const auto played = recording(1.5, [](auto& buffer) { for (int index = 0; index < 4; ++index) pluck(buffer, 0.1 + index * 0.3, 0.12); });
+        const auto run = [&]
+        {
+            juce::AudioBuffer<float> out(2, block), rig(2, block);
+            float peak = 0.0f;
+            for (int at = 0; at + block <= static_cast<int>(played->length()); at += block)
+            {
+                const auto* dry = played->samples.getReadPointer(0, at);
+                for (int sample = 0; sample < block; ++sample)
+                    rig.getWritePointer(0)[sample] = rig.getWritePointer(1)[sample] = 2.0f * dry[sample];
+                out.clear();
+                engine.setRigInput(dry);
+                engine.process(nullptr, 0, rig.getReadPointer(0), rig.getReadPointer(1), out.getWritePointer(0), out.getWritePointer(1), block);
+                engine.setRigInput(nullptr);
+                peak = std::max(peak, out.getMagnitude(0, block));
+                if ((at / block) % 32 == 31)
+                    juce::Thread::sleep(5);
+            }
+            return peak;
+        };
+        const auto waitFor = [](const std::function<bool()>& done)
+        {
+            for (int round = 0; round < 500 && ! done(); ++round)
+                juce::MessageManager::getInstance()->runDispatchLoopUntil(20);
+            return done();
+        };
+        const auto play = [&]
+        {
+            engine.setPosition(0);
+            controller.togglePlay();
+            const auto peak = run();
+            controller.stop();
+            return peak;
+        };
+
+        controller.toggleRecord(0);
+        expect(engine.isRecording());
+        run();
+        controller.stop();
+        expect(waitFor([&] { return ! track().clips.empty(); }), messages.joinIntoString(" | "));
+        if (track().clips.empty())
+            return;
+        const auto clip = [&]() -> const Clip& { return track().clips[0]; };
+        expect(clip().hasOriginal() && clip().dryFile.existsAsFile() && clip().soundKey.isNotEmpty());
+        expect(track().recordedSound.getProperty("amp").toString() == "Plexi");
+        expect(controller.isTrackFrozen(id) && track().restsOnPrints() && ! track().fx->makesSound.load());
+        expect(chains.empty()); // no chain: the recording plays as it is
+        const auto printPeak = play();
+        expectGreaterThan(printPeak, 0.02f);
+
+        // Thawed: the rig's sound of the recording becomes the track's chain, the dry guitar plays through it.
+        controller.unfreezeTrack(id);
+        expect(chains.size() == 1 && configured.contains("Plexi"), messages.joinIntoString(" | "));
+        if (chains.empty())
+            return;
+        auto& chain = *chains.front();
+        expect(track().originals && track().keepLive && track().fx->makesSound.load() && track().fx->enabled.load() && ! controller.isTrackFrozen(id));
+        expect(waitFor([&] { return clip().dry != nullptr; }), messages.joinIntoString(" | "));
+        expect(clip().dry != nullptr && clip().dry->numChannels() == 1);
+        auto calls = chain.calls.load();
+        const auto livePeak = play();
+        expectGreaterThan(chain.calls.load(), calls);
+        expectWithinAbsoluteError(livePeak, printPeak / 4.0f, 0.02f); // the dry guitar (half the rig's level) through the halving chain
+
+        // Undone, the recording plays again - never through the chain on top.
+        expect(controller.undo());
+        expect(controller.isTrackFrozen(id) && track().fx->enabled.load());
+        calls = chain.calls.load();
+        expectWithinAbsoluteError(play(), printPeak, 0.02f);
+        expectEquals(chain.calls.load(), calls);
+        expect(controller.redo());
+        expect(! controller.isTrackFrozen(id));
+
+        // Frozen again unchanged: the recording, no render.
+        controller.freezeTrack(id);
+        expect(controller.isTrackFrozen(id) && track().restsOnPrints() && ! controller.isFreezing(id));
+        expectEquals(freezeFiles().size(), 0);
+        calls = chain.calls.load();
+        expectWithinAbsoluteError(play(), printPeak, 0.02f);
+        expectEquals(chain.calls.load(), calls);
+
+        // Re-amping reads the dry guitar, although the track rests on the recording.
+        controller.setReampSource(id);
+        expect(waitFor([&] { return clip().dry != nullptr; }));
+        expect(engine.currentSnapshot()->tracks[0].clips.size() == 1 && engine.currentSnapshot()->tracks[0].clips[0].original == clip().dry.get());
+        controller.setReampSource({});
+        expect(engine.currentSnapshot()->tracks[0].clips.size() == 1 && engine.currentSnapshot()->tracks[0].clips[0].original == clip().source.get());
+
+        // Saved and opened again, the track still knows what its chain is.
+        expect(controller.save().wasOk());
+        expect(controller.openProject(folder.getChildFile("Rig.tonproj")).wasOk());
+        expect(track().clips.size() == 1 && clip().hasOriginal() && track().fx->makesSound.load() && track().restsOnPrints());
+        expect(waitFor([&] { return clip().source != nullptr; }));
+        expect(chains.size() == 2);
+        calls = chains.back()->calls.load();
+        expectWithinAbsoluteError(play(), printPeak, 0.02f);
+        expectEquals(chains.back()->calls.load(), calls);
+
+        // A Rig track with effects of its own on top of the recording keeps them: they play, and it is not thawed over them.
+        const auto second = controller.addTrack("Gitarre 2", -1);
+        const auto secondIndex = controller.state().trackIndex(second);
+        controller.setTrackFx(second, juce::ValueTree("Sound"), true, false);
+        auto& post = *chains.back();
+        engine.setPosition(0);
+        controller.toggleRecord(secondIndex);
+        run();
+        controller.stop();
+        const auto other = [&]() -> const Track& { return *controller.state().findTrack(second); };
+        expect(waitFor([&] { return ! other().clips.empty() && other().clips[0].source != nullptr; }), messages.joinIntoString(" | "));
+        expect(other().restsOnPrints() && ! other().printsCarryChain());
+        controller.modify([&](ArrangementState& state) { state.findTrack(id)->mixer->muted = true; });
+        calls = post.calls.load();
+        expectWithinAbsoluteError(play(), printPeak / 2.0f, 0.02f);
+        expectGreaterThan(post.calls.load(), calls);
+        messages.clear();
+        controller.unfreezeTrack(second);
+        expect(other().restsOnPrints() && ! other().originals && ! other().fx->makesSound.load());
+        expect(messages.joinIntoString(" | ").contains("eigene Spur-Effekte"), messages.joinIntoString(" | "));
+        folder.deleteRecursively();
+    }
+};
+
+AutoFreezeTests autoFreezeTests;
 } // namespace

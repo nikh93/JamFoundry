@@ -25,9 +25,10 @@ Rechtsklick auf den Spurkopf: Umbenennen, Farbe, Spur-Effekte, Spur exportieren,
 
 ## Aufnehmen
 
-1. Spur(en) scharf schalten (●). Ist keine Spur scharf, wird die ausgewählte Spur genommen.
+1. Spur(en) scharf schalten (●). Ist keine Spur scharf, wird die ausgewählte Spur für diese Aufnahme genommen und danach wieder freigegeben.
 2. **REC** oder **F9**. Mit dem **Vorzähler** zählt das Metronom einen Takt vor.
 3. **Stop** oder **Leertaste** beendet die Aufnahme. Die Takes landen als WAV im Projektordner unter `Audio/`.
+4. Aufgenommen wird, was man hört – mit Amp und Effekten. Die Spur spielt danach diese fertige Datei und rechnet den Sound nicht noch einmal. Daneben liegt das trockene Gitarrensignal als Original (`… DI.wav`), siehe [Spuren einfrieren](#spuren-einfrieren-freeze).
 
 - Mehrere scharfe Spuren werden gleichzeitig aufgenommen (bis zu 32).
 - Die Treiberlatenz und die Latenz der Effektkette werden automatisch ausgeglichen.
@@ -80,7 +81,7 @@ Rechtsklick auf eine Audio-Spur → **Re-Amp: ins Live-Rig spielen**. Bei der Wi
 - Im Spurkopf leuchtet **RE-AMP**; ein Klick darauf schaltet aus. Im Tab RIG steht der Rig-Eingang über der Quellenwahl.
 - Gestoppt spielt wieder die Gitarre ins Rig.
 - Die Aufnahme wird nur um die Latenz des Rigs verschoben, nicht um die des Audio-Interfaces – das Signal verlässt das Programm nicht.
-- Am besten eignen sich trockene Aufnahmen (DI). Eingefrorene Spuren erst auftauen. Die Einstellung gilt für die Sitzung und wird nicht im Projekt gespeichert.
+- Gespielt wird das trockene Signal: bei einer Aufnahme ihr trockenes Original, auch wenn die Spur eingefroren die fertige Aufnahme spielt. Aufnahmen ohne Original (ältere Projekte, importiertes Audio) spielen, wie sie sind. Von Hand eingefrorene Spuren erst auftauen. Die Einstellung gilt für die Sitzung und wird nicht im Projekt gespeichert.
 
 Die Spurkette bearbeitet Clips und das Drum-Instrument einer Drum-Spur gleichermaßen und arbeitet in Stereo: Ausgeschaltete eingebaute Effekte lassen das Stereobild durch, eingeschaltete eingebaute Effekte sind mono, VST3-Plugins stereo. Return-Spuren erhalten so auch das Panorama der sendenden Spuren.
 
@@ -97,15 +98,39 @@ Statt jeder Spur einen eigenen Hall zu geben, teilen sich mehrere Spuren einen E
 
 ## Spuren einfrieren (Freeze)
 
-Spuren mit rechenintensiven NAMs, VST3-Effekten oder VST3-Drums lassen sich vorberechnen:
+Eine eingefrorene Spur spielt eine fertige Datei statt Amp, Effekten oder Instrument und kostet so gut wie keine Rechenleistung. Der Spurkopf zeigt dann ❄.
+
+**Aufnahmen sind von Anfang an eingefroren.** Beim Aufnehmen schreibt JamFoundry zwei Dateien: den Sound, wie man ihn hört (das spielt die Spur), und daneben das trockene Signal als Original. Nichts wird nachträglich berechnet.
+
+- **Rig-Spur** (der Normalfall): Aufgenommen wird das Live-Rig; das Original ist die trockene Gitarre am Rig-Eingang. Das Projekt merkt sich dazu den Sound des Rigs zum Zeitpunkt der Aufnahme.
+- **Spur mit trockenem Eingang und eigener Effektkette** (Insert): Aufgenommen wird, was die Kette beim Einspielen ausgibt; das Original ist der trockene Eingang.
+- **Auftauen** (Klick auf ❄, Rechtsklick → **Spur eingefroren** oder **Strg+Umschalt+U**): Jetzt spielt das trockene Original durch die Effektkette der Spur (**FX** im Spurkopf), und jede Änderung an Amp, Box und Effekten ist sofort zu hören. Eine Rig-Spur bekommt dabei den aufgenommenen Rig-Sound als eigene Kette. Die Spur bleibt live, bis sie wieder eingefroren wird.
+- **Wieder einfrieren:** Wurde an der Kette nichts geändert, spielt die Spur einfach wieder die Aufnahme. Sonst wird das Original einmal durch die geänderte Kette gerechnet (siehe unten).
+- Solange die Spur eingefroren ist, ruht ihre Kette: Änderungen im FX-Fenster hört man erst nach dem Auftauen. Das FX-Fenster sagt, in welchem Zustand die Spur ist.
+- Schneiden, Verschieben, Takes wählen und Dehnen gelten für Aufnahme und Original zugleich und tauen nicht auf.
+- **Aufnehmen** geht ohne Auftauen. Eine scharfe Spur mit trockenem Eingang, die ihren Eingang abhört (**IN**), hört man dabei weiter durch ihre Kette.
+- Hat eine Rig-Spur eigene Spur-Effekte, die zusätzlich auf die Aufnahme wirken (z. B. Hall), bleiben sie aktiv. Auftauen geht dann erst, wenn „Effekte aktiv“ aus ist – die Kette wird dabei durch den aufgenommenen Sound ersetzt.
+- Liegen auf einer Spur Aufnahmen mit verschiedenen Sounds, gilt aufgetaut für alle die eine Kette der Spur.
+- Ohne Original: Aufnahmen aus älteren Projekten, importiertes Audio und Spuren im Modus „Mit aufnehmen“. Sie spielen wie bisher.
+
+**Im Hintergrund vorberechnet** wird, was nicht schon als fertige Aufnahme vorliegt: importiertes Audio auf einer Spur mit eigener Effektkette und Aufnahmen, deren Kette nach dem Auftauen geändert und die wieder eingefroren wurden.
+
+- Ruht die Wiedergabe zwei Sekunden, rechnet JamFoundry eine solche Spur vor. Wiedergabe, Aufnahme oder eine Bearbeitung brechen das ab, danach beginnt es neu. Es ist kein eigener Rückgängig-Schritt.
+- Wer an Clips oder Effekten einer so eingefrorenen Spur etwas ändert, hört sofort wieder die Live-Kette; in der nächsten Pause friert die Spur neu ein.
+- Eine von Hand aufgetaute Spur bleibt live, bis sie von Hand wieder eingefroren wird.
+- Nicht von selbst: Drum-, MIDI- und Band-Spuren sowie Returns.
+- Abschalten: **Zahnrad → Ordner & Programme → Spuren einfrieren**. Dann nehmen Spuren mit eigener Effektkette wieder nur das trockene Signal auf und spielen live durch die Kette. Rig-Spuren nehmen weiterhin Sound und Original auf.
+
+Von Hand, für jede Spur außer Returns:
 
 - Rechtsklick auf den Spurkopf → **Spur eingefroren** (ein Schalter mit Haken) oder **Strg+Umschalt+F** für die ausgewählte Spur.
 - Die Spur wird im Hintergrund durch Instrument und Effektkette in `Audio/Freeze/` gerendert, mit 4 s Nachlauf für Hall und Delay. Danach spielt sie diese Datei statt der Kette. Der Spurkopf zeigt ❄, die Clips einen hellblauen Schleier.
 - Lautstärke, Panorama, Mute/Solo und Sends wirken weiter, weil sie nach dem Einfrieren kommen.
-- **Bearbeiten taut automatisch auf**: Wer Clips, Patterns, Instrument, Effekte oder Tempo ändert, hört wieder die Live-Kette, und die Statuszeile meldet es. Rückgängig stellt den eingefrorenen Zustand wieder her.
+- **Bearbeiten taut automatisch auf**: Wer Clips, Patterns, Instrument, Effekte oder Tempo ändert, hört wieder die Live-Kette, und die Statuszeile meldet es (nicht bei Spuren, die von selbst wieder einfrieren). Rückgängig stellt den eingefrorenen Zustand wieder her.
 - **Auftauen**: Klick auf ❄, derselbe Menüpunkt **Spur eingefroren** noch einmal oder **Strg+Umschalt+U**.
+- Eingefroren wird erst, wenn Amp-Modell und NAM-Pedal der Kette fertig geladen sind.
 - **In Audio umwandeln** ersetzt die Clips durch das Ergebnis und schaltet die Kette aus. Die Einstellungen bleiben dabei erhalten.
-- Eingefrorene Spuren nehmen nicht auf. Return-Spuren lassen sich nicht einfrieren.
+- Return-Spuren lassen sich nicht einfrieren.
 
 ## Kompressor
 

@@ -75,12 +75,23 @@ public:
 
     // Freeze: renders a track through its instrument and effect chain into a
     // file, which then plays instead of the live chain until the track changes.
+    // A recording is frozen from the start: what was heard is the file that plays,
+    // and its dry original is kept beside it. Thawing such a track plays the
+    // originals through the chain (a Rig track gets the rig's sound of the recording
+    // as its chain); freezing it again unchanged goes back to what was recorded.
     void freezeTrack(const juce::Uuid& trackId);
     void unfreezeTrack(const juce::Uuid& trackId);
     /** Freezes if needed, then replaces the track's clips by the render and switches its chain off. */
     void flattenTrack(const juce::Uuid& trackId);
     [[nodiscard]] bool isFreezing(const juce::Uuid& trackId) const noexcept { return freezing.count(trackId) > 0; }
     [[nodiscard]] bool isTrackFrozen(const juce::Uuid& trackId) const;
+    /** Automatic freeze (on by default): an audio track that plays through an insert chain is
+        frozen by itself while the transport rests. The render gives way to playback, recording
+        and edits and starts again afterwards. A track thawed by hand stays live (Track::keepLive). */
+    void setAutoFreeze(bool enabled);
+    [[nodiscard]] bool isAutoFreezeEnabled() const noexcept { return autoFreeze; }
+    /** How long the transport must have rested before a track is frozen by itself (tests shorten it). */
+    void setAutoFreezeDelayMs(int milliseconds) noexcept { autoFreezeDelayMs = static_cast<juce::uint32>(std::max(0, milliseconds)); }
 
     // Drum machine and MIDI tracks. The factory creates kits and plugin instruments;
     // the built-in synth of MIDI tracks ("synth") and DrumSynth need none.
@@ -180,6 +191,9 @@ public:
     [[nodiscard]] double manualLatencyMs() const noexcept { return manualLatency(); }
     /** Source of the interface's measured round trip in samples (-1: none, use the driver's values). */
     void setMeasuredDeviceLatency(std::function<int()> source) { measuredDeviceLatency = std::move(source); }
+    /** Source of the live rig's sound (SoundState tree), asked at the start of a recording:
+        the chain a recording of the rig plays through once its track is thawed. */
+    void setRigSound(std::function<juce::ValueTree()> source) { rigSound = std::move(source); }
 
     // Project.
     void newProject();
@@ -220,7 +234,18 @@ private:
     void finishRecording();
     /** A recording in free tempo as the first loop; false if it is none (too long, too short, its tracks gone). */
     using LoadedTakes = std::vector<std::pair<ArrangementEngine::Take, AudioDataPtr>>;
-    bool placeFreeLoop(const LoadedTakes&);
+    /** The dry original recorded beside a take, and the sound the take was made with. */
+    struct RecordedOriginal
+    {
+        juce::File file;
+        juce::ValueTree sound;
+        juce::String key;
+    };
+    using Originals = std::map<juce::String, std::pair<juce::Uuid, RecordedOriginal>>; // by the path of the recording
+    bool placeFreeLoop(const LoadedTakes&, const Originals&);
+    static void attachOriginals(ArrangementState&, const Originals&);
+    /** Thaws a track that rests on its recordings: the originals play through the chain. */
+    void thawRecordings(const juce::Uuid& trackId);
     void pushUndo(ArrangementState before, const juce::String& description);
     /** Turns the notes played during the recording into clips on the armed MIDI tracks; returns the note count. */
     int finishMidiRecording();
@@ -237,13 +262,27 @@ private:
     void detachFx(const std::set<juce::Uuid>& tracks);
     /** Gives detached chains back to live playback with fresh (reset) state. */
     void reattachFx(const std::set<juce::Uuid>& tracks);
-    void startFreeze(const juce::Uuid& trackId, std::function<void(std::shared_ptr<const FrozenRender>)> done);
+    struct IdleFreeze;
+    /** idle: an automatic freeze - quiet, at low priority, can be cancelled. Returns whether the render started. */
+    bool startFreeze(const juce::Uuid& trackId, std::function<void(std::shared_ptr<const FrozenRender>)> done,
+                     std::shared_ptr<IdleFreeze> idle = nullptr);
     void reportThawedTracks();
+    /** Timer: starts the automatic freeze of the next track that wants one, once the transport has rested. */
+    void autoFreezeTick();
+    /** Stops a running automatic freeze and gives its chain back to live playback before returning. */
+    void cancelIdleFreeze();
+    void releaseRecordingArm();
+    /** Cancels the automatic freeze if its track changed or went live. */
+    void checkIdleFreeze();
+    /** Forgets a render that was replaced: frees its memory and deletes its file, unless another track plays it. */
+    void dropRender(const juce::Uuid& trackId, const std::shared_ptr<const FrozenRender>& render);
 
     ArrangementEngine& audio;
     juce::AudioDeviceManager& devices;
     std::function<int()> rigLatency;
     std::function<int()> measuredDeviceLatency;
+    std::function<juce::ValueTree()> rigSound;
+    std::map<juce::Uuid, RecordedOriginal> takeOriginals; // per track: the original the running recording writes
     ArrangementState current;
     std::vector<ArrangementState> undoStack, redoStack;
     std::vector<juce::String> undoNames, redoNames;
@@ -262,6 +301,13 @@ private:
     ReturnDefaults returnDefaults;
     std::set<juce::Uuid> detachedFx;  // chains in offline use (export, freeze)
     std::set<juce::Uuid> freezing;
+    bool autoFreeze = true;
+    bool recordingLive = false;                 // a recording runs: armed frozen tracks play through their chain
+    juce::Uuid armedForRecording;               // track the running recording armed by itself
+    std::shared_ptr<IdleFreeze> idleFreeze;     // the running automatic freeze (one at a time)
+    std::map<juce::Uuid, juce::String> autoFreezeFailed; // track -> signature it could not be frozen with
+    juce::uint32 autoFreezeDelayMs = 2000;      // two quiet seconds: nobody listens to the chains or works on the tracks
+    juce::uint32 lastBusy = 0;                  // last playback, recording or edit (milliseconds)
     std::set<juce::Uuid> frozenBefore; // to report tracks that were thawed by an edit
     bool exporting = false;
     struct ExportStatus

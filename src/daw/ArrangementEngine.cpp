@@ -1,5 +1,7 @@
 #include "ArrangementEngine.h"
 
+#include <chrono>
+
 #include <algorithm>
 #include <cmath>
 
@@ -181,7 +183,8 @@ ArrangementEngine::~ArrangementEngine()
     diskThread.stopThread(2000);
 }
 
-std::shared_ptr<const ArrangementEngine::Snapshot> ArrangementEngine::buildSnapshot(const ArrangementState& state, const std::set<juce::Uuid>* detachedFx)
+std::shared_ptr<const ArrangementEngine::Snapshot> ArrangementEngine::buildSnapshot(const ArrangementState& state, const std::set<juce::Uuid>* detachedFx,
+                                                                                    ArmedTracks armed)
 {
     auto snapshot = std::make_shared<Snapshot>();
     snapshot->tracks.reserve(state.tracks.size());
@@ -198,9 +201,22 @@ std::shared_ptr<const ArrangementEngine::Snapshot> ArrangementEngine::buildSnaps
         snapshot->retainedMixers.push_back(track.mixer);
 
         // A frozen track plays its render: no chain, no instrument, no recording.
-        if (! track.isReturn() && track.isFrozen(state))
+        // Armed, it is played live where that is needed: to record on it, to listen
+        // to its input through the chain, to play its instrument on the keyboards.
+        const auto live = track.armed && (armed == ArmedTracks::liveRecording
+                                          || (armed == ArmedTracks::liveInput && (track.midi || (track.inputChannel >= 0 && track.monitorInput))));
+        if (! track.isReturn() && track.isFrozen(state) && ! live)
         {
             render.frozen = true;
+            // Kept, so a change of the device prepares the resting chain and instrument too.
+            if (track.fx->processor != nullptr)
+            {
+                snapshot->retainedProcessors.push_back(track.fx->processor);
+                if (detachedFx != nullptr && detachedFx->count(track.id) > 0)
+                    snapshot->detachedProcessors.push_back(track.fx->processor.get());
+            }
+            if (track.hasInstrument() && track.instrument->instrument != nullptr)
+                snapshot->retainedInstruments.push_back(track.instrument->instrument);
             if (const auto& data = track.frozen->data; data != nullptr && data->length() > 0)
             {
                 ClipRender c;
@@ -241,6 +257,9 @@ std::shared_ptr<const ArrangementEngine::Snapshot> ArrangementEngine::buildSnaps
         render.armed = track.armed && ! track.isReturn();
         render.monitorInput = track.monitorInput;
         render.inputChannel = track.inputChannel;
+        // A recording rests on what was recorded; thawed, its dry original plays through the chain.
+        const auto originals = state.usesOriginals(track);
+        render.printed = track.printsCarryChain();
         for (const auto& clip : track.clips)
         {
             if (track.isReturn())
@@ -266,7 +285,9 @@ std::shared_ptr<const ArrangementEngine::Snapshot> ArrangementEngine::buildSnaps
                 render.clips.push_back(c);
                 continue;
             }
-            if (clip.source == nullptr || clip.length <= 0)
+            const auto dry = originals && clip.hasOriginal();
+            const auto& source = dry ? clip.dry : clip.source;
+            if (source == nullptr || clip.length <= 0)
                 continue;
             ClipRender c;
             c.start = clip.start;
@@ -275,12 +296,13 @@ std::shared_ptr<const ArrangementEngine::Snapshot> ArrangementEngine::buildSnaps
             c.fadeOut = clip.fadeOut;
             c.offset = clip.offset;
             c.ratio = clip.stretchRatio;
-            c.original = clip.source.get();
-            c.stretched = clip.needsStretch() && clip.hasCurrentRender() ? clip.stretched.get() : nullptr;
+            c.original = source.get();
+            const auto& stretched = dry ? clip.dryStretched : clip.stretched;
+            c.stretched = clip.needsStretch() && (dry ? clip.hasCurrentDryRender() : clip.hasCurrentRender()) ? stretched.get() : nullptr;
             c.gain = juce::Decibels::decibelsToGain(clip.gainDb, -96.0f);
-            snapshot->retainedAudio.push_back(clip.source);
+            snapshot->retainedAudio.push_back(source);
             if (c.stretched != nullptr)
-                snapshot->retainedAudio.push_back(clip.stretched);
+                snapshot->retainedAudio.push_back(stretched);
             render.clips.push_back(c);
         }
         snapshot->tracks.push_back(std::move(render));
@@ -533,6 +555,8 @@ void ArrangementEngine::process(const float* const* inputs, int numInputs, const
                                 float* outLeft, float* outRight, int numSamples) noexcept
 {
     callbacksInFlight.fetch_add(1);
+    trackNanos.fill(0);
+    timedTrackCount = 0;
     for (int offset = 0; offset < numSamples && maximumBlock > 0; offset += maximumBlock)
         processChunk(inputs, numInputs, rigLeft, rigRight, outLeft, outRight, offset, std::min(maximumBlock, numSamples - offset));
     callbacksInFlight.fetch_sub(1);
@@ -639,6 +663,19 @@ void ArrangementEngine::renderTracks(const Snapshot& snapshot, const float* cons
             const auto isReturn = track.returnSlot >= 0;
             if (isReturn != (pass == 1))
                 continue;
+            // Diagnostics: what this track costs, added up over the parts of the block.
+            struct TrackTimer
+            {
+                std::uint32_t* total;
+                std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+                ~TrackTimer()
+                {
+                    if (total != nullptr)
+                        *total += static_cast<std::uint32_t>(std::min<long long>(0x7fffffff,
+                            std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count()));
+                }
+            } timer { trackIndex < trackNanos.size() ? &trackNanos[trackIndex] : nullptr };
+            timedTrackCount = std::max(timedTrackCount, static_cast<int>(std::min(trackIndex + 1, trackNanos.size())));
             auto& mixer = *track.mixer;
             const auto fxOn = track.processor != nullptr && track.fx->enabled.load(std::memory_order_relaxed);
             const auto print = fxOn && ! isReturn && track.fx->printWhileRecording.load(std::memory_order_relaxed);
@@ -674,7 +711,13 @@ void ArrangementEngine::renderTracks(const Snapshot& snapshot, const float* cons
                         juce::FloatVectorOperations::copy(right, input, length);
                     }
                     if (recordingNow)
-                        recordTrack(track.id, print ? left : input, print ? right : input, position, length);
+                    {
+                        // With an original beside it, the recording is what the chain plays
+                        // (so it needs no chain afterwards) and the original is the dry input.
+                        const auto played = print || recordsOriginal(track.id);
+                        recordTrack(track.id, false, played ? left : input, played ? right : input, position, length);
+                        recordTrack(track.id, true, input, input, position, length);
+                    }
                     audible = track.monitorInput;
                 }
                 else
@@ -716,11 +759,15 @@ void ArrangementEngine::renderTracks(const Snapshot& snapshot, const float* cons
                     }
                     // Insert mode: the chain runs on the recorded audio and on the drum
                     // instrument, in stereo.
-                    if (fxOn && ! print && audible)
+                    if (fxOn && ! print && audible && ! track.printed)
                         track.processor->processStereo(left, right, mono, length);
                     if (recordingNow && track.armed && track.inputChannel < 0 && ! track.drums)
-                        recordTrack(track.id, rigLeft != nullptr ? rigLeft + inputOffset : silence.data(),
+                    {
+                        recordTrack(track.id, false, rigLeft != nullptr ? rigLeft + inputOffset : silence.data(),
                                     rigRight != nullptr ? rigRight + inputOffset : silence.data(), position, length);
+                        const auto* dry = rigInput != nullptr ? rigInput + inputOffset : silence.data();
+                        recordTrack(track.id, true, dry, dry, position, length);
+                    }
                 }
             }
 
@@ -762,7 +809,15 @@ void ArrangementEngine::renderTracks(const Snapshot& snapshot, const float* cons
         }
 }
 
-void ArrangementEngine::recordTrack(const juce::Uuid& trackId, const float* left, const float* right, juce::int64 position, int length) noexcept
+bool ArrangementEngine::recordsOriginal(const juce::Uuid& trackId) const noexcept
+{
+    for (int index = 0; index < slotCount.load(); ++index)
+        if (const auto& slot = slots[static_cast<size_t>(index)]; slot.target.original && slot.target.trackId == trackId)
+            return slot.writer.load() != nullptr;
+    return false;
+}
+
+void ArrangementEngine::recordTrack(const juce::Uuid& trackId, bool original, const float* left, const float* right, juce::int64 position, int length) noexcept
 {
     const auto punch = punchIn.load();
     const auto started = punchedIn.load();
@@ -773,7 +828,7 @@ void ArrangementEngine::recordTrack(const juce::Uuid& trackId, const float* left
     {
         auto& slot = slots[static_cast<size_t>(index)];
         auto* writer = slot.writer.load();
-        if (writer == nullptr || slot.target.trackId != trackId)
+        if (writer == nullptr || slot.target.trackId != trackId || slot.target.original != original)
             continue;
         const float* channels[2] { left + skip, right + skip };
         if (! writer->write(channels, length - skip))
@@ -809,6 +864,7 @@ void ArrangementEngine::renderClick(juce::int64 position, float* outLeft, float*
 void ArrangementEngine::renderOffline(const Snapshot& snapshot, juce::int64 start, int numSamples, float* left, float* right,
                                       juce::AudioBuffer<float>& scratch, const OfflineRender& options)
 {
+    const juce::ScopedNoDenormals noDenormals; // as in the audio callback, so the render sounds the same and stays fast
     juce::FloatVectorOperations::clear(left, numSamples);
     juce::FloatVectorOperations::clear(right, numSamples);
     // 0/1 track, 2/3 instrument, 4 mono for the chains, then one stereo pair per return.
