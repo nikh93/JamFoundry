@@ -38,6 +38,7 @@
 #include "ui/onboarding/SetupWizard.h"
 #include "ui/onboarding/IntroAnimation.h"
 #include "update/Updater.h"
+#include "ui/tutorial/TutorialHost.h"
 
 class MainComponent final : public juce::Component, public juce::FileDragAndDropTarget, public juce::ApplicationCommandTarget,
                             private juce::Timer, private juce::ChangeListener
@@ -71,6 +72,11 @@ public:
         writes the closing animation at its key moments, lets it end and writes the app as it is
         then (intro-end.png), then calls done. */
     void exportIntroPreviews(const juce::File&, std::function<void()> done);
+    /** Starts a built-in tutorial (--tutorial=<id>); false if there is none with this id. */
+    bool startTutorial(const juce::String& id);
+    /** --tutorial-preview: runs the tour on simulated devices, walks through every goal's
+        walkthrough and writes a picture of each step (tutorial-*.png), then calls done. */
+    void exportTutorialPreviews(const juce::File&, std::function<void()> done);
 
     // juce::ApplicationCommandTarget: every keyboard shortcut is a command (see ui/shortcuts).
     juce::ApplicationCommandTarget* getNextCommandTarget() override { return nullptr; }
@@ -157,6 +163,9 @@ private:
     void connectTone3000();
     void tone3000SignInChanged();
     void configureArrangement();
+    /** Tutorials: the anchors and actions of the main window, and the menu of tutorials. */
+    void configureTutorials();
+    void showTutorialMenu();
     /** Main views, chosen with the tabs in the header. */
     enum class View { rig, arrangement, library };
     void setView(View);
@@ -246,6 +255,7 @@ private:
     nam::ui::StatusChip audioChip;
     nam::ui::IconButton settingsButton { nam::ui::Icon::gear };
     nam::ui::IconButton shortcutsButton { nam::ui::Icon::keyboard };
+    nam::ui::IconButton tutorialButton { nam::ui::Icon::info, "Tutorial" };
     juce::ComboBox ampSelector;
     juce::ComboBox irSelector; // the cabinet IR, beside amp and configuration
     juce::Array<juce::Uuid> userModelIds, irSelectorIds;
@@ -328,6 +338,9 @@ private:
     std::unique_ptr<nam::ui::SetupWizard> setupWizard;
     std::unique_ptr<nam::ui::IntroAnimation> intro;
     bool brandHidden = false; // while the intro's flying logo has not landed in the top bar
+    // Last: the tutorial reads everything above and goes first.
+    std::unique_ptr<tutorial::AppProbe> tutorialProbe;
+    std::unique_ptr<tutorial::TutorialHost> tutorialHost;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };

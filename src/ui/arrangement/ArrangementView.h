@@ -90,6 +90,8 @@ private:
     void chooseMidiFile(std::vector<juce::Uuid> trackIds);
     void showProjectMenu();
     void showAddTrackMenu(juce::Component& target);
+    /** Anchors and navigation actions for tutorials (see ui/tutorial). */
+    void configureTutorials();
     void addNewTrackItems(juce::PopupMenu& menu);
     void openProject();
     void saveProject(bool forceChooser);

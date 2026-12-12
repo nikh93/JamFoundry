@@ -447,6 +447,27 @@ void StudioLookAndFeel::drawPopupMenuSectionHeader(juce::Graphics& g, const juce
     g.drawFittedText(sectionName.toUpperCase(), area.withTrimmedLeft(14).withTrimmedRight(8), juce::Justification::centredLeft, 1);
 }
 
+std::function<bool(const juce::String&)> StudioLookAndFeel::menuItemLit;
+std::function<void(juce::Component&)> StudioLookAndFeel::menuWindowOpened;
+
+void StudioLookAndFeel::preparePopupMenuWindow(juce::Component& window)
+{
+    LookAndFeel_V4::preparePopupMenuWindow(window);
+    if (menuWindowOpened)
+        menuWindowOpened(window);
+}
+
+void StudioLookAndFeel::drawLitMenuItem(juce::Graphics& g, juce::Rectangle<float> row)
+{
+    // Pulses once a second; the tutorial repaints open menus while an entry is lit.
+    const auto phase = static_cast<float>(std::fmod(juce::Time::getMillisecondCounterHiRes() / 1000.0, 1.0));
+    const auto pulse = 0.5f + 0.5f * std::sin(phase * juce::MathConstants<float>::twoPi);
+    g.setColour(Theme::amber().withAlpha(0.12f + 0.1f * pulse));
+    Theme::fillRounded(g, row, 6.0f);
+    g.setColour(Theme::amberBright().withAlpha(0.6f + 0.4f * pulse));
+    Theme::strokeRounded(g, row.reduced(0.75f), 6.0f, 1.5f);
+}
+
 void StudioLookAndFeel::drawPopupMenuItem(juce::Graphics& g, const juce::Rectangle<int>& area, bool isSeparator, bool isActive,
     bool isHighlighted, bool isTicked, bool hasSubMenu, const juce::String& text, const juce::String& shortcutKeyText,
     const juce::Drawable* icon, const juce::Colour* textColourToUse)
@@ -464,6 +485,8 @@ void StudioLookAndFeel::drawPopupMenuItem(juce::Graphics& g, const juce::Rectang
         g.setColour(Theme::amber().withAlpha(0.2f));
         Theme::fillRounded(g, row.toFloat(), 6.0f);
     }
+    if (isMenuItemLit(text))
+        drawLitMenuItem(g, row.toFloat());
     auto colour = textColourToUse != nullptr ? *textColourToUse : findColour(juce::PopupMenu::textColourId);
     if (highlighted)
         colour = Theme::amberBright();

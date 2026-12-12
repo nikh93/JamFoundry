@@ -5,6 +5,7 @@
 #include "daw/DrumStyles.h"
 #include "daw/Organ.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -461,6 +462,16 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
 
     setTitle(text("Jam-Track erstellen"));
     setFocusContainerType(FocusContainerType::keyboardFocusContainer);
+    auto& anchors = tutorial::anchors();
+    anchors.add("jamtrack.style", style);
+    anchors.add("jamtrack.scope", *this, [this](const juce::String&) -> std::optional<juce::Rectangle<int>>
+    {
+        if (! scopes[0].isVisible())
+            return std::nullopt;
+        return scopes[0].getBounds().getUnion(scopes[2].getBounds());
+    });
+    anchors.add("jamtrack.generate", ok);
+    anchors.add("jamtrack.cancel", cancel);
     rollChords();
     show(0, 2, -1);
 }

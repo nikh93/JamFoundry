@@ -66,7 +66,9 @@ public:
         const auto setupPreview = commandLine.startsWith("--setup-preview=");
         const auto introPreview = commandLine.startsWith("--intro-preview=");
         const auto setupDemo = args.size() == 1 && args[0] == "--setup-demo";
-        if (setupPreview || introPreview || setupDemo)
+        // A tutorial: started directly (--tutorial=tour), or its walkthroughs as pictures (--tutorial-preview=folder).
+        const auto tutorialPreview = commandLine.startsWith("--tutorial-preview=");
+        if (setupPreview || introPreview || setupDemo || tutorialPreview)
             setup::simulation::enable();
         mainWindow = std::make_unique<MainWindow>(getApplicationName());
         if (args.size() == 1 && args[0].endsWithIgnoreCase(".tonproj"))
@@ -81,6 +83,17 @@ public:
                 else
                     quit();
             });
+        }
+        if (tutorialPreview)
+        {
+            auto folder = juce::File(commandLine.fromFirstOccurrenceOf("=", false, false).unquoted());
+            juce::Timer::callAfterDelay(1800, [this, folder] {
+                if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
+                    c->exportTutorialPreviews(folder, [] { quit(); });
+                else
+                    quit();
+            });
+            return;
         }
         if (setupPreview || introPreview)
         {
@@ -107,6 +120,14 @@ public:
                 c->startSetup(true);
             else if (plainStart)
                 c->playStartIntro();
+        }
+        if (args.size() == 1 && args[0].startsWith("--tutorial="))
+        {
+            const auto id = args[0].fromFirstOccurrenceOf("=", false, false);
+            juce::Timer::callAfterDelay(800, [this, id] {
+                if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
+                    c->startTutorial(id);
+            });
         }
         if (commandLine.startsWith("--design-preview="))
         {

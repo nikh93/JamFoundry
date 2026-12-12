@@ -486,6 +486,15 @@ Im Live-Rig über den Block **GRAPHIC EQ** der Signalkette (wird mit Sounds/A-B 
 Er sitzt in der Kette nach dem Amp-EQ und vor Kompressor (Stellung „nach Amp“), Auto-Wah, Chorus, Delay und Reverb.
 Technisch sind es konstant-Q-RBJ-Peaking-Filter aus JUCEs `dsp::IIR::ArrayCoefficients`, die ohne Speicherallokation auskommen und damit echtzeitsicher sind.
 
+## Tutorial
+
+Der Knopf **Tutorial** oben rechts öffnet die Liste der Tutorials. Ein gestartetes Tutorial klappt rechts eine Sidebar auf: oben die Aufgabe, darunter die Zwischenziele. Was schon erledigt ist, hakt die App von selbst ab – auch wenn man es vor dem Start getan hat.
+- **Tipp** zeigt einen Hinweis nach dem anderen.
+- **Zeig es mir** führt Schritt für Schritt vor: Das nötige Bedienelement leuchtet auf, eine Sprechblase sagt, was zu tun ist, und die App wechselt dafür selbst die Ansicht oder öffnet Fenster und Menüs. Den Klick macht man selbst; er wirkt ganz normal. **Weiter** und **Stopp** stehen in der Sprechblase und in der Sidebar.
+- **Überspringen** lässt ein Ziel aus. Das Tutorial ändert nie Projekt oder Sound von sich aus.
+- Bei schmalem Fenster liegt die Sidebar über dem rechten Rand und lässt sich mit **›** auf eine schmale Leiste einklappen. Tastenkürzel funktionieren weiter.
+- Der Fortschritt gilt nur bis zum Schließen. Vorerst gibt es den **Rundgang**; wie Tutorials gebaut werden, steht in `docs/Tutorial.md`.
+
 ## Lizenzen
 
 - **Gitarren- und Bass-Samples** (`resources/guitars`): „EGuitar FSBS direct“ (Version 2022-09-11) und „Picked Bass YR“ (Version 2019-09-30, Andrea Biasior) aus dem [FreePats](http://freepats.zenvoid.org/)-Projekt, beide **CC0 1.0** (gemeinfrei). Für die App gekürzt und neu verpackt mit `tools/guitars/convert_freepats.py`; der Lizenztext liegt jeweils im Ordner.

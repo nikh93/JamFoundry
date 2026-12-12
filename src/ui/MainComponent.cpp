@@ -7,6 +7,7 @@
 #include "ui/rig/ChainBlocks.h"
 #include "ui/components/BrandLogo.h"
 #include "audio/setup/SimulatedDevices.h"
+#include "ui/tutorial/Tutorials.h"
 #include "ui/settings/UpdatePage.h"
 
 namespace
@@ -403,6 +404,7 @@ MainComponent::MainComponent()
     juce::LookAndFeel::setDefaultLookAndFeel(&lookAndFeel);
     settingsButton.setTooltip(uiText("Einstellungen: Audio, Modellordner, FFmpeg, Aufnahme-Latenz, Plugins und Updates"));
     shortcutsButton.setTooltip(uiText("Tastenkürzel ansehen und frei belegen (F1)"));
+    tutorialButton.setTooltip(uiText("Tutorials: Schritt für Schritt durch JamFoundry, mit Tipps und Vorführung"));
     audioChip.onClick = [this] { showAudioSettings(); };
     audioChip.setTooltip(uiText("Aktuelles Audiogerät – Klick öffnet die Einstellungen"));
     liveHint.setJustificationType(juce::Justification::centredLeft);
@@ -430,7 +432,7 @@ MainComponent::MainComponent()
     status.setText(uiText("Bereit"), juce::dontSendNotification); status.setColour(juce::Label::textColourId, Theme::subduedText()); status.setFont(Theme::font(13.5f)); status.setMinimumHorizontalScale(0.9f); addAndMakeVisible(status);
     latency.setColour(juce::Label::textColourId, Theme::subduedText()); latency.setFont(Theme::font(13.5f)); latency.setJustificationType(juce::Justification::centredRight); addAndMakeVisible(latency);
     addAndMakeVisible(audioChip);
-    for (juce::TextButton* b : std::initializer_list<juce::TextButton*> { &settingsButton, &shortcutsButton })
+    for (juce::TextButton* b : std::initializer_list<juce::TextButton*> { &settingsButton, &shortcutsButton, &tutorialButton })
     {
         b->setWantsKeyboardFocus(false); // keys belong to the shortcuts (Space, Tab, W ...)
         addAndMakeVisible(*b);
@@ -475,6 +477,7 @@ MainComponent::MainComponent()
     for (auto* toggle : { &wahEnabled, &chorusEnabled, &delayEnabled, &reverbEnabled }) addAndMakeVisible(*toggle);
     effectParameters.onStateChanged = [this](const SoundState& state)
     {
+        tutorial::post("rig.parameter");
         const auto ampState = captureSoundState(false);
         // The panel moves only the compressor (pedal or studio position); the
         // rest of the chain stays as edited in the signal chain.
@@ -514,6 +517,7 @@ MainComponent::MainComponent()
     addAndMakeVisible(ampImagePanel);
     settingsButton.onClick = [this] { showSettings(1); };
     shortcutsButton.onClick = [this] { showShortcuts(); };
+    tutorialButton.onClick = [this] { showTutorialMenu(); };
     namEnabled.setToggleState(true, juce::dontSendNotification); irEnabled.setToggleState(true, juce::dontSendNotification);
     namEnabled.onClick = [this] { currentSound.namBypassed = !namEnabled.getToggleState(); audioEngine.setNamBypassed(currentSound.namBypassed); };
     irEnabled.onClick = [this] { currentSound.irBypassed = !irEnabled.getToggleState(); audioEngine.setIrBypassed(currentSound.irBypassed); };
@@ -645,6 +649,7 @@ MainComponent::MainComponent()
             if (auto sound=SoundState::fromValueTree(saved); sound && (sound->rigId.isEmpty() || rigLibrary.find(sound->rigId)))
                 applySoundState(*sound);
     configureArrangement();
+    configureTutorials();
     // Recordings are shifted by the interface's measured latency once the assistant has measured it.
     arrangementController.setMeasuredDeviceLatency([this] { return audioEngine.measuredRoundTripSamples(); });
     setUpCommands();
@@ -772,6 +777,7 @@ juce::String MainComponent::problemReportState()
 
 MainComponent::~MainComponent()
 {
+    tutorialHost.reset();
     intro.reset();
     setupWizard.reset();
     tone3000Prompt.reset();
@@ -836,6 +842,7 @@ void MainComponent::configurePresetBrowser()
             presetBrowser.setSelectedPreset(*id);
             if (const auto* preset = presetManager.find(*id))
                 status.setText("Sound gespeichert: " + preset->name, juce::dontSendNotification);
+            tutorial::post("sound.savedAs");
         }
     };
     presetBrowser.onLoad = [this] (const juce::Uuid& id)
@@ -872,7 +879,7 @@ void MainComponent::configurePresetBrowser()
         presetBrowser.setSelectedPreset({});
         status.setText(uiText("Sound gelöscht"), juce::dontSendNotification);
     };
-    presetBrowser.onABSelectionChanged = [this] (bool useA) { switchAB(useA); };
+    presetBrowser.onABSelectionChanged = [this] (bool useA) { switchAB(useA); tutorial::post("sound.ab"); };
     presetBrowser.refresh();
 }
 
@@ -1948,6 +1955,186 @@ void MainComponent::setView(View next)
     repaint();
 }
 
+void MainComponent::configureTutorials()
+{
+    tutorialProbe = std::make_unique<tutorial::AppProbe>(tutorial::AppProbe::Sources {
+        [this] { return juce::String(view == View::rig ? "rig" : view == View::arrangement ? "arrangement" : "library"); },
+        [this]() -> const SoundState& { return currentSound; },
+        [this]() -> const daw::ArrangementState& { return arrangementController.state(); },
+        [this]
+        {
+            tutorial::Transport transport;
+            auto& engine = arrangementController.engine();
+            transport.playing = engine.isPlaying();
+            transport.recording = engine.isRecording();
+            transport.freeRecording = arrangementController.isRecordingFree();
+            transport.position = engine.position();
+            transport.hasProjectFile = arrangementController.projectFile() != juce::File();
+            transport.unsaved = arrangementController.hasUnsavedChanges();
+            return transport;
+        } });
+    tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
+    tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
+
+    // What tutorials can point at in the main window (ArrangementView registers its own).
+    auto& anchors = tutorial::anchors();
+    anchors.add("tabs", tabs, [this](const juce::String& tab) -> std::optional<juce::Rectangle<int>>
+    {
+        const juce::StringArray names { "rig", "arrangement", "library" };
+        if (tab.isEmpty())
+            return tabs.getLocalBounds();
+        const auto index = names.indexOf(tab);
+        if (index < 0 || index >= tabs.numTabs())
+            return std::nullopt;
+        return tabs.tabArea(index);
+    });
+    anchors.add("chain", chainStrip, [this](const juce::String& block) -> std::optional<juce::Rectangle<int>>
+    {
+        if (block.isEmpty())
+            return chainViewport.getLocalArea(&chainStrip, chainViewport.getLocalBounds()); // just the visible part
+        const auto screen = chainStrip.screenBoundsOf(block);
+        if (screen.isEmpty())
+            return std::nullopt;
+        return chainStrip.getLocalArea(nullptr, screen);
+    });
+    anchors.add("rig.amp", ampSelector);
+    anchors.add("rig.configuration", configurationSelector);
+    anchors.add("rig.ir", irSelector);
+    anchors.add("rig.sound", presetBrowser);
+    anchors.add("rig.blockEditor", effectParameters);
+    anchors.add("app.settings", settingsButton);
+    anchors.add("app.tutorial", tutorialButton);
+
+    // Navigation for walkthroughs.
+    auto& actions = tutorial::actions();
+    actions.add("view", *this, [this](const juce::String& target)
+    {
+        if (target == "rig") setView(View::rig);
+        else if (target == "arrangement") setView(View::arrangement);
+        else if (target == "library") setView(View::library);
+        else return false;
+        return true;
+    });
+    actions.add("open", *this, [this](const juce::String& target)
+    {
+        if (! target.startsWith("block:"))
+            return false;
+        const auto block = target.fromFirstOccurrenceOf("block:", false, false);
+        if (currentSound.layout.find(block) == nullptr)
+            return false;
+        setView(View::rig);
+        openChainBlock(block);
+        return true;
+    });
+}
+
+void MainComponent::showTutorialMenu()
+{
+    juce::PopupMenu menu;
+    menu.addSectionHeader(uiText("Tutorials"));
+    for (const auto& entry : tutorial::builtinTutorials())
+        menu.addItem(entry.title, [this, id = entry.id] { startTutorial(id); });
+    if (tutorialHost != nullptr && tutorialHost->isActive())
+    {
+        menu.addSeparator();
+        menu.addItem(uiText("Laufendes Tutorial beenden"), [this] { tutorialHost->stop(); });
+    }
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&tutorialButton));
+}
+
+bool MainComponent::startTutorial(const juce::String& id)
+{
+    return tutorialHost != nullptr && tutorialHost->start(id);
+}
+
+void MainComponent::exportTutorialPreviews(const juce::File& folder, std::function<void()> done)
+{
+    folder.createDirectory();
+    juce::Component::SafePointer<MainComponent> self(this);
+    auto counter = std::make_shared<int>(0);
+    const auto write = [folder, counter](const juce::String& name, const juce::Image& image)
+    {
+        const auto file = folder.getChildFile("tutorial-" + juce::String(++*counter).paddedLeft('0', 2) + "-" + name + ".png");
+        file.deleteFile();
+        juce::FileOutputStream stream(file);
+        juce::PNGImageFormat().writeImageToStream(image, stream);
+    };
+    // The app with everything on it, or the window a lit control is in.
+    const auto shot = [self, write](const juce::String& name)
+    {
+        if (self == nullptr)
+            return;
+        self->tutorialHost->update();
+        self->tutorialHost->spotlightLayer().refresh();
+        write(name, self->createComponentSnapshot(self->getLocalBounds(), true, 1.0f));
+    };
+    const auto windowShot = [self, write](const juce::String& name, const juce::String& anchor)
+    {
+        if (self == nullptr)
+            return;
+        self->tutorialHost->update();
+        self->tutorialHost->spotlightLayer().refresh();
+        if (const auto found = tutorial::anchors().find(anchor); found.has_value() && found->host != nullptr)
+            if (auto* window = dynamic_cast<juce::ResizableWindow*>(found->host->getTopLevelComponent()); window != nullptr && window->getContentComponent() != nullptr)
+            {
+                auto* content = window->getContentComponent();
+                write(name, content->createComponentSnapshot(content->getLocalBounds(), true, 1.0f));
+            }
+    };
+    const auto menuShot = [write](const juce::String& name)
+    {
+        if (auto* menu = tutorial::anchors().openMenu())
+        {
+            menu->repaint();
+            write(name, menu->createComponentSnapshot(menu->getLocalBounds(), true, 1.0f));
+        }
+    };
+    const auto resize = [self](int width, int height)
+    {
+        if (self != nullptr)
+            if (auto* window = self->getTopLevelComponent())
+                window->setSize(width, height);
+    };
+    auto* host = tutorialHost.get();
+    std::vector<std::function<void()>> steps {
+        // The tour starts with Drive off, whatever earlier runs left in the settings.
+        [=, this] { resize(1440, 900); setView(View::rig); if (! currentSound.driveBypassed) toggleChainBlock("drive"); host->start("tour"); },
+        [=, this] { shot("start"); host->tip(); },
+        [=, this] { shot("tip"); host->showMe(); },
+        [=, this] { shot("arrangement-showme"); setView(View::arrangement); },
+        [=, this] { shot("arrangement-reached"); host->showMe(); },
+        [=, this] { shot("drive-showme"); resize(2100, 1250); },
+        [=, this] { shot("drive-showme-large"); resize(1100, 900); },
+        [=, this] { shot("drive-floating"); host->sidebarComponent().setFolded(true); },
+        [=, this] { shot("drive-folded"); host->sidebarComponent().setFolded(false); resize(1440, 900); toggleChainBlock("drive"); },
+        [=, this] { shot("drive-reached"); host->showMe(); },
+        [=, this] { shot("return-showme"); host->next(); },
+        [=, this] { menuShot("return-menu"); shot("return-menu-app"); juce::PopupMenu::dismissAllActiveMenus(); arrangementController.addReturnTrack(); },
+        [=, this] { shot("return-reached"); host->showMe(); },
+        [=, this] { windowShot("jamtrack-style", "jamtrack.style"); host->next(); },
+        [=, this] { windowShot("jamtrack-scope", "jamtrack.scope"); host->next(); },
+        [=, this] { windowShot("jamtrack-generate", "jamtrack.generate"); tutorial::actions().run("close:jamTrack"); },
+        [=, this] { shot("finished"); host->stop(); },
+    };
+    auto script = std::make_shared<std::vector<std::function<void()>>>(std::move(steps));
+    auto next = std::make_shared<size_t>(0);
+    const auto run = std::make_shared<std::function<void()>>();
+    *run = [self, script, next, run, done]
+    {
+        if (self == nullptr)
+            return;
+        if (*next < script->size())
+        {
+            (*script)[(*next)++]();
+            juce::Timer::callAfterDelay(900, [run] { (*run)(); });
+            return;
+        }
+        if (done)
+            done();
+    };
+    (*run)();
+}
+
 void MainComponent::openProject(const juce::File& file)
 {
     arrangementView.autosave();
@@ -2761,6 +2948,9 @@ void MainComponent::resized()
     auto area = getLocalBounds();
     topBar = area.removeFromTop(54);
     statusBar = area.removeFromBottom(30);
+    // The tutorial's sidebar takes the right edge below the top bar (or floats over it on narrow windows).
+    if (tutorialHost != nullptr)
+        area = tutorialHost->place(area);
     {
         auto bar = topBar.reduced(16, 0);
         brandArea = bar.removeFromLeft(176);
@@ -2770,6 +2960,8 @@ void MainComponent::resized()
         settingsButton.setBounds(bar.removeFromRight(36).withSizeKeepingCentre(36, 32));
         bar.removeFromRight(6);
         shortcutsButton.setBounds(bar.removeFromRight(36).withSizeKeepingCentre(36, 32));
+        bar.removeFromRight(6);
+        tutorialButton.setBounds(bar.removeFromRight(104).withSizeKeepingCentre(104, 32));
         bar.removeFromRight(12);
         bar.removeFromLeft(16);
         const auto chipWidth = juce::jmin(audioChip.idealWidth(), bar.getWidth());

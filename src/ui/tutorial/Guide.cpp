@@ -1,0 +1,270 @@
+#include "Guide.h"
+
+#include <algorithm>
+
+namespace tutorial
+{
+void Guide::start(Tutorial next, const Probe& probe)
+{
+    current = std::move(next);
+    active = true;
+    states.assign(current.goals.size(), GoalState::open);
+    begun.assign(current.goals.size(), false);
+    totals.clear();
+    tips = 0;
+    lastReachedGoal = -1;
+    currentIndex = -1;
+    for (int goal = 0; goal < numGoals(); ++goal)
+        if (! current.goals[static_cast<size_t>(goal)].beginsWhenCurrent)
+            begin(goal, probe);
+    updateCurrent(probe);
+}
+
+void Guide::stop()
+{
+    active = false;
+    currentIndex = -1;
+}
+
+void Guide::post(const juce::String& event)
+{
+    if (active)
+        ++totals[event];
+}
+
+void Guide::begin(int goal, const Probe& probe)
+{
+    if (begun[static_cast<size_t>(goal)])
+        return;
+    begun[static_cast<size_t>(goal)] = true;
+    current.goals[static_cast<size_t>(goal)].done.start(context(probe));
+}
+
+bool Guide::tick(const Probe& probe)
+{
+    if (! active)
+        return false;
+    const auto before = currentIndex;
+    auto changed = false;
+    const auto ctx = context(probe);
+    for (int goal = 0; goal < numGoals(); ++goal)
+    {
+        auto& goalState = states[static_cast<size_t>(goal)];
+        if (goalState == GoalState::reached || ! begun[static_cast<size_t>(goal)])
+            continue;
+        if (current.goals[static_cast<size_t>(goal)].done.holds(ctx))
+        {
+            goalState = GoalState::reached; // also a skipped goal that is reached after all
+            lastReachedGoal = goal;
+            changed = true;
+            // Optional goals in front of a reached one are passed by.
+            for (int earlier = 0; earlier < goal; ++earlier)
+                if (states[static_cast<size_t>(earlier)] == GoalState::open && current.goals[static_cast<size_t>(earlier)].optional)
+                    states[static_cast<size_t>(earlier)] = GoalState::skipped;
+        }
+    }
+    updateCurrent(probe);
+    return changed || before != currentIndex;
+}
+
+void Guide::updateCurrent(const Probe& probe)
+{
+    auto next = -1;
+    for (int goal = 0; goal < numGoals(); ++goal)
+        if (states[static_cast<size_t>(goal)] == GoalState::open)
+        {
+            next = goal;
+            break;
+        }
+    if (next != currentIndex)
+        tips = 0;
+    currentIndex = next;
+    if (currentIndex >= 0)
+        begin(currentIndex, probe);
+}
+
+int Guide::currentGoal() const noexcept
+{
+    return active ? currentIndex : -1;
+}
+
+Guide::GoalState Guide::state(int goal) const
+{
+    return goal >= 0 && goal < numGoals() ? states[static_cast<size_t>(goal)] : GoalState::open;
+}
+
+int Guide::numReached() const noexcept
+{
+    return static_cast<int>(std::count(states.begin(), states.end(), GoalState::reached));
+}
+
+bool Guide::isFinished() const noexcept
+{
+    if (! active)
+        return false;
+    for (int goal = 0; goal < numGoals(); ++goal)
+        if (states[static_cast<size_t>(goal)] == GoalState::open && ! current.goals[static_cast<size_t>(goal)].optional)
+            return false;
+    return true;
+}
+
+void Guide::skipGoal()
+{
+    if (currentIndex < 0)
+        return;
+    states[static_cast<size_t>(currentIndex)] = GoalState::skipped;
+    tips = 0;
+    // The next open goal; it begins on the next tick (which has the probe).
+    auto next = -1;
+    for (int goal = currentIndex + 1; goal < numGoals() && next < 0; ++goal)
+        if (states[static_cast<size_t>(goal)] == GoalState::open)
+            next = goal;
+    currentIndex = next;
+}
+
+bool Guide::hasMoreTips() const
+{
+    return currentIndex >= 0 && tips < static_cast<int>(current.goals[static_cast<size_t>(currentIndex)].tips.size());
+}
+
+bool Guide::nextTip()
+{
+    if (! hasMoreTips())
+        return false;
+    ++tips;
+    return true;
+}
+
+//==============================================================================
+void Walkthrough::start(std::vector<Hint> steps)
+{
+    hints = std::move(steps);
+    position = 0;
+    entering = true;
+    moveOn = false;
+    missing = false;
+    anchorBounds.reset();
+    currentPhase = hints.empty() ? Phase::finished : Phase::waiting;
+}
+
+void Walkthrough::stop()
+{
+    hints.clear();
+    currentPhase = Phase::idle;
+    anchorBounds.reset();
+    missing = false;
+}
+
+const Hint* Walkthrough::hint() const
+{
+    return isRunning() && position < count() ? &hints[static_cast<size_t>(position)] : nullptr;
+}
+
+bool Walkthrough::needsNextButton() const
+{
+    const auto* current = hint();
+    return current != nullptr && (current->advance == Advance::next || (missing && current->advance == Advance::click));
+}
+
+void Walkthrough::advance()
+{
+    ++position;
+    entering = true;
+    missing = false;
+    anchorBounds.reset();
+    currentPhase = Phase::waiting;
+}
+
+bool Walkthrough::tick(const Context& context, const AnchorResolver& anchors, ActionRunner& actions, double nowMs)
+{
+    if (! isRunning())
+        return false;
+    auto changed = false;
+    if (moveOn)
+    {
+        moveOn = false;
+        advance();
+        changed = true;
+    }
+    while (entering)
+    {
+        if (position >= count())
+        {
+            currentPhase = Phase::finished;
+            anchorBounds.reset();
+            return true;
+        }
+        const auto& step = hints[static_cast<size_t>(position)];
+        if (step.skipIf.has_value())
+        {
+            step.skipIf->start(context);
+            if (step.skipIf->holds(context))
+            {
+                ++position;
+                changed = true;
+                continue;
+            }
+        }
+        entering = false;
+        for (const auto& action : step.before)
+            actions.run(action);
+        if (step.until.has_value())
+            step.until->start(context);
+        startedAt = nowMs;
+        currentPhase = Phase::waiting;
+        changed = true;
+    }
+
+    const auto& step = hints[static_cast<size_t>(position)];
+    const auto found = step.anchor.isNotEmpty() ? anchors.screenBounds(step.anchor) : std::nullopt;
+    if (currentPhase == Phase::waiting)
+    {
+        if (found.has_value() || step.anchor.isEmpty() || nowMs - startedAt >= anchorTimeoutMs)
+        {
+            currentPhase = Phase::showing;
+            shownAt = nowMs;
+            missing = ! found.has_value() && step.anchor.isNotEmpty();
+            anchorBounds = found;
+            changed = true;
+        }
+        else
+            return changed;
+    }
+    else if (found != anchorBounds)
+    {
+        // Follows the control (a moved window, a scrolled list); one that appears late counts.
+        anchorBounds = found;
+        if (found.has_value())
+            missing = false;
+        changed = true;
+    }
+
+    const auto done = (step.advance == Advance::condition && step.until.has_value() && step.until->holds(context))
+                   || (step.advance == Advance::time && nowMs - shownAt >= step.holdMs)
+                   || (step.advance == Advance::click && step.anchor.isEmpty() && nowMs - shownAt >= step.holdMs);
+    if (done)
+    {
+        advance();
+        return tick(context, anchors, actions, nowMs) || true;
+    }
+    return changed;
+}
+
+bool Walkthrough::clicked(juce::Point<int> screenPosition)
+{
+    const auto* current = hint();
+    if (current == nullptr || currentPhase != Phase::showing || current->advance != Advance::click)
+        return false;
+    if (! anchorBounds.has_value() || ! anchorBounds->contains(screenPosition))
+        return false;
+    // Advances on the next tick, after the click has done its work (opened a menu, switched a view).
+    moveOn = true;
+    return true;
+}
+
+void Walkthrough::next()
+{
+    if (isRunning())
+        moveOn = true;
+}
+} // namespace tutorial

@@ -159,3 +159,12 @@ Phase 70 abgeschlossen – Erklärtexte im Export-Menü
 - Der Menüeintrag mit Erklärung ist ein eigenes Bauteil und lässt sich in anderen Menüs wiederverwenden.
 - Geprüft unter Linux: Build von App und Tests, die Einträge als Bild gerendert (Umbruch, Farben, Hervorhebung).
 - Nicht geprüft: das Menü im laufenden Programm, Build unter Windows.
+
+Phase 71 abgeschlossen – Tutorial-Fundament
+- Neuer Knopf „Tutorial“ oben rechts. Ein Tutorial öffnet rechts eine Sidebar mit Aufgabe und Zwischenzielen; erreichte Ziele hakt die App selbst ab, auch wenn sie schon vor dem Start erfüllt waren.
+- „Tipp“ gibt Hinweise der Reihe nach, „Zeig es mir“ lässt die Bedienelemente nacheinander aufleuchten (mit Sprechblase, auch in eigenen Fenstern und Menüs) und wechselt dafür selbst Ansicht, Fenster und Menüs. „Überspringen“ lässt ein Ziel aus.
+- Das Tutorial ändert nie Projekt oder Sound; Klicks gehen durch die Hervorhebung, Tastenkürzel funktionieren weiter. Bei schmalem Fenster schwebt die Sidebar und lässt sich einklappen.
+- Vorerst nur der „Rundgang“ (vier Ziele) als Beispiel. Die Quest-Vorschläge stehen in docs/Tutorial-Quests-v1.md, die Anleitung zum Bauen in docs/Tutorial.md.
+- Grenzen: Dateidialoge und modale Fenster werden nicht hervorgehoben; Klicks auf Menüeinträge zählen nur über ihre Wirkung; der Fortschritt gilt nur für die Sitzung.
+- Geprüft unter Linux: Build und Tests; Vorschaubilder bei drei Fenstergrößen und großer Rig-Skalierung; den Rundgang im laufenden Programm auf simuliertem Interface von Hand durchgespielt (Klicks durch die Hervorhebung, Menü, Jam-Track-Fenster, Tastatur).
+- Nicht geprüft: Windows-Build, echtes Audio-Interface.

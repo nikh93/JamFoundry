@@ -135,6 +135,20 @@ target_sources(JamFoundry PRIVATE
     src/ui/onboarding/SetupWizard.h
     src/ui/onboarding/IntroAnimation.cpp
     src/ui/onboarding/IntroAnimation.h
+    src/ui/tutorial/TutorialModel.cpp
+    src/ui/tutorial/TutorialModel.h
+    src/ui/tutorial/Guide.cpp
+    src/ui/tutorial/Guide.h
+    src/ui/tutorial/Tutorials.cpp
+    src/ui/tutorial/Tutorials.h
+    src/ui/tutorial/Anchors.cpp
+    src/ui/tutorial/Anchors.h
+    src/ui/tutorial/Spotlight.cpp
+    src/ui/tutorial/Spotlight.h
+    src/ui/tutorial/TutorialSidebar.cpp
+    src/ui/tutorial/TutorialSidebar.h
+    src/ui/tutorial/TutorialHost.cpp
+    src/ui/tutorial/TutorialHost.h
     src/ui/components/BrandLogo.cpp
     src/ui/components/BrandLogo.h
     src/audio/NamProcessor.cpp
@@ -376,6 +390,10 @@ if (JAMFOUNDRY_BUILD_TESTS)
         tests/TunerTests.cpp
         tests/SetupTests.cpp
         tests/UpdateTests.cpp
+        tests/TutorialTests.cpp
+        src/ui/tutorial/TutorialModel.cpp
+        src/ui/tutorial/Guide.cpp
+        src/ui/tutorial/Tutorials.cpp
         src/update/UpdateLogic.cpp
         src/audio/setup/SetupLogic.cpp
         src/audio/plugins/PluginCatalog.cpp

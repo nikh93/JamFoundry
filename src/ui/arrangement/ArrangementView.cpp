@@ -6,6 +6,7 @@
 #include "ui/components/AmberTheme.h"
 #include "ui/components/ExplainedMenuItem.h"
 #include "ui/shortcuts/Shortcuts.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -78,7 +79,10 @@ public:
         addTrackButton.setTooltip(text("Spur hinzufügen: Audio, Drums, Eingang oder Return (Strg+T = Audiospur)"));
         addTrackButton.onClick = [this] { view.showAddTrackMenu(addTrackButton); };
         addAndMakeVisible(addTrackButton);
+        tutorial::anchors().add("arrangement.addTrack", addTrackButton);
     }
+
+    juce::Component& addButton() noexcept { return addTrackButton; }
 
     void paint(juce::Graphics& g) override
     {
@@ -131,7 +135,7 @@ ArrangementView::ArrangementView(daw::ArrangementController& c) : controller(c)
     addAndMakeVisible(chordBar);
     addChildComponent(loopBar);
     timeline.onLoopCue = [this](TimelineComponent::LoopCue kind, int value) { loopBar.cue(kind, value); };
-    controller.onFreeLoop = [this](int bars, double bpm) { loopBar.freeLoopFound(bars, bpm); };
+    controller.onFreeLoop = [this](int bars, double bpm) { loopBar.freeLoopFound(bars, bpm); tutorial::post("freeLoop"); };
     chordBar.onAccompaniment = [this] { openJamTrack(); };
     chordBar.onOpenEditor = [this](int bar) { openProgressionEditor(bar); };
     for (auto* bar : { &horizontal, &vertical })
@@ -346,9 +350,85 @@ ArrangementView::ArrangementView(daw::ArrangementController& c) : controller(c)
 
     controller.onChanged = [this] { stateChanged(); };
     controller.onMessage = [this](const juce::String& message) { status(message); };
+    configureTutorials();
     setWantsKeyboardFocus(true);
     stateChanged();
     startTimerHz(30);
+}
+
+void ArrangementView::configureTutorials()
+{
+    auto& anchors = tutorial::anchors();
+    const std::pair<const char*, juce::Component*> controls[] {
+        { "arrangement.play", &play }, { "arrangement.stop", &stopButton }, { "arrangement.record", &record },
+        { "arrangement.loop", &loop }, { "arrangement.metronome", &metronome }, { "arrangement.countIn", &countIn },
+        { "arrangement.tempo", &bpm }, { "arrangement.signature", &signature }, { "arrangement.split", &splitTool },
+        { "arrangement.stretch", &stretchTool }, { "arrangement.undo", &undo }, { "arrangement.import", &importButton },
+        { "arrangement.export", &exportButton }, { "arrangement.project", &projectButton }, { "arrangement.timeline", &timeline },
+        { "arrangement.chords", &chordBar }, { "arrangement.loopBar", &loopBar }, { "arrangement.exportRange", &exportRange } };
+    for (const auto& [name, control] : controls)
+        anchors.add(name, *control);
+
+    const auto firstTrack = [this](auto&& wanted) -> juce::Uuid
+    {
+        for (const auto& track : controller.state().tracks)
+            if (wanted(track))
+                return track.id;
+        return {};
+    };
+    auto& actions = tutorial::actions();
+    actions.add("open", *this, [this, firstTrack](const juce::String& target)
+    {
+        if (target == "jamTrack")
+        {
+            if (accompanimentWindow == nullptr || ! accompanimentWindow->isVisible())
+                openJamTrack();
+            return true;
+        }
+        if (target == "progressionEditor")
+        {
+            if (progressionWindow == nullptr || ! progressionWindow->isVisible())
+                openProgressionEditor(0);
+            return true;
+        }
+        const auto drums = firstTrack([](const daw::Track& track) { return track.drums; });
+        if (target == "drumArrangement" && ! drums.isNull())
+        {
+            openDrumArrangement(drums, 0);
+            return true;
+        }
+        if (target == "drumMachine" && ! drums.isNull())
+        {
+            openDrumMachine(drums, 0);
+            return true;
+        }
+        const auto audio = firstTrack([](const daw::Track& track) { return ! track.hasInstrument() && ! track.isReturn(); });
+        if (target == "trackFx" && ! audio.isNull())
+        {
+            openTrackFx(audio);
+            return true;
+        }
+        return false;
+    });
+    actions.add("menu", *this, [this](const juce::String& target)
+    {
+        if (target != "addTrack" && target != "export" && target != "project")
+            return false;
+        if (tutorial::anchors().openMenu() != nullptr)
+            return true; // the user opened it already (the click a walkthrough asked for)
+        if (target == "addTrack") showAddTrackMenu(headerColumn->addButton());
+        else if (target == "export") showExportMenu();
+        else showProjectMenu();
+        return true;
+    });
+    actions.add("close", *this, [this](const juce::String& target)
+    {
+        if (target == "jamTrack") accompanimentWindow.reset();
+        else if (target == "progressionEditor") progressionWindow.reset();
+        else if (target == "drumArrangement") drumArrangementWindow.reset();
+        else return false;
+        return true;
+    });
 }
 
 namespace
@@ -372,6 +452,7 @@ public:
 
 void ArrangementView::openTrackFx(const juce::Uuid& trackId)
 {
+    tutorial::post("window.opened:trackFx");
     if (! createTrackFxEditor || controller.state().findTrack(trackId) == nullptr)
         return;
     // Recreate the editor each time so it reflects the current chain.
@@ -382,6 +463,7 @@ void ArrangementView::openTrackFx(const juce::Uuid& trackId)
 
 void ArrangementView::openPianoRoll(const juce::Uuid& clipId)
 {
+    tutorial::post("window.opened:pianoRoll");
     const auto* clip = controller.state().findClip(clipId);
     if (clip == nullptr || ! clip->isMidi())
         return;
@@ -404,6 +486,7 @@ void ArrangementView::openPianoRoll(const juce::Uuid& clipId)
 
 void ArrangementView::openJamTrack(int onlyBlock, const juce::Uuid& editTrack)
 {
+    tutorial::post("window.opened:jamTrack");
     auto panel = std::make_unique<JamTrackPanel>(controller, createSpaceEffect, createGuitarSound);
     const auto editing = controller.state().findTrack(editTrack) != nullptr;
     if (editing)
@@ -426,6 +509,7 @@ void ArrangementView::openJamTrack(int onlyBlock, const juce::Uuid& editTrack)
 
 void ArrangementView::openProgressionEditor(int bar)
 {
+    tutorial::post("window.opened:progressionEditor");
     auto editor = std::make_unique<ChordProgressionEditor>(controller, bar);
     editor->onReroll = [this] { openJamTrack(JamTrackPanel::chords); };
     editor->onClose = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<ArrangementView>(this)] { if (safe != nullptr) safe->progressionWindow.reset(); }); };
@@ -441,6 +525,7 @@ void ArrangementView::openProgressionEditor(int bar)
 
 void ArrangementView::openDrumArrangement(const juce::Uuid& trackId, int bar)
 {
+    tutorial::post("window.opened:drumArrangement");
     const auto* track = controller.state().findTrack(trackId);
     if (track == nullptr || ! track->drums)
         return;
@@ -459,6 +544,7 @@ void ArrangementView::openDrumArrangement(const juce::Uuid& trackId, int bar)
 
 void ArrangementView::openDrumMachine(const juce::Uuid& trackId, int pattern)
 {
+    tutorial::post("window.opened:drumMachine");
     if (! createDrumEditor || controller.state().findTrack(trackId) == nullptr)
         return;
     if (auto existing = drumWindows.find(trackId); existing != drumWindows.end())
@@ -989,10 +1075,14 @@ void ArrangementView::exportTo(bool stems, const juce::Uuid& singleTrack)
             return;
         safe->lastExportDirectory = stems ? target : target.getParentDirectory();
         safe->status(text("Exportiere … ") + target.getFileName());
-        safe->controller.exportAudio(target, safe->exportFormat, stems, [safe, target](juce::Result result)
+        safe->controller.exportAudio(target, safe->exportFormat, stems, [safe, target, stems, singleTrack](juce::Result result)
         {
             if (safe != nullptr)
+            {
                 safe->status(result.wasOk() ? text("Export fertig: ") + target.getFullPathName() : result.getErrorMessage());
+                if (result.wasOk())
+                    tutorial::post(singleTrack.isNull() ? (stems ? "export.stems" : "export.mix") : "export.track");
+            }
         }, singleTrack);
     });
 }
@@ -1060,6 +1150,8 @@ void ArrangementView::chooseMidiFile(std::vector<juce::Uuid> trackIds)
             safe->lastExportDirectory = target.getParentDirectory();
             const auto result = daw::midiexport::write(safe->controller.state(), trackIds, target);
             safe->status(result.wasOk() ? text("MIDI-Export fertig: ") + target.getFullPathName() : result.getErrorMessage());
+            if (result.wasOk())
+                tutorial::post("export.midi");
         });
 }
 
