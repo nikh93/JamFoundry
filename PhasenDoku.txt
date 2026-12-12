@@ -100,7 +100,16 @@ Phase 63 abgeschlossen – Kabelmessung weckt stumm geschaltete Ausgänge
 - Die Messung in der App am iRig HD X mit ASIO4ALL hat der Nutzer bestätigt.
 - Nicht geprüft: andere Interfaces.
 
-Phase 64 abgeschlossen – Knackser nach dem Stoppen einer Band behoben
+Phase 64 abgeschlossen – MIDI-Export
+- Export → „MIDI-Datei (MIDI- und Drum-Spuren) …“ schreibt eine Standard-MIDI-Datei (Typ 1), die andere DAWs direkt öffnen.
+- Ein Fenster listet die MIDI- und Drum-Spuren mit Clips, alle angehakt; jede angehakte wird eine eigene MIDI-Spur mit ihrem Namen.
+- Spuren mit Audio nennt das Fenster mit einer Warnung, sie können nicht als MIDI exportiert werden. Leere Spuren und Return-Spuren erscheinen nicht.
+- Tempo und Taktart stehen in der Datei; Drums liegen auf Kanal 10 mit General-MIDI-Noten, mit Swing und „Menschlich“ wie gespielt.
+- Es gilt derselbe Export-Bereich wie für Audio. Klang, Instrument und Effekte stecken nicht in der Datei.
+- Geprüft unter Linux: Build von App und Tests, alle Tests grün (neue Tests für Noten, Drums, Bereich, Datei).
+- Nicht geprüft: das Fenster im laufenden Programm, Build unter Windows, Import in andere DAWs.
+
+Phase 65 abgeschlossen – Knackser nach dem Stoppen einer Band behoben
 - Mit Band-Gitarren im Arrangement stieg die Rechenlast nach dem Stoppen (und in Pausen der Gitarren) auf ein Mehrfaches; auf schwächeren Rechnern knackte der Ton dann dauerhaft, auch bei größerem Puffer.
 - Ursache: Der Gitarren-Sampler lieferte nach dem letzten Ton endlos unhörbar kleine Zahlen, mit denen der Prozessor sehr langsam rechnet; das Amp-Modell dahinter kostete damit ein Mehrfaches.
 - Der Sampler ist nach dem Ausklingen jetzt wirklich still, und der gesamte Audiopfad (Rig, Spurketten, Plugins, Export und Einfrieren) rechnet solche Zahlen zu null.
@@ -109,7 +118,7 @@ Phase 64 abgeschlossen – Knackser nach dem Stoppen einer Band behoben
 - Geprüft unter Linux: Build und Tests; Messung einer Band-Gitarrenspur mit Amp und Box vor und nach dem Stoppen, mit und ohne Korrektur.
 - Nicht geprüft: Windows-Build, der Rechner, auf dem das Problem auftrat.
 
-Phase 65 abgeschlossen – Aufnahmen frieren von selbst ein
+Phase 66 abgeschlossen – Aufnahmen frieren von selbst ein
 - Audiospuren mit eigener Effektkette (trocken aufgenommen oder importiert, Amp und Effekte als Insert) laufen nicht mehr dauernd live durch den Amp: Ruht die Wiedergabe zwei Sekunden, werden sie im Hintergrund vorberechnet und spielen danach die fertige Datei (❄).
 - Die trockene Aufnahme und die Kette bleiben erhalten. Ändern taut sofort auf, in der nächsten Pause friert die Spur neu ein. Klick auf ❄ lässt eine Spur live, bis man sie von Hand wieder einfriert.
 - Das Vorberechnen ist nie zu hören: Wiedergabe, Aufnahme und Bearbeitungen brechen es ab. Es ist kein eigener Rückgängig-Schritt; die ersetzte Datei wird gelöscht.
@@ -119,7 +128,7 @@ Phase 65 abgeschlossen – Aufnahmen frieren von selbst ein
 - Geprüft unter Linux: Build und Tests, darunter ein Durchlauf Aufnahme → Einfrieren → Wiedergabe → erneute Aufnahme → Abbruch durch Wiedergabe mit einer Testkette.
 - Nicht geprüft: Windows-Build, das Verhalten im laufenden Programm mit echten Amp-Modellen und VST3, die neue Einstellungsseite im Bild.
 
-Phase 66 abgeschlossen – Aufnahmen sind von Anfang an eingefroren
+Phase 67 abgeschlossen – Aufnahmen sind von Anfang an eingefroren
 - Jede Aufnahme wird so gespeichert, wie man sie hört (mit Amp und Effekten), und spielt danach als fertige Datei: Der Sound wird nur einmal gerechnet, nämlich beim Einspielen. Der Spurkopf zeigt ❄.
 - Daneben liegt das trockene Gitarrensignal als Original. Bei der Rig-Spur merkt sich das Projekt dazu den Rig-Sound der Aufnahme.
 - Auftauen (Klick auf ❄) spielt das Original durch die Effektkette der Spur; die Rig-Spur bekommt dabei den aufgenommenen Rig-Sound als Kette. Jetzt lässt sich der Sound nachträglich ändern.
@@ -129,7 +138,7 @@ Phase 66 abgeschlossen – Aufnahmen sind von Anfang an eingefroren
 - Geprüft unter Linux: Build und Tests mit Durchläufen Aufnahme → Wiedergabe ohne Kette → Auftauen → Rückgängig → Einfrieren → Speichern und Öffnen, für Rig-Spur und Spur mit eigener Kette; mit echtem Amp-Modell und Box gemessen, dass das Original durch die Spurkette dasselbe ergibt wie die Aufnahme über das Rig.
 - Nicht geprüft: Windows-Build, das laufende Programm mit Audio-Interface, ob ein aufgetauter Rig-Sound mit VST3-Plugins oder Pedalmodell genauso klingt wie die Aufnahme, die geänderten Texte im Bild.
 
-Phase 67 abgeschlossen – Problembericht zum Verschicken
+Phase 68 abgeschlossen – Problembericht zum Verschicken
 - Im Fenster „Diagnose“ gibt es drei Knöpfe: „Soundproblem aufnehmen“ (höchstens 3 Minuten, mit Marke „Jetzt ist es zu hören“), „Die letzten 30 s melden“ (JamFoundry schreibt immer mit) und „Nur Protokoll exportieren“.
 - Heraus kommt eine ZIP-Datei in Dokumente/JamFoundry/Problemberichte, die man per E-Mail oder WhatsApp schickt: was zu hören war, das trockene Eingangssignal, Messwerte jedes Audioblocks mit dem Anteil jeder Spur, die Auslastung des Rechners samt der Programme mit der meisten Prozessorzeit, Zustand von Programm und Projekt, das Protokoll.
 - Eine Zusammenfassung nennt die wahrscheinliche Ursache (Überlast durch Rig oder eine bestimmte Spur, zu spät abgeholte Blöcke, gedrosselter Prozessor, ungültige Werte) und die Zeitpunkte in der Aufnahme.
@@ -139,7 +148,7 @@ Phase 67 abgeschlossen – Problembericht zum Verschicken
 - Geprüft unter Linux: Build und Tests; im laufenden Programm auf simuliertem Interface Mitschnitt, Marke, Rückblick und Bericht durchgespielt – der Bericht nannte die echten Aussetzer mit Zeitpunkt und Verursacher.
 - Nicht geprüft: Windows-Build mit MSVC; die Windows-Messung von Kernlast, Takt, Grafikkarte und Programmen ist nur übersetzt, nie gelaufen; echtes Audio-Interface; Spurzeiten mit einem echten Projekt.
 
-Phase 68 abgeschlossen – Einblendung während der Problem-Aufnahme
+Phase 69 abgeschlossen – Einblendung während der Problem-Aufnahme
 - Läuft „Soundproblem aufnehmen“, steht oben rechts halbtransparent „Problem-Report: Aufnahme“ mit laufender Zeit und den Knöpfen „Abbrechen“ und „Report speichern“ – auch bei geschlossenem Diagnose-Fenster und in jeder Ansicht.
 - „Report speichern“ schreibt die Datei ohne Zwischenfrage; danach nennt ein Fenster den Speicherort und bittet, die Datei mit kurzer Fehlerbeschreibung an den Entwickler zu schicken. „Abbrechen“ verwirft die Aufnahme.
 - Geprüft unter Linux: Build und Tests; Einblendung, Speichern und Abbrechen im laufenden Programm auf simuliertem Interface.
