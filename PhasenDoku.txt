@@ -153,3 +153,9 @@ Phase 69 abgeschlossen – Einblendung während der Problem-Aufnahme
 - „Report speichern“ schreibt die Datei ohne Zwischenfrage; danach nennt ein Fenster den Speicherort und bittet, die Datei mit kurzer Fehlerbeschreibung an den Entwickler zu schicken. „Abbrechen“ verwirft die Aufnahme.
 - Geprüft unter Linux: Build und Tests; Einblendung, Speichern und Abbrechen im laufenden Programm auf simuliertem Interface.
 - Nicht geprüft: Windows-Build.
+
+Phase 70 abgeschlossen – Erklärtexte im Export-Menü
+- Unter jedem Eintrag des Export-Menüs (Mix, Stems, MIDI-Datei, ausgewählte Spur) stehen zwei bis drei Zeilen: was genau drin ist und wofür man es weiterverwenden kann.
+- Der Menüeintrag mit Erklärung ist ein eigenes Bauteil und lässt sich in anderen Menüs wiederverwenden.
+- Geprüft unter Linux: Build von App und Tests, die Einträge als Bild gerendert (Umbruch, Farben, Hervorhebung).
+- Nicht geprüft: das Menü im laufenden Programm, Build unter Windows.
