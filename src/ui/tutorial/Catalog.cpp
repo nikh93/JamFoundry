@@ -88,6 +88,8 @@ Catalog::Catalog()
     add("chain.strip", "RIG", text("Die ganze Signalkette (sichtbarer Teil)."), toRig);
     add("chain.block", "RIG", text("Ein Block der Signalkette (Klick öffnet die Regler, die Leuchte schaltet)."), toRig,
         { choiceKey("block", blocks(), text("Welcher eingebaute Block.")) });
+    add("chain.blockSwitch", "RIG", text("Die Leuchte eines Blocks: schaltet ihn ein und aus."), toRig,
+        { choiceKey("block", switchable, text("Welcher Block mit Leuchte.")) });
     add("rig.amp", "RIG", text("Auswahl des Amps."), toRig);
     add("rig.configuration", "RIG", text("Auswahl der Amp-Konfiguration."), toRig);
     add("rig.ir", "RIG", text("Auswahl der Box/IR."), toRig);
@@ -104,6 +106,13 @@ Catalog::Catalog()
         { "arrangement.loopBar", "Loop-Leiste über den Spuren." }, { "arrangement.exportRange", "Export-Bereich unter den Spuren." } };
     for (const auto& [id, description] : arrangementControls)
         add(id, "ARRANGEMENT", text(description), toArrangement);
+    for (auto& spec : anchorSpecs)
+    {
+        if (spec.id == "arrangement.loopBar")
+            spec.shownWhen = text("der Loop eingeschaltet ist");
+        else if (spec.id == "arrangement.exportRange")
+            spec.shownWhen = text("im Export-Menü „Eigener Bereich“ gewählt ist");
+    }
 
     const std::pair<const char*, const char*> trackControls[] {
         { "track.header", "Der ganze Spurkopf." }, { "track.arm", "Aufnahme scharf schalten." }, { "track.mute", "M (stumm)." },

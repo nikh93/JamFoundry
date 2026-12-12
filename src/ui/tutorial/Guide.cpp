@@ -16,7 +16,10 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
     memory.remembered = resume.remembered;
     tips = 0;
     lastReachedGoal = -1;
+    lastLostGoal = -1;
     currentIndex = -1;
+    project = probe.projectIdentity();
+    switches = 0;
     for (int goal = 0; goal < numGoals(); ++goal)
     {
         const auto& spec = current.goals[static_cast<size_t>(goal)];
@@ -26,9 +29,49 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
             states[static_cast<size_t>(goal)] = GoalState::skipped;
     }
     for (int goal = 0; goal < numGoals(); ++goal)
-        if (! current.goals[static_cast<size_t>(goal)].beginsWhenCurrent)
+    {
+        const auto& spec = current.goals[static_cast<size_t>(goal)];
+        if (! spec.beginsWhenCurrent)
             begin(goal, probe);
+        if (states[static_cast<size_t>(goal)] == GoalState::reached && spec.lostIf.has_value())
+            spec.lostIf->start(context(probe));
+    }
     updateCurrent(probe);
+}
+
+void Guide::lose(int goal, const Probe& probe)
+{
+    const auto& spec = current.goals[static_cast<size_t>(goal)];
+    states[static_cast<size_t>(goal)] = GoalState::open;
+    for (const auto& entry : spec.remember)
+        memory.remembered.erase(entry.name);
+    lastLostGoal = goal;
+    // Measured anew from now (it was reached once already).
+    begun[static_cast<size_t>(goal)] = false;
+    if (! spec.beginsWhenCurrent)
+        begin(goal, probe);
+}
+
+void Guide::projectSwitched(const Probe& probe)
+{
+    // Another project: the tracks the tutorial knew are gone, open goals measure from here.
+    ++switches;
+    memory = {};
+    memory.observe(probe.arrangement(), true);
+    const auto ctx = context(probe);
+    for (int goal = 0; goal < numGoals(); ++goal)
+    {
+        const auto& spec = current.goals[static_cast<size_t>(goal)];
+        if (states[static_cast<size_t>(goal)] == GoalState::reached)
+        {
+            if (spec.lostIf.has_value())
+                spec.lostIf->start(ctx);
+            continue;
+        }
+        begun[static_cast<size_t>(goal)] = false;
+        if (! spec.beginsWhenCurrent || goal == currentIndex)
+            begin(goal, probe);
+    }
 }
 
 juce::StringArray Guide::reachedIds() const
@@ -79,7 +122,23 @@ bool Guide::tick(const Probe& probe)
         return false;
     const auto before = currentIndex;
     auto changed = false;
+    if (const auto identity = probe.projectIdentity(); identity != project)
+    {
+        project = identity;
+        projectSwitched(probe);
+        changed = true;
+    }
     memory.observe(probe.arrangement(), false);
+    // Reached goals whose result is gone again (lostIf) are open once more.
+    for (int goal = 0; goal < numGoals(); ++goal)
+    {
+        const auto& spec = current.goals[static_cast<size_t>(goal)];
+        if (states[static_cast<size_t>(goal)] == GoalState::reached && spec.lostIf.has_value() && spec.lostIf->holds(context(probe)))
+        {
+            lose(goal, probe);
+            changed = true;
+        }
+    }
     const auto ctx = context(probe);
     for (int goal = 0; goal < numGoals(); ++goal)
     {
@@ -91,6 +150,8 @@ bool Guide::tick(const Probe& probe)
             goalState = GoalState::reached; // also a skipped goal that is reached after all
             lastReachedGoal = goal;
             remember(goal, probe);
+            if (const auto& lostIf = current.goals[static_cast<size_t>(goal)].lostIf)
+                lostIf->start(context(probe));
             changed = true;
             // Optional goals in front of a reached one are passed by.
             for (int earlier = 0; earlier < goal; ++earlier)

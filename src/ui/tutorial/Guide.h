@@ -39,6 +39,10 @@ public:
     [[nodiscard]] bool isFinished() const noexcept;
     /** The last goal that was reached by tick() (for the confirmation), -1 if none yet. */
     [[nodiscard]] int lastReached() const noexcept { return lastReachedGoal; }
+    /** The last goal that was lost again (its lostIf held), -1 if none. */
+    [[nodiscard]] int lastLost() const noexcept { return lastLostGoal; }
+    /** How often another project was opened during the tutorial. */
+    [[nodiscard]] int projectSwitches() const noexcept { return switches; }
 
     /** Leaves the current goal open and moves on. */
     void skipGoal();
@@ -61,6 +65,8 @@ private:
     void begin(int goal, const Probe&);
     void updateCurrent(const Probe&);
     void remember(int goal, const Probe&);
+    void lose(int goal, const Probe&);
+    void projectSwitched(const Probe&);
 
     Tutorial current;
     bool active = false;
@@ -71,6 +77,9 @@ private:
     int currentIndex = -1;
     int tips = 0;
     int lastReachedGoal = -1;
+    int lastLostGoal = -1;
+    juce::String project;
+    int switches = 0;
 };
 
 /** A walkthrough ("Zeig es mir") of one goal: its hints one after another.

@@ -6,6 +6,7 @@
 #include "Guide.h"
 #include "Spotlight.h"
 #include "TutorialSidebar.h"
+#include "UsageLog.h"
 
 namespace tutorial
 {
@@ -22,6 +23,7 @@ public:
         std::function<int()> selectedTrack;
         std::function<bool()> audioInput;
         std::function<bool(const juce::String&)> hasPlugin;
+        std::function<juce::String()> projectIdentity;
     };
     explicit AppProbe(Sources sourceFunctions) : sources(std::move(sourceFunctions)) {}
 
@@ -33,6 +35,7 @@ public:
     int selectedTrack() const override { return sources.selectedTrack ? sources.selectedTrack() : -1; }
     bool audioInput() const override { return sources.audioInput && sources.audioInput(); }
     bool hasPlugin(const juce::String& name) const override { return sources.hasPlugin && sources.hasPlugin(name); }
+    juce::String projectIdentity() const override { return sources.projectIdentity ? sources.projectIdentity() : juce::String(); }
 
 private:
     Sources sources;
@@ -60,6 +63,22 @@ public:
     std::function<void()> onLayoutChanged;
     /** Goals were reached or the tutorial finished: the progress to keep. */
     std::function<void(const Tutorial&, const Progress&)> onProgress;
+    /** The tutorial ended (finished and closed, or stopped): e.g. to leave its practice project. */
+    std::function<void(const Tutorial&, bool finished)> onEnded;
+
+    // What the app supplies --------------------------------------------------------
+    /** Why the walkthrough must wait now (the first-run assistant is open …); empty: it need not. */
+    std::function<juce::String()> blockedReason;
+    /** Plays a DI recording through the live rig instead of the guitar; false if it cannot. */
+    std::function<bool(const juce::File&)> playInput;
+    std::function<void()> stopInput;
+    std::function<void(const juce::String& section)> openManual;
+    /** The title of the tutorial to recommend after this one ({} for none), and starting it. */
+    std::function<juce::String(const Tutorial&)> recommendNext;
+    std::function<void(const Tutorial&)> onNextTutorial;
+    void setUsageLog(UsageLog* log) noexcept { usage = log; }
+    /** A note above the current goal for a few seconds ("Datei neu geladen"). */
+    void showNotice(const juce::String&);
 
     // The sidebar's buttons (also for previews).
     void tip();
@@ -67,8 +86,15 @@ public:
     void skip();
     void next();
     void stopWalkthrough();
+    /** F3: shows the walkthrough, or stops the one running. */
+    void toggleWalkthrough();
+    /** F4: "Weiter" when the step has it. */
+    bool nextIfOffered();
+    void listen(int example);
     /** One check now (it otherwise runs ten times a second). */
     void update();
+    /** Whether the walkthrough waits for a dialog to close (and why). */
+    [[nodiscard]] const juce::String& pauseReason() const noexcept { return paused; }
 
     [[nodiscard]] const Guide& tutorialGuide() const noexcept { return guide; }
     [[nodiscard]] const Walkthrough& tutorialWalkthrough() const noexcept { return walkthrough; }
@@ -81,6 +107,12 @@ private:
     void timerCallback() override { update(); }
     void refreshSidebar();
     void showCurrentStep();
+    void log(const juce::String& event, int goal = -1, const juce::NamedValueSet& details = {});
+    void goalChanged(int previous);
+    void stopListening();
+    [[nodiscard]] juce::String currentPauseReason() const;
+    [[nodiscard]] const Nudge& nudgeFor(int goal) const;
+    void mousePressed(juce::Point<int>);
     [[nodiscard]] static double now() { return juce::Time::getMillisecondCounterHiRes(); }
 
     juce::Component& parent;
@@ -96,5 +128,16 @@ private:
     double confirmedAt = 0.0;
     int shownGoal = -1;
     Progress saved;
+    UsageLog* usage = nullptr;
+    double startedAt = 0.0, goalSince = 0.0, lastActivity = 0.0;
+    int tipsThisGoal = 0;
+    bool walkthroughThisGoal = false, nudgedTip = false, nudgedShowMe = false;
+    int missedClicks = 0, missedStep = -1;
+    juce::String notice, paused;
+    double noticeUntil = 0.0;
+    int seenLost = -1, seenSwitches = 0;
+    int listening = -1;
+    juce::File imageFile;
+    juce::Image image;
 };
 } // namespace tutorial

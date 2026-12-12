@@ -21,7 +21,8 @@ enum : juce::CommandID
     nextTake = 0x2701, previousTake,
     loopSelection = 0x2801, loopNext, loopPrevious, loopDouble, loopHalve,
     newTrack = 0x2401, newDrumTrack, newReturnTrack, freezeTrack, unfreezeTrack, flattenTrack, trackFx, trackSends,
-    save = 0x2501, saveAs, open, import, exportAudio
+    save = 0x2501, saveAs, open, import, exportAudio,
+    tutorialTip = 0x2901, tutorialShowMe, tutorialNext
 };
 } // namespace commands
 

@@ -8,6 +8,7 @@
 
 #include <juce_core/juce_core.h>
 #include <juce_graphics/juce_graphics.h>
+#include <juce_gui_basics/juce_gui_basics.h>
 
 #include "daw/Arrangement.h"
 #include "presets/PresetManager.h"
@@ -56,6 +57,8 @@ public:
     [[nodiscard]] virtual bool audioInput() const { return false; }
     /** A VST3 plugin of this name is known to the plugin catalog. */
     [[nodiscard]] virtual bool hasPlugin(const juce::String&) const { return false; }
+    /** Changes when another project is opened or a new one begun (its file). */
+    [[nodiscard]] virtual juce::String projectIdentity() const { return {}; }
 };
 
 /** What a running tutorial keeps about the project: the tracks that were added
@@ -189,6 +192,19 @@ Condition changed(Select select)
 }
 } // namespace when
 
+/** A key combination, shown as key caps and pressed by solution steps. */
+struct KeyCombo
+{
+    juce::String key;   // "T", "7", "space", "tab", "enter", "escape", "delete", "backspace", "left" … "F12", "+", "-", "[", "]"
+    bool ctrl = false, shift = false, alt = false;
+
+    [[nodiscard]] juce::KeyPress toKeyPress() const;
+    /** The caps in German: { "Strg", "Umschalt", "T" }. */
+    [[nodiscard]] juce::StringArray caps() const;
+    /** The key names KeyCombo understands besides single letters and digits. */
+    static const juce::StringArray& namedKeys();
+};
+
 /** When a walkthrough moves on to its next hint. */
 enum class Advance
 {
@@ -214,6 +230,7 @@ struct Hint
     std::optional<Condition> until;  // Advance::condition
     std::optional<Condition> skipIf; // already true when the step comes up: left out
     int holdMs = 2500;               // Advance::time
+    std::vector<KeyCombo> keys;      // shown as key caps with the caption
 };
 
 /** Something a tutorial or goal needs (an audio input, a plugin): checked
@@ -229,6 +246,38 @@ struct Remember
 {
     juce::String name;
     TrackSelection track;
+};
+
+/** An example to listen to: a DI recording played through the live rig instead of the guitar. */
+struct Listen
+{
+    juce::String label;
+    juce::File file;
+};
+
+/** When help offers itself while a goal stays open. */
+struct Nudge
+{
+    int tipAfterSeconds = 45;      // the "Tipp" button pulses
+    int showMeAfterSeconds = 120;  // "Zeig es mir" pulses
+    int missedClicks = 3;          // presses beside the lit control: the spotlight insists
+};
+
+/** One step of a goal's solution: what --tutorial-verify does in the app to
+    prove the goal can be reached. Never run for users. */
+struct SolutionStep
+{
+    enum class Kind { click, doubleClick, type, key, select, set, action, post, playInput, wait };
+    Kind kind = Kind::wait;
+    AnchorRef anchor;            // click, doubleClick, type, select, set
+    juce::String text;           // type: the text; select: the item's text
+    bool enter = false;          // type: press Enter afterwards
+    KeyCombo key;                // key
+    double value = 0.0;          // set: the slider's value
+    juce::String action;         // action (runtime form, "view:rig")
+    juce::String event;          // post (runtime form)
+    juce::File file;             // playInput
+    int ms = 0;                  // wait, playInput: how long
 };
 
 struct Goal
@@ -250,6 +299,30 @@ struct Goal
     /** Not met when the tutorial starts: the goal is skipped. */
     std::vector<Requirement> needs;
     std::vector<Remember> remember;
+    /** Holds after the goal was reached (measured from that moment): the goal is open again. */
+    std::optional<Condition> lostIf;
+    /** Overrides the tutorial's nudge for this goal. */
+    std::optional<Nudge> nudge;
+    /** Shown with the goal's text. */
+    std::vector<KeyCombo> keys;
+    juce::File image;
+    juce::String imageText;      // what the picture shows (alternative text)
+    std::vector<Listen> listen;
+    juce::String manualSection;  // a heading of the handbook
+    /** For --tutorial-verify only. */
+    std::vector<SolutionStep> solution;
+};
+
+/** The state a tutorial starts from. */
+struct Practice
+{
+    enum class Project { current, blank, file };
+    enum class Sound { current, cleanEffects, file };
+    Project project = Project::current;
+    juce::File projectFile;      // Project::file: a .tonproj with its folder (copied before use)
+    Sound sound = Sound::current;
+    juce::File soundFile;        // Sound::file: a sound as JSON
+    [[nodiscard]] bool changesSomething() const noexcept { return project != Project::current || sound != Sound::current; }
 };
 
 struct Tutorial
@@ -261,6 +334,19 @@ struct Tutorial
     juce::String chapter;  // for the menu
     int order = 0;         // in the menu, within the chapter
     int version = 1;
+    /** Progress saved by an older version than this is dropped. */
+    int keepsProgressFrom = 1;
+    /** The catalog revision the file was written for. */
+    int catalog = 1;
+    juce::String language = "de";
+    /** Tutorials recommended before this one (ids). */
+    juce::StringArray after;
+    /** Offered once the first-run assistant is done. */
+    bool offerAfterSetup = false;
+    Practice practice;
+    Nudge nudge;
+    /** The file's folder; media and practice files are relative to it. */
+    juce::File folder;
     /** Not met: the tutorial cannot start (the reasons are shown). */
     std::vector<Requirement> needs;
     /** Actions run when the tutorial starts (e.g. "view:rig"). */

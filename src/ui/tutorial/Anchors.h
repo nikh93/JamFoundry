@@ -22,7 +22,7 @@ using AreaProvider = std::function<std::optional<juce::Rectangle<int>>(const juc
 
     "track.arm/<uuid>" finds the control registered with that key,
     "chain.block/drive" asks the provider for its area "drive". A menu entry
-    counts as showing while a menu is open. Message thread only; components
+    shows while the open menu has a row with its text. Message thread only; components
     that are deleted drop out by themselves. */
 class Anchors final : public AnchorResolver
 {
@@ -59,6 +59,8 @@ public:
     [[nodiscard]] bool isMenuItemLit(const juce::String& itemText) const;
     /** The menu window that opened last, while it is open. */
     [[nodiscard]] juce::Component* openMenu() const;
+    /** Whether the component is (inside) a menu window that opened. */
+    [[nodiscard]] bool isMenuWindow(const juce::Component*) const;
     /** Connects the hooks of StudioLookAndFeel (once, at start). */
     static void connectMenuHooks();
 

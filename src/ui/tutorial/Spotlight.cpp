@@ -48,8 +48,9 @@ public:
     }
 
     void set(std::optional<juce::Rectangle<int>> targetArea, const juce::String& captionText, bool next,
-             std::optional<juce::Rectangle<int>> clearArea)
+             std::optional<juce::Rectangle<int>> clearArea, bool insist)
     {
+        insisting = insist;
         const auto changed = target != targetArea || caption != captionText || showNext != next || keepClear != clearArea;
         target = targetArea;
         caption = captionText;
@@ -68,6 +69,7 @@ public:
             return;
         const auto pulse = pulseNow();
         const auto hole = target->toFloat().expanded(6.0f);
+        const auto reach = insisting ? 3.0f : 1.0f; // missed clicks: the ring reaches further
         // The veil: everything but the control (and the sidebar) is dimmed a little.
         juce::Path veil;
         veil.addRectangle(getLocalBounds().toFloat());
@@ -82,10 +84,10 @@ public:
         for (int i = 3; i >= 1; --i)
         {
             g.setColour(Theme::amber().withAlpha((0.06f + 0.06f * pulse) / static_cast<float>(i)));
-            Theme::strokeRounded(g, hole.expanded(2.0f * static_cast<float>(i) + 2.0f * pulse), 9.0f + 2.0f * static_cast<float>(i), 3.0f);
+            Theme::strokeRounded(g, hole.expanded(reach * (2.0f * static_cast<float>(i) + 2.0f * pulse)), 9.0f + 2.0f * static_cast<float>(i), 3.0f * reach);
         }
         g.setColour(Theme::amberBright().withAlpha(0.75f + 0.25f * pulse));
-        Theme::strokeRounded(g, hole, 9.0f, 2.0f);
+        Theme::strokeRounded(g, hole, 9.0f, insisting ? 3.5f : 2.0f);
 
         if (! bubble.isEmpty())
         {
@@ -162,7 +164,7 @@ private:
 
     std::optional<juce::Rectangle<int>> target, keepClear;
     juce::String caption;
-    bool showNext = false;
+    bool showNext = false, insisting = false;
     juce::Rectangle<int> bubble;
     int textHeight = 0;
     juce::Path arrow;
@@ -254,7 +256,7 @@ void Spotlight::refresh()
     if (keepClear)
         if (const auto area = keepClear())
             clear = parent->getLocalArea(nullptr, *area);
-    layer->set(parent->getLocalArea(nullptr, found->screen), caption, next, clear);
+    layer->set(parent->getLocalArea(nullptr, found->screen), caption, next, clear, insisting);
     if (! layer->isVisible())
         layer->setVisible(true);
     layer->toFront(false);

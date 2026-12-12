@@ -492,10 +492,18 @@ Der Knopf **Tutorial** oben rechts öffnet die Liste der Tutorials. Ein gestarte
 - **Tipp** zeigt einen Hinweis nach dem anderen.
 - **Zeig es mir** führt Schritt für Schritt vor: Das nötige Bedienelement leuchtet auf, eine Sprechblase sagt, was zu tun ist, und die App wechselt dafür selbst die Ansicht oder öffnet Fenster und Menüs. Den Klick macht man selbst; er wirkt ganz normal. **Weiter** und **Stopp** stehen in der Sprechblase und in der Sidebar.
 - **Überspringen** lässt ein Ziel aus. Das Tutorial ändert nie Projekt oder Sound von sich aus.
-- Bei schmalem Fenster liegt die Sidebar über dem rechten Rand und lässt sich mit **›** auf eine schmale Leiste einklappen. Tastenkürzel funktionieren weiter.
+- Tasten: **F2** Tipp, **F3** Zeig es mir (noch einmal: anhalten), **F4** Weiter. Die Sidebar zeigt bei einem Ziel auch die Tastenkürzel, die dorthin führen.
+- Hängt man an einem Ziel, beginnt nach einer Weile erst **Tipp**, dann **Zeig es mir** zu pulsieren. Wer mehrmals neben den leuchtenden Knopf klickt, bekommt einen deutlicheren Ring.
+- Manche Ziele haben ein Bild, **Hörbeispiele** (▶ spielt eine Aufnahme statt der Gitarre durch das Rig, ■ stoppt) oder **Im Handbuch: …**, das den passenden Abschnitt dieses Handbuchs in einem eigenen Fenster zeigt.
+- Macht man ein erreichtes Ziel wieder rückgängig (etwa die angelegte Spur gelöscht), ist es wieder offen. Öffnet man ein anderes Projekt, misst das Tutorial ab dort neu. Solange ein Dialog offen ist, wartet die Vorführung.
+- **Übung:** Manche Tutorials spielen in einem eigenen Übungsprojekt oder mit einem schlichten Sound. Das eigene Projekt wird vorher gespeichert und kommt danach zurück („Zurück zu meinem Projekt“; mit **Später** bleibt man in der Übung, das Tutorial-Menü führt jederzeit zurück). Auch nach dem Schließen der App öffnen sich beim nächsten Start das eigene Projekt und der eigene Sound.
+- Nach dem Einrichtungsassistenten bietet die App einmal den Rundgang an. Nach einem fertigen Tutorial schlägt die Sidebar das nächste vor; im Menü steht bei einem Tutorial, welche man am besten vorher macht.
+- Bei schmalem Fenster liegt die Sidebar über dem rechten Rand und lässt sich mit **›** auf eine schmale Leiste einklappen. Tastenkürzel funktionieren weiter. Die **Textgröße der Tutorial-Leiste** (100–150 %) steht im Tutorial-Menü.
 - Die Liste ist nach Kapiteln geordnet. Erledigte Tutorials tragen ein ✓, angefangene „(begonnen)“. Der Fortschritt bleibt über das Schließen hinaus erhalten: Ein begonnenes Tutorial macht dort weiter, ein erledigtes beginnt von vorn. **Fortschritt zurücksetzen** im selben Menü fängt eines neu an.
 - Tutorials sind Dateien (`*.tutorial.json`). Mitgeliefert ist vorerst der **Rundgang**. Eigene Dateien im Ordner `tutorials` des Einstellungsordners erscheinen von selbst in der Liste; eine Datei mit gleicher Id ersetzt das mitgelieferte Tutorial. **Tutorial-Datei öffnen …** lädt eine Datei von woanders.
-- Eine fehlerhafte Datei startet nicht. Sie steht unter **Fehlerhafte Tutorial-Dateien**; ein Klick zeigt, was an welcher Stelle nicht stimmt. Fehlt etwas, das ein Tutorial voraussetzt (z. B. ein Plugin), sagt die App das vor dem Start.
+- Eine fehlerhafte Datei startet nicht. Sie steht unter **Fehlerhafte Tutorial-Dateien**; ein Klick zeigt, was an welcher Stelle nicht stimmt. Fehlt etwas, das ein Tutorial voraussetzt (z. B. ein Plugin), sagt die App das vor dem Start. Ein Tutorial für eine neuere JamFoundry-Version steht ausgegraut in der Liste.
+- Ändert man die Datei eines laufenden Tutorials, lädt die App sie sofort neu; der Fortschritt bleibt.
+- Was in Tutorials passiert (begonnen, Tipps, Vorführungen, erreichte Ziele), protokolliert die App nur auf dem eigenen Rechner (`tutorial-log.jsonl` im Einstellungsordner). Es kommt nur in einen Problembericht, den man selbst verschickt.
 - Das Format beschreibt `docs/Tutorial-Format.md`, die App-Seite `docs/Tutorial.md`.
 
 ## Lizenzen

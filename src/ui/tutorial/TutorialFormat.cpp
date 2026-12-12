@@ -18,7 +18,22 @@ const juce::StringArray trackByKinds { "index", "selected", "firstOfKind", "retu
 const juce::StringArray trackKinds { "audio", "drum", "midi" };
 const juce::StringArray returnSlotNames { "A", "B", "C", "D" };
 const juce::StringArray languages { "de" };
+const juce::StringArray offers { "never", "afterSetup" };
+const juce::StringArray projectSources { "current", "blank", "file" };
+const juce::StringArray soundSources { "current", "cleanEffects", "file" };
+const juce::StringArray solutionKinds { "click", "doubleClick", "type", "key", "select", "set", "action", "post", "playInput", "wait" };
+const juce::StringArray imageExtensions { ".png", ".jpg", ".jpeg" };
+const juce::StringArray audioExtensions { ".wav", ".flac" };
+/** Fields whose strings are texts for people (translated per language). */
+const juce::StringArray textFields { "title", "chapter", "intro", "outro", "text", "say", "reason", "label", "alt" };
 constexpr int minimumHoldMs = 100, maximumHoldMs = 600000;
+constexpr int minimumNudgeSeconds = 5, maximumNudgeSeconds = 3600;
+
+juce::File& handbookFile()
+{
+    static juce::File file;
+    return file;
+}
 
 juce::String pointerPart(const juce::String& key)
 {
@@ -165,7 +180,8 @@ private:
 class Reader
 {
 public:
-    Reader(const Catalog& catalogToUse, std::vector<Diagnostic>& output) : catalog(catalogToUse), out(output) {}
+    Reader(const Catalog& catalogToUse, const LoadOptions& loadOptions, std::vector<Diagnostic>& output)
+        : catalog(catalogToUse), options(loadOptions), out(output) {}
 
     std::optional<Tutorial> read(const juce::var& root)
     {
@@ -189,19 +205,54 @@ public:
                                                      + juce::String(formatVersion) + ".");
             return std::nullopt;
         }
-        onlyFields(*object, "", { "$schema", "format", "id", "version", "language", "title", "chapter", "order", "intro", "outro", "requires", "prepare", "goals" });
+        // A file for a newer catalog stops here: its unknown names are not mistakes.
+        if (! object->hasProperty("catalog"))
+            error("/catalog", "missingField", text("Pflichtfeld „catalog“ fehlt."));
+        else if (const auto& revision = object->getProperty("catalog"); ! isInteger(revision))
+            error("/catalog", "wrongType", text("„catalog“ muss eine ganze Zahl sein."));
+        else if (static_cast<int>(revision) > Catalog::revision)
+        {
+            error("/catalog", "catalogTooNew", text("Die Datei braucht Katalog ") + revision.toString() + text(", diese App kennt Katalog ")
+                                                   + juce::String(Catalog::revision) + text(": eine neuere JamFoundry-Version ist nötig."));
+            return std::nullopt;
+        }
+        onlyFields(*object, "", { "$schema", "format", "catalog", "id", "version", "keepsProgressFrom", "language", "title", "chapter", "order",
+                                  "intro", "outro", "after", "offer", "practice", "nudge", "requires", "prepare", "goals" });
         if (object->hasProperty("$schema") && ! object->getProperty("$schema").isString())
             error("/$schema", "wrongType", text("„$schema“ muss Text sein."));
 
         Tutorial tutorial;
         tutorial.id = identifier(*object, "", "id");
         tutorial.version = integer(*object, "", "version", 1, std::numeric_limits<int>::max());
-        choice(*object, "", "language", languages);
+        tutorial.catalog = integer(*object, "", "catalog", 1, Catalog::revision);
+        tutorial.keepsProgressFrom = integer(*object, "", "keepsProgressFrom", 1, tutorial.version);
+        tutorial.language = choice(*object, "", "language", languages);
+        tutorial.folder = options.folder;
         tutorial.title = string(*object, "", "title");
         tutorial.chapter = string(*object, "", "chapter");
         tutorial.order = integer(*object, "", "order", 0, std::numeric_limits<int>::max());
         tutorial.intro = string(*object, "", "intro");
         tutorial.outro = string(*object, "", "outro");
+        if (const auto* list = optionalList(*object, "", "after"))
+            for (int index = 0; index < list->size(); ++index)
+            {
+                const auto entryPath = "/after/" + juce::String(index);
+                const auto& entry = (*list)[index];
+                if (! entry.isString() || ! isIdentifier(entry.toString()))
+                    error(entryPath, entry.isString() ? "invalidValue" : "wrongType", text("Ein Eintrag von „after“ muss die Id eines Tutorials sein."));
+                else if (entry.toString() == tutorial.id)
+                    error(entryPath, "invalidValue", text("Ein Tutorial kann nicht nach sich selbst kommen."));
+                else if (tutorial.after.contains(entry.toString()))
+                    error(entryPath, "duplicateId", text("„") + entry.toString() + text("“ steht schon in „after“."));
+                else
+                    tutorial.after.add(entry.toString());
+            }
+        tutorial.offerAfterSetup = choice(*object, "", "offer", offers) == "afterSetup";
+        if (const auto* practiceValue = field(*object, "", "practice"))
+            practice(*practiceValue, "/practice", tutorial.practice);
+        if (const auto* nudgeValue = field(*object, "", "nudge"))
+            if (auto parsed = nudge(*nudgeValue, "/nudge"))
+                tutorial.nudge = *parsed;
         if (const auto* list = optionalList(*object, "", "requires"))
             for (int index = 0; index < list->size(); ++index)
                 if (auto need = requirement((*list)[index], "/requires/" + juce::String(index)))
@@ -347,6 +398,121 @@ private:
     const juce::Array<juce::var>* optionalList(const Object& object, const juce::String& path, const juce::String& name)
     {
         return object.hasProperty(name) ? listValue(*object.getProperties().getVarPointer(name), path + "/" + name) : nullptr;
+    }
+
+    /** A file next to the tutorial: relative, with "/" between folders, no "..". */
+    juce::File relativeFile(const Object& object, const juce::String& path, const juce::String& name, const juce::StringArray& extensions)
+    {
+        const auto relative = string(object, path, name);
+        if (relative.isEmpty())
+            return {};
+        const auto place = path + "/" + name;
+        const auto parts = juce::StringArray::fromTokens(relative, "/", "");
+        const auto hidden = std::any_of(parts.begin(), parts.end(), [](const juce::String& part) { return part.isEmpty() || part.startsWithChar('.'); });
+        if (relative.startsWith("/") || relative.containsChar('\\') || relative.containsChar(':') || hidden)
+        {
+            error(place, "invalidValue", text("„") + relative + text("“: nur ein relativer Pfad neben der Tutorial-Datei, Ordner mit „/“, kein Teil mit „.“ am Anfang."));
+            return {};
+        }
+        if (! extensions.contains(relative.fromLastOccurrenceOf(".", true, false)))
+        {
+            error(place, "invalidValue", text("„") + relative + text("“: erlaubt sind ") + extensions.joinIntoString(", ") + text(" (klein geschrieben)."));
+            return {};
+        }
+        const auto base = options.folder != juce::File() ? options.folder : juce::File::getCurrentWorkingDirectory();
+        const auto file = base.getChildFile(relative);
+        if (options.folder != juce::File() && ! file.existsAsFile())
+            error(place, "mediaNotFound", text("Datei nicht gefunden: ") + file.getFullPathName());
+        return file;
+    }
+
+    void practice(const juce::var& value, const juce::String& path, Practice& result)
+    {
+        const auto* object = asObject(value, path);
+        if (object == nullptr)
+            return;
+        onlyFields(*object, path, { "project", "sound" });
+        if (const auto* projectValue = field(*object, path, "project"))
+            if (const auto* project = asObject(*projectValue, path + "/project"))
+            {
+                const auto from = choice(*project, path + "/project", "from", projectSources);
+                onlyFields(*project, path + "/project", from == "file" ? juce::StringArray { "from", "file" } : juce::StringArray { "from" });
+                result.project = from == "blank" ? Practice::Project::blank : from == "file" ? Practice::Project::file : Practice::Project::current;
+                if (from == "file")
+                    result.projectFile = relativeFile(*project, path + "/project", "file", { ".tonproj" });
+            }
+        if (const auto* soundValue = field(*object, path, "sound"))
+            if (const auto* sound = asObject(*soundValue, path + "/sound"))
+            {
+                const auto from = choice(*sound, path + "/sound", "from", soundSources);
+                onlyFields(*sound, path + "/sound", from == "file" ? juce::StringArray { "from", "file" } : juce::StringArray { "from" });
+                result.sound = from == "cleanEffects" ? Practice::Sound::cleanEffects : from == "file" ? Practice::Sound::file : Practice::Sound::current;
+                if (from == "file")
+                    result.soundFile = relativeFile(*sound, path + "/sound", "file", { ".json" });
+            }
+    }
+
+    std::optional<Nudge> nudge(const juce::var& value, const juce::String& path)
+    {
+        const auto* object = asObject(value, path);
+        if (object == nullptr)
+            return std::nullopt;
+        onlyFields(*object, path, { "tipAfterSeconds", "showMeAfterSeconds", "missedClicks" });
+        Nudge result;
+        result.tipAfterSeconds = integer(*object, path, "tipAfterSeconds", minimumNudgeSeconds, maximumNudgeSeconds);
+        result.showMeAfterSeconds = integer(*object, path, "showMeAfterSeconds", minimumNudgeSeconds, maximumNudgeSeconds);
+        result.missedClicks = integer(*object, path, "missedClicks", 1, 20);
+        if (object->hasProperty("tipAfterSeconds") && object->hasProperty("showMeAfterSeconds") && result.showMeAfterSeconds <= result.tipAfterSeconds)
+            error(path + "/showMeAfterSeconds", "invalidValue", text("„showMeAfterSeconds“ muss größer sein als „tipAfterSeconds“: erst der Tipp, dann die Vorführung."));
+        return result;
+    }
+
+    std::optional<KeyCombo> keyCombo(const juce::var& value, const juce::String& path)
+    {
+        const auto* object = asObject(value, path);
+        if (object == nullptr)
+            return std::nullopt;
+        onlyFields(*object, path, { "key", "ctrl", "shift", "alt" });
+        KeyCombo combo;
+        combo.key = string(*object, path, "key");
+        combo.ctrl = boolean(*object, path, "ctrl");
+        combo.shift = boolean(*object, path, "shift");
+        combo.alt = boolean(*object, path, "alt");
+        const auto single = combo.key.length() == 1 && juce::String("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789").containsChar(combo.key[0]);
+        if (combo.key.isNotEmpty() && ! single && ! KeyCombo::namedKeys().contains(combo.key))
+        {
+            error(path + "/key", "invalidValue", text("Unbekannte Taste „") + combo.key + text("“; erlaubt: A–Z, 0–9, ") + KeyCombo::namedKeys().joinIntoString(", ") + ".");
+            return std::nullopt;
+        }
+        return combo;
+    }
+
+    std::vector<KeyCombo> keyList(const Object& object, const juce::String& path)
+    {
+        std::vector<KeyCombo> result;
+        if (const auto* list = optionalList(object, path, "keys"))
+            for (int index = 0; index < list->size(); ++index)
+                if (auto combo = keyCombo((*list)[index], path + "/keys/" + juce::String(index)))
+                    result.push_back(*combo);
+        return result;
+    }
+
+    /** {"id": …, keys…} of an event, as posted ("window.opened:jamTrack"). */
+    juce::String eventRef(const juce::var& value, const juce::String& path)
+    {
+        const auto* eventObject = asObject(value, path);
+        if (eventObject == nullptr)
+            return {};
+        const auto id = string(*eventObject, path, "id");
+        const auto* spec = catalog.event(id);
+        if (spec == nullptr)
+        {
+            if (id.isNotEmpty())
+                error(path + "/id", "unknownEvent", text("Unbekanntes Ereignis „") + id + text("“."));
+            return {};
+        }
+        const auto selection = keys(*eventObject, path, spec->keys);
+        return selection.has_value() ? Catalog::runtimeEvent(*spec, *selection) : juce::String();
     }
 
     // References -----------------------------------------------------------------
@@ -548,21 +714,10 @@ private:
             const auto count = integer(*object, path, "count", 1, 1000);
             if (eventValue == nullptr)
                 return std::nullopt;
-            const auto* eventObject = asObject(*eventValue, path + "/event");
-            if (eventObject == nullptr)
+            const auto event = eventRef(*eventValue, path + "/event");
+            if (event.isEmpty())
                 return std::nullopt;
-            const auto id = string(*eventObject, path + "/event", "id");
-            const auto* spec = catalog.event(id);
-            if (spec == nullptr)
-            {
-                if (id.isNotEmpty())
-                    error(path + "/event/id", "unknownEvent", text("Unbekanntes Ereignis „") + id + text("“."));
-                return std::nullopt;
-            }
-            const auto selection = keys(*eventObject, path + "/event", spec->keys);
-            if (! selection.has_value())
-                return std::nullopt;
-            return when::event(Catalog::runtimeEvent(*spec, *selection), count);
+            return when::event(event, count);
         }
         if (type == "showing")
         {
@@ -719,7 +874,8 @@ private:
         const auto* object = asObject(value, path);
         if (object == nullptr)
             return result;
-        onlyFields(*object, path, { "id", "title", "text", "optional", "baseline", "tips", "done", "requires", "remember", "steps" });
+        onlyFields(*object, path, { "id", "title", "text", "optional", "baseline", "tips", "done", "requires", "remember", "steps",
+                                    "lostIf", "nudge", "keys", "image", "listen", "manual", "solution" });
         result.id = identifier(*object, path, "id");
         result.title = string(*object, path, "title");
         result.text = string(*object, path, "text");
@@ -765,9 +921,126 @@ private:
         if (const auto* steps = optionalList(*object, path, "steps"))
             for (int index = 0; index < steps->size(); ++index)
                 result.walkthrough.push_back(step((*steps)[index], path + "/steps/" + juce::String(index)));
+        if (object->hasProperty("lostIf"))
+        {
+            // Measured once the goal is reached: its own remembered tracks are known by then.
+            const auto before = rememberedNames;
+            for (const auto& entry : result.remember)
+                rememberedNames.insert(entry.name);
+            result.lostIf = condition(object->getProperty("lostIf"), path + "/lostIf");
+            rememberedNames = before;
+        }
+        if (object->hasProperty("nudge"))
+            result.nudge = nudge(object->getProperty("nudge"), path + "/nudge");
+        result.keys = keyList(*object, path);
+        if (object->hasProperty("image"))
+            if (const auto* image = asObject(object->getProperty("image"), path + "/image"))
+            {
+                onlyFields(*image, path + "/image", { "file", "alt" });
+                result.image = relativeFile(*image, path + "/image", "file", imageExtensions);
+                result.imageText = string(*image, path + "/image", "alt");
+            }
+        if (const auto* list = optionalList(*object, path, "listen"))
+            for (int index = 0; index < list->size(); ++index)
+            {
+                const auto entryPath = path + "/listen/" + juce::String(index);
+                if (const auto* entry = asObject((*list)[index], entryPath))
+                {
+                    onlyFields(*entry, entryPath, { "label", "file" });
+                    result.listen.push_back({ string(*entry, entryPath, "label"), relativeFile(*entry, entryPath, "file", audioExtensions) });
+                }
+            }
+        if (object->hasProperty("manual"))
+            if (const auto* manual = asObject(object->getProperty("manual"), path + "/manual"))
+            {
+                onlyFields(*manual, path + "/manual", { "section" });
+                result.manualSection = string(*manual, path + "/manual", "section");
+                if (result.manualSection.isNotEmpty() && ! options.manualSections.isEmpty() && ! options.manualSections.contains(result.manualSection))
+                    error(path + "/manual/section", "unknownManualSection", text("Das Handbuch hat keinen Abschnitt „") + result.manualSection + text("“."));
+            }
+        if (const auto* list = optionalList(*object, path, "solution"))
+            for (int index = 0; index < list->size(); ++index)
+                if (auto parsed = solutionStep((*list)[index], path + "/solution/" + juce::String(index)))
+                    result.solution.push_back(std::move(*parsed));
         if (result.tips.empty() && result.walkthrough.empty())
             warning(path, "noHelp", text("Das Ziel hat weder Tipps noch Schritte: wer hängt, bekommt keine Hilfe."));
+        if (result.solution.empty())
+            warning(path, "noSolution", text("Das Ziel hat keinen Lösungsweg: --tutorial-verify kann es nicht prüfen."));
         return result;
+    }
+
+    std::optional<SolutionStep> solutionStep(const juce::var& value, const juce::String& path)
+    {
+        const auto* object = asObject(value, path);
+        if (object == nullptr)
+            return std::nullopt;
+        const auto kind = choice(*object, path, "do", solutionKinds);
+        if (kind.isEmpty())
+            return std::nullopt;
+        SolutionStep step;
+        step.kind = static_cast<SolutionStep::Kind>(solutionKinds.indexOf(kind));
+        const auto anchorField = [&]
+        {
+            if (const auto* anchorValue = field(*object, path, "anchor"))
+                if (auto ref = anchor(*anchorValue, path + "/anchor"))
+                    step.anchor = std::move(*ref);
+        };
+        switch (step.kind)
+        {
+            case SolutionStep::Kind::click:
+            case SolutionStep::Kind::doubleClick:
+                onlyFields(*object, path, { "do", "anchor" });
+                anchorField();
+                break;
+            case SolutionStep::Kind::type:
+                onlyFields(*object, path, { "do", "anchor", "text", "enter" });
+                anchorField();
+                step.text = string(*object, path, "text");
+                step.enter = boolean(*object, path, "enter");
+                break;
+            case SolutionStep::Kind::key:
+                onlyFields(*object, path, { "do", "key" });
+                if (const auto* keyValue = field(*object, path, "key"))
+                    if (auto combo = keyCombo(*keyValue, path + "/key"))
+                        step.key = *combo;
+                break;
+            case SolutionStep::Kind::select:
+                onlyFields(*object, path, { "do", "anchor", "item" });
+                anchorField();
+                step.text = string(*object, path, "item");
+                break;
+            case SolutionStep::Kind::set:
+                onlyFields(*object, path, { "do", "anchor", "value" });
+                anchorField();
+                if (const auto* number = field(*object, path, "value"))
+                {
+                    if (isNumber(*number))
+                        step.value = static_cast<double>(*number);
+                    else
+                        error(path + "/value", "wrongType", text("„value“ muss eine Zahl sein."));
+                }
+                break;
+            case SolutionStep::Kind::action:
+                onlyFields(*object, path, { "do", "action" });
+                if (const auto* actionValue = field(*object, path, "action"))
+                    step.action = action(*actionValue, path + "/action");
+                break;
+            case SolutionStep::Kind::post:
+                onlyFields(*object, path, { "do", "event" });
+                if (const auto* eventValue = field(*object, path, "event"))
+                    step.event = eventRef(*eventValue, path + "/event");
+                break;
+            case SolutionStep::Kind::playInput:
+                onlyFields(*object, path, { "do", "file", "ms" });
+                step.file = relativeFile(*object, path, "file", audioExtensions);
+                step.ms = integer(*object, path, "ms", minimumHoldMs, maximumHoldMs);
+                break;
+            case SolutionStep::Kind::wait:
+                onlyFields(*object, path, { "do", "ms" });
+                step.ms = integer(*object, path, "ms", minimumHoldMs, maximumHoldMs);
+                break;
+        }
+        return step;
     }
 
     Hint step(const juce::var& value, const juce::String& path)
@@ -776,7 +1049,8 @@ private:
         const auto* object = asObject(value, path);
         if (object == nullptr)
             return hint;
-        onlyFields(*object, path, { "anchor", "say", "advance", "before", "skipIf" });
+        onlyFields(*object, path, { "anchor", "say", "advance", "before", "skipIf", "keys" });
+        hint.keys = keyList(*object, path);
         if (object->hasProperty("anchor"))
         {
             const AnchorSpec* spec = nullptr;
@@ -823,6 +1097,7 @@ private:
     }
 
     const Catalog& catalog;
+    const LoadOptions& options;
     std::vector<Diagnostic>& out;
     std::set<juce::String> rememberedNames;
 };
@@ -896,6 +1171,20 @@ juce::var listOf(const juce::var& item, int minimum = 1)
 }
 
 juce::var identifierSchema() { return object({ { "type", "string" }, { "pattern", "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$" } }); }
+
+/** A relative path next to the tutorial with one of the extensions. */
+juce::var fileSchema(const juce::StringArray& extensions)
+{
+    juce::StringArray endings;
+    for (const auto& extension : extensions)
+        endings.add(extension.substring(1));
+    return object({ { "type", "string" }, { "pattern", "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(" + endings.joinIntoString("|") + ")$" } });
+}
+
+juce::var integerSchema(int minimum, int maximum)
+{
+    return object({ { "type", "integer" }, { "minimum", minimum }, { "maximum", maximum } });
+}
 } // namespace
 
 //==============================================================================
@@ -909,33 +1198,230 @@ int Loaded::errors() const noexcept
     return static_cast<int>(std::count_if(diagnostics.begin(), diagnostics.end(), [](const Diagnostic& d) { return d.isError(); }));
 }
 
-Loaded parseTutorial(const juce::String& json, const Catalog& catalog)
+namespace
+{
+Loaded readRoot(const juce::var& root, const Catalog& catalog, const LoadOptions& options, std::vector<Diagnostic> diagnostics)
 {
     Loaded loaded;
-    juce::var root;
-    const auto parsed = juce::JSON::parse(json, root);
-    if (parsed.failed())
-    {
-        loaded.diagnostics.push_back({ Diagnostic::Severity::error, "", "invalidJson", text("Kein gültiges JSON: ") + parsed.getErrorMessage() });
-        return loaded;
-    }
-    DuplicateKeys(json, loaded.diagnostics).run();
-    Reader reader(catalog, loaded.diagnostics);
+    loaded.diagnostics = std::move(diagnostics);
+    Reader reader(catalog, options, loaded.diagnostics);
     auto tutorial = reader.read(root);
     if (loaded.errors() == 0)
         loaded.tutorial = std::move(tutorial);
     return loaded;
 }
 
-Loaded loadTutorial(const juce::File& file, const Catalog& catalog)
+void collectTexts(const juce::var& value, const juce::String& path, const juce::String& key, juce::StringArray& out)
 {
-    if (! file.existsAsFile())
+    if (const auto* list = value.getArray())
+    {
+        for (int index = 0; index < list->size(); ++index)
+        {
+            const auto& item = (*list)[index];
+            const auto itemPath = path + "/" + juce::String(index);
+            if (key == "tips" && item.isString())
+                out.add(itemPath);
+            else
+                collectTexts(item, itemPath, {}, out);
+        }
+        return;
+    }
+    if (auto* object = value.getDynamicObject())
+    {
+        for (const auto& property : object->getProperties())
+        {
+            const auto name = property.name.toString();
+            const auto childPath = path + "/" + pointerPart(name);
+            if (property.value.isString())
+            {
+                if (textFields.contains(name))
+                    out.add(childPath);
+            }
+            else
+                collectTexts(property.value, childPath, name, out);
+        }
+    }
+}
+
+/** Puts `text` at a pointer that textPointers() listed (so it exists). */
+void setAt(juce::var& root, const juce::String& pointer, const juce::String& newText)
+{
+    auto parts = juce::StringArray::fromTokens(pointer.substring(1), "/", "");
+    juce::var* node = &root;
+    for (int index = 0; index < parts.size(); ++index)
+    {
+        const auto part = parts[index].replace("~1", "/").replace("~0", "~");
+        const auto last = index == parts.size() - 1;
+        if (auto* list = node->getArray())
+        {
+            auto& item = list->getReference(part.getIntValue());
+            if (last) item = newText; else node = &item;
+        }
+        else if (auto* object = node->getDynamicObject())
+        {
+            if (last) object->setProperty(part, newText);
+            else node = object->getProperties().getVarPointer(part);
+        }
+    }
+}
+} // namespace
+
+juce::StringArray textPointers(const juce::var& root)
+{
+    juce::StringArray result;
+    collectTexts(root, {}, {}, result);
+    return result;
+}
+
+juce::File translationFile(const juce::File& tutorialFile, const juce::String& language)
+{
+    const auto name = tutorialFile.getFileName();
+    const auto stem = name.endsWithIgnoreCase(fileSuffix) ? name.dropLastCharacters(static_cast<int>(juce::String(fileSuffix).length()))
+                                                           : tutorialFile.getFileNameWithoutExtension();
+    return tutorialFile.getSiblingFile(stem + "." + language + textsSuffix);
+}
+
+void setHandbook(const juce::File& file) { handbookFile() = file; }
+juce::File handbook() { return handbookFile(); }
+
+juce::StringArray handbookSections()
+{
+    juce::StringArray sections;
+    if (! handbookFile().existsAsFile())
+        return sections;
+    juce::StringArray lines;
+    lines.addLines(handbookFile().loadFileAsString());
+    for (const auto& line : lines)
+        if (line.startsWith("## ") || line.startsWith("### "))
+            sections.add(line.fromFirstOccurrenceOf(" ", false, false).trim());
+    return sections;
+}
+
+juce::String handbookSection(const juce::String& heading)
+{
+    if (! handbookFile().existsAsFile() || heading.isEmpty())
+        return {};
+    juce::StringArray lines;
+    lines.addLines(handbookFile().loadFileAsString());
+    const auto level = [](const juce::String& line)
+    {
+        int hashes = 0;
+        while (hashes < line.length() && line[hashes] == '#')
+            ++hashes;
+        return hashes > 0 && line[hashes] == ' ' ? hashes : 0;
+    };
+    int start = -1, depth = 0;
+    for (int index = 0; index < lines.size(); ++index)
+    {
+        const auto here = level(lines[index]);
+        if (start < 0)
+        {
+            if ((here == 2 || here == 3) && lines[index].fromFirstOccurrenceOf(" ", false, false).trim() == heading)
+            {
+                start = index;
+                depth = here;
+            }
+        }
+        else if (here > 0 && here <= depth)
+            return lines.joinIntoString("\n", start, index - start).trim();
+    }
+    return start < 0 ? juce::String() : lines.joinIntoString("\n", start, lines.size() - start).trim();
+}
+
+Loaded parseTutorial(const juce::String& json, const Catalog& catalog, const LoadOptions& options)
+{
+    juce::var root;
+    const auto parsed = juce::JSON::parse(json, root);
+    if (parsed.failed())
     {
         Loaded loaded;
-        loaded.diagnostics.push_back({ Diagnostic::Severity::error, "", "fileNotFound", text("Datei nicht gefunden: ") + file.getFullPathName() });
+        loaded.diagnostics.push_back({ Diagnostic::Severity::error, "", "invalidJson", text("Kein gültiges JSON: ") + parsed.getErrorMessage() });
         return loaded;
     }
-    return parseTutorial(file.loadFileAsString(), catalog);
+    std::vector<Diagnostic> diagnostics;
+    DuplicateKeys(json, diagnostics).run();
+    return readRoot(root, catalog, options, std::move(diagnostics));
+}
+
+Loaded loadTutorial(const juce::File& file, const Catalog& catalog, const juce::String& language)
+{
+    Loaded failed;
+    if (! file.existsAsFile())
+    {
+        failed.diagnostics.push_back({ Diagnostic::Severity::error, "", "fileNotFound", text("Datei nicht gefunden: ") + file.getFullPathName() });
+        return failed;
+    }
+    LoadOptions options;
+    options.folder = file.getParentDirectory();
+    options.manualSections = handbookSections();
+    const auto json = file.loadFileAsString();
+    juce::var root;
+    if (const auto parsed = juce::JSON::parse(json, root); parsed.failed())
+    {
+        failed.diagnostics.push_back({ Diagnostic::Severity::error, "", "invalidJson", text("Kein gültiges JSON: ") + parsed.getErrorMessage() });
+        return failed;
+    }
+    std::vector<Diagnostic> diagnostics;
+    DuplicateKeys(json, diagnostics).run();
+    const auto ownLanguage = root.getProperty("language", {}).toString();
+    if (language.isEmpty() || language == ownLanguage)
+        return readRoot(root, catalog, options, std::move(diagnostics));
+
+    // A translation: same structure, the texts from "<name>.<language>.texts.json".
+    const auto translated = translationFile(file, language);
+    const auto fail = [&](const juce::String& path, const juce::String& code, const juce::String& message)
+    {
+        diagnostics.push_back({ Diagnostic::Severity::error, path, code, message });
+    };
+    juce::var texts;
+    if (! translated.existsAsFile())
+        fail("", "missingTranslation", text("Keine Übersetzung „") + language + text("“: ") + translated.getFullPathName());
+    else if (const auto result = juce::JSON::parse(translated.loadFileAsString(), texts); result.failed() || texts.getDynamicObject() == nullptr)
+        fail("", "invalidJson", text("Übersetzung ist kein gültiges JSON-Objekt: ") + translated.getFileName());
+    else
+    {
+        const auto* object = texts.getDynamicObject();
+        for (const auto& property : object->getProperties())
+            if (! juce::StringArray { "format", "translates", "version", "language", "texts" }.contains(property.name.toString()))
+                fail("/" + property.name.toString(), "unknownField", text("Unbekanntes Feld in der Übersetzung: ") + property.name.toString());
+        if (static_cast<int>(texts.getProperty("format", 0)) != formatVersion)
+            fail("/format", "unsupportedFormat", text("Die Übersetzung muss „format“: 1 haben."));
+        if (texts.getProperty("translates", {}).toString() != root.getProperty("id", {}).toString())
+            fail("/translates", "invalidValue", text("„translates“ muss die Id des Tutorials sein."));
+        if (static_cast<int>(texts.getProperty("version", 0)) != static_cast<int>(root.getProperty("version", -1)))
+            fail("/version", "translationOutdated", text("Die Übersetzung gehört zu einer anderen Version des Tutorials."));
+        if (texts.getProperty("language", {}).toString() != language)
+            fail("/language", "invalidValue", text("„language“ der Übersetzung muss „") + language + text("“ sein."));
+        const auto wanted = textPointers(root);
+        auto* entries = texts.getProperty("texts", {}).getDynamicObject();
+        if (entries == nullptr)
+            fail("/texts", "missingField", text("„texts“ fehlt oder ist kein Objekt."));
+        else
+        {
+            for (const auto& pointer : wanted)
+                if (! entries->hasProperty(pointer))
+                    fail("/texts/" + pointerPart(pointer), "missingTranslation", text("Text fehlt in der Übersetzung: ") + pointer);
+            for (const auto& property : entries->getProperties())
+            {
+                const auto pointer = property.name.toString();
+                if (! wanted.contains(pointer))
+                    fail("/texts/" + pointerPart(pointer), "unknownTranslation", text("Kein Text an dieser Stelle der Datei: ") + pointer);
+                else if (! property.value.isString() || property.value.toString().trim().isEmpty())
+                    fail("/texts/" + pointerPart(pointer), "emptyText", text("Übersetzter Text fehlt: ") + pointer);
+                else
+                    setAt(root, pointer, property.value.toString());
+            }
+        }
+    }
+    if (std::any_of(diagnostics.begin(), diagnostics.end(), [](const Diagnostic& d) { return d.isError(); }))
+    {
+        failed.diagnostics = std::move(diagnostics);
+        return failed;
+    }
+    auto loaded = readRoot(root, catalog, options, std::move(diagnostics));
+    if (loaded.tutorial.has_value())
+        loaded.tutorial->language = language;
+    return loaded;
 }
 
 juce::var checkReport(const juce::File& file, const Loaded& loaded)
@@ -1019,27 +1505,83 @@ juce::String tutorialSchema(const Catalog& catalog)
         strictObject({ { "on", object({ { "const", "goalDone" } }) } }, { "on" }),
         strictObject({ { "on", object({ { "const", "condition" } }) }, { "until", ref("condition") } }, { "on", "until" }),
         strictObject({ { "on", object({ { "const", "time" } }) }, { "ms", object({ { "type", "integer" }, { "minimum", minimumHoldMs }, { "maximum", maximumHoldMs } }) } }, { "on", "ms" }) }) } }));
+    juce::StringArray keyNames;
+    for (const auto* letter : { "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","0","1","2","3","4","5","6","7","8","9" })
+        keyNames.add(letter);
+    keyNames.addArray(KeyCombo::namedKeys());
+    defs->setProperty("key", strictObject({ { "key", object({ { "enum", array(keyNames) } }) }, { "ctrl", object({ { "type", "boolean" } }) },
+                                            { "shift", object({ { "type", "boolean" } }) }, { "alt", object({ { "type", "boolean" } }) } },
+                                          { "key", "ctrl", "shift", "alt" }));
+    defs->setProperty("nudge", strictObject({ { "tipAfterSeconds", integerSchema(minimumNudgeSeconds, maximumNudgeSeconds) },
+                                              { "showMeAfterSeconds", integerSchema(minimumNudgeSeconds, maximumNudgeSeconds) },
+                                              { "missedClicks", integerSchema(1, 20) } },
+                                            { "tipAfterSeconds", "showMeAfterSeconds", "missedClicks" }));
+    const auto source = [](const juce::StringArray& kinds, const juce::String& extension)
+    {
+        std::vector<juce::var> shapes;
+        for (const auto& kind : kinds)
+            shapes.push_back(kind == "file" ? strictObject({ { "from", object({ { "const", kind } }) }, { "file", fileSchema({ extension }) } }, { "from", "file" })
+                                            : strictObject({ { "from", object({ { "const", kind } }) } }, { "from" }));
+        return object({ { "oneOf", array(shapes) } });
+    };
+    defs->setProperty("practice", strictObject({ { "project", source(projectSources, ".tonproj") }, { "sound", source(soundSources, ".json") } },
+                                               { "project", "sound" }));
+    const auto doing = [](const char* kind, std::initializer_list<std::pair<const char*, juce::var>> fields)
+    {
+        auto* properties = new Object();
+        properties->setProperty("do", object({ { "const", kind } }));
+        juce::StringArray required { "do" };
+        for (const auto& [name, value] : fields)
+        {
+            properties->setProperty(name, value);
+            required.add(name);
+        }
+        return object({ { "type", "object" }, { "properties", juce::var(properties) }, { "required", array(required) }, { "additionalProperties", false } });
+    };
+    const auto holdSchema = integerSchema(minimumHoldMs, maximumHoldMs);
+    defs->setProperty("solutionStep", object({ { "oneOf", array({
+        doing("click", { { "anchor", ref("anchor") } }),
+        doing("doubleClick", { { "anchor", ref("anchor") } }),
+        doing("type", { { "anchor", ref("anchor") }, { "text", nonEmptyText() }, { "enter", object({ { "type", "boolean" } }) } }),
+        doing("key", { { "key", ref("key") } }),
+        doing("select", { { "anchor", ref("anchor") }, { "item", nonEmptyText() } }),
+        doing("set", { { "anchor", ref("anchor") }, { "value", object({ { "type", "number" } }) } }),
+        doing("action", { { "action", ref("action") } }),
+        doing("post", { { "event", ref("event") } }),
+        doing("playInput", { { "file", fileSchema(audioExtensions) }, { "ms", holdSchema } }),
+        doing("wait", { { "ms", holdSchema } }) }) } }));
     defs->setProperty("step", strictObject({ { "anchor", ref("anchor") }, { "say", nonEmptyText() }, { "advance", ref("advance") },
-                                             { "before", listOf(ref("action")) }, { "skipIf", ref("condition") } },
+                                             { "before", listOf(ref("action")) }, { "skipIf", ref("condition") }, { "keys", listOf(ref("key")) } },
                                            { "say", "advance" }));
     defs->setProperty("remember", strictObject({ { "name", identifierSchema() }, { "track", ref("trackSelection") } }, { "name", "track" }));
     defs->setProperty("goal", strictObject({ { "id", identifierSchema() }, { "title", nonEmptyText() }, { "text", nonEmptyText() },
                                              { "optional", object({ { "type", "boolean" } }) }, { "baseline", object({ { "enum", array(goalBaselines) } }) },
                                              { "tips", listOf(nonEmptyText()) }, { "done", ref("condition") }, { "requires", listOf(ref("requirement")) },
-                                             { "remember", listOf(ref("remember")) }, { "steps", listOf(ref("step")) } },
+                                             { "remember", listOf(ref("remember")) }, { "steps", listOf(ref("step")) },
+                                             { "lostIf", ref("condition") }, { "nudge", ref("nudge") }, { "keys", listOf(ref("key")) },
+                                             { "image", strictObject({ { "file", fileSchema(imageExtensions) }, { "alt", nonEmptyText() } }, { "file", "alt" }) },
+                                             { "listen", listOf(strictObject({ { "label", nonEmptyText() }, { "file", fileSchema(audioExtensions) } }, { "label", "file" })) },
+                                             { "manual", strictObject({ { "section", nonEmptyText() } }, { "section" }) },
+                                             { "solution", listOf(ref("solutionStep")) } },
                                            { "id", "title", "text", "optional", "baseline", "done" }));
 
     auto root = strictObject({ { "$schema", object({ { "type", "string" } }) },
                                { "format", object({ { "const", formatVersion } }) },
+                               { "catalog", integerSchema(1, Catalog::revision) },
                                { "id", identifierSchema() },
                                { "version", object({ { "type", "integer" }, { "minimum", 1 } }) },
+                               { "keepsProgressFrom", object({ { "type", "integer" }, { "minimum", 1 } }) },
                                { "language", object({ { "enum", array(languages) } }) },
                                { "title", nonEmptyText() }, { "chapter", nonEmptyText() },
                                { "order", object({ { "type", "integer" }, { "minimum", 0 } }) },
                                { "intro", nonEmptyText() }, { "outro", nonEmptyText() },
+                               { "after", object({ { "type", "array" }, { "items", identifierSchema() }, { "minItems", 1 }, { "uniqueItems", true } }) },
+                               { "offer", object({ { "enum", array(offers) } }) },
+                               { "practice", ref("practice") }, { "nudge", ref("nudge") },
                                { "requires", listOf(ref("requirement")) }, { "prepare", listOf(ref("action")) },
                                { "goals", listOf(ref("goal")) } },
-                             { "format", "id", "version", "language", "title", "chapter", "order", "intro", "outro", "goals" });
+                             { "format", "catalog", "id", "version", "keepsProgressFrom", "language", "title", "chapter", "order", "intro", "outro",
+                               "offer", "practice", "nudge", "goals" });
     auto* rootObject = root.getDynamicObject();
     // Keywords first, for readers of the file.
     auto* ordered = new Object();
@@ -1077,10 +1619,12 @@ juce::String tutorialReference(const Catalog& catalog)
     };
     juce::String out;
     out << text("# Tutorial-Katalog (Format ") << formatVersion << ")\n\n"
-        << text("Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.\n\n");
+        << text("Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.\n\n")
+        << text("Katalog-Revision: **") << Catalog::revision << text("** (Feld `catalog` einer Datei).\n\n");
     out << text("## Anker\n\n| Id | Schlüssel | Ort | Beschreibung |\n|---|---|---|---|\n");
     for (const auto& spec : catalog.anchors())
-        out << "| `" << spec.id << "` | " << keyText(spec.keys) << " | " << spec.place << " | " << spec.description << " |\n";
+        out << "| `" << spec.id << "` | " << keyText(spec.keys) << " | " << spec.place << " | " << spec.description
+            << (spec.shownWhen.isNotEmpty() ? text(" Nur sichtbar, wenn ") + spec.shownWhen + "." : juce::String()) << " |\n";
     out << text("\n## Abfragen\n\n| Id | Typ | Schlüssel | Beschreibung |\n|---|---|---|---|\n");
     for (const auto& spec : catalog.queries())
         out << "| `" << spec.id << "` | " << typeText(spec) << " | " << keyText(spec.keys) << " | " << spec.description << " |\n";

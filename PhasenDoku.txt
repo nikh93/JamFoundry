@@ -178,3 +178,13 @@ Phase 72 abgeschlossen – Tutorial-Dateiformat
 - Grenzen: Was eine Datei kann, legt der Katalog fest; neue Anker, Abfragen oder Ereignisse brauchen eine Erweiterung in C++.
 - Geprüft unter Linux: Build und Tests (jeder Fehlercode mit Stelle), Schema gegen einen unabhängigen JSON-Schema-Prüfer mit gültigen und kaputten Dateien, Prüf- und Vorschauschalter, Tutorial-Menü und Fehlerdialog von Hand auf simuliertem Interface.
 - Nicht geprüft: Windows-Build, echtes Audio-Interface.
+
+Phase 73 abgeschlossen – Tutorial Manager: Übung, Hilfe, Prüfung
+- Tutorials können in einem eigenen Übungsprojekt und mit schlichtem Sound laufen. Projekt und Sound des Nutzers werden vorher gesichert und kommen danach zurück, auch nach dem Schließen der App.
+- Hilfe bietet sich selbst an: Hängt man an einem Ziel, pulsiert erst „Tipp“, dann „Zeig es mir“; Klicks neben das Ziel machen den Ring deutlicher. F2/F3/F4 für Tipp, Vorführung und Weiter. Ziele können Tastenkürzel, Bilder, Hörbeispiele (DI-Aufnahme durch das Rig) und den passenden Handbuch-Abschnitt in einem eigenen Fenster zeigen. Die Textgröße der Leiste ist einstellbar.
+- Robuster Ablauf: Wird ein Ergebnis rückgängig gemacht, ist das Ziel wieder offen; ein Projektwechsel misst neu; bei offenen Dialogen wartet die Vorführung.
+- Nach dem Einrichtungsassistenten wird der Rundgang einmal angeboten; nach einem fertigen Tutorial schlägt die Leiste das nächste vor, das Menü nennt empfohlene Vorgänger.
+- Für Autoren: Katalog-Revision und Fortschrittsregel bei neuen Versionen, Übersetzungen als eigene Textdateien, sofortiges Neuladen geänderter Dateien. Neue Prüfschalter führen die Lösungswege mit künstlicher Maus und Tastatur aus bzw. öffnen jeden Katalog-Anker. Ein lokales Nutzungsprotokoll kommt in den Problembericht.
+- Grenzen: Der Rundgang nutzt Übung, Tasten und Handbuch, aber noch keine Bilder oder Hörbeispiele; die übrigen Quests fehlen noch. Native Dateidialoge bekommen weiter kein Spotlight.
+- Geprüft unter Linux: Build und Tests; alle Katalog-Anker gefunden; alle Rundgang-Ziele durch ihre Lösungswege erreicht (Klick, Menü, Taste); Vorschaubilder; von Hand auf simuliertem Interface: Angebot nach der Einrichtung, Übung und Rückkehr, Wieder-offen, Handbuch-Fenster, Neuladen.
+- Nicht geprüft: Windows-Build, F2–F4 mit echter Tastatur (die Testumgebung liefert keine Tastendrücke an die App), echtes Audio-Interface und Hörbeispiele mit Ton.

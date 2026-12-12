@@ -54,6 +54,7 @@ jobs:
           New-Item -ItemType Directory -Force "$pkg/licenses" | Out-Null
           Copy-Item 'build/JamFoundry_artefacts/Release/JamFoundry.exe' $pkg
           Copy-Item resources "$pkg/resources" -Recurse
+          Copy-Item docs/Arrangement.md "$pkg/resources/Handbuch.md"
           Copy-Item packaging/LIESMICH.txt $pkg
           # Our own tuner plugin.
           Copy-Item 'build/TonTuner_artefacts/Release/VST3/Ton Tuner.vst3' $pkg -Recurse

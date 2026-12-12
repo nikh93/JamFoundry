@@ -11,11 +11,20 @@
     "format": {
       "const": 1
     },
+    "catalog": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1
+    },
     "id": {
       "type": "string",
       "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
     },
     "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "keepsProgressFrom": {
       "type": "integer",
       "minimum": 1
     },
@@ -44,6 +53,27 @@
       "type": "string",
       "minLength": 1
     },
+    "after": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "offer": {
+      "enum": [
+        "never",
+        "afterSetup"
+      ]
+    },
+    "practice": {
+      "$ref": "#/$defs/practice"
+    },
+    "nudge": {
+      "$ref": "#/$defs/nudge"
+    },
     "requires": {
       "type": "array",
       "items": {
@@ -68,14 +98,19 @@
   },
   "required": [
     "format",
+    "catalog",
     "id",
     "version",
+    "keepsProgressFrom",
     "language",
     "title",
     "chapter",
     "order",
     "intro",
     "outro",
+    "offer",
+    "practice",
+    "nudge",
     "goals"
   ],
   "additionalProperties": false,
@@ -783,6 +818,37 @@
                 "reverb"
               ],
               "description": "Welcher eingebaute Block."
+            }
+          },
+          "required": [
+            "id",
+            "block"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die Leuchte eines Blocks: schaltet ihn ein und aus.",
+          "properties": {
+            "id": {
+              "const": "chain.blockSwitch"
+            },
+            "block": {
+              "enum": [
+                "pitch",
+                "compressor",
+                "wah",
+                "drive",
+                "pedal",
+                "amp",
+                "ir",
+                "geq",
+                "autoWah",
+                "chorus",
+                "delay",
+                "reverb"
+              ],
+              "description": "Welcher Block mit Leuchte."
             }
           },
           "required": [
@@ -3005,6 +3071,412 @@
         }
       ]
     },
+    "key": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L",
+            "M",
+            "N",
+            "O",
+            "P",
+            "Q",
+            "R",
+            "S",
+            "T",
+            "U",
+            "V",
+            "W",
+            "X",
+            "Y",
+            "Z",
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "space",
+            "tab",
+            "enter",
+            "escape",
+            "delete",
+            "backspace",
+            "left",
+            "right",
+            "up",
+            "down",
+            "home",
+            "end",
+            "F1",
+            "F2",
+            "F3",
+            "F4",
+            "F5",
+            "F6",
+            "F7",
+            "F8",
+            "F9",
+            "F10",
+            "F11",
+            "F12",
+            "+",
+            "-",
+            "[",
+            "]"
+          ]
+        },
+        "ctrl": {
+          "type": "boolean"
+        },
+        "shift": {
+          "type": "boolean"
+        },
+        "alt": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "ctrl",
+        "shift",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "nudge": {
+      "type": "object",
+      "properties": {
+        "tipAfterSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600
+        },
+        "showMeAfterSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600
+        },
+        "missedClicks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "tipAfterSeconds",
+        "showMeAfterSeconds",
+        "missedClicks"
+      ],
+      "additionalProperties": false
+    },
+    "practice": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "current"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "blank"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "file"
+                },
+                "file": {
+                  "type": "string",
+                  "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(tonproj)$"
+                }
+              },
+              "required": [
+                "from",
+                "file"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "sound": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "current"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "cleanEffects"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "file"
+                },
+                "file": {
+                  "type": "string",
+                  "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(json)$"
+                }
+              },
+              "required": [
+                "from",
+                "file"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "project",
+        "sound"
+      ],
+      "additionalProperties": false
+    },
+    "solutionStep": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "click"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            }
+          },
+          "required": [
+            "do",
+            "anchor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "doubleClick"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            }
+          },
+          "required": [
+            "do",
+            "anchor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "type"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "enter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "anchor",
+            "text",
+            "enter"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "key"
+            },
+            "key": {
+              "$ref": "#/$defs/key"
+            }
+          },
+          "required": [
+            "do",
+            "key"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "select"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            },
+            "item": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "do",
+            "anchor",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "set"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "do",
+            "anchor",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "action"
+            },
+            "action": {
+              "$ref": "#/$defs/action"
+            }
+          },
+          "required": [
+            "do",
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "post"
+            },
+            "event": {
+              "$ref": "#/$defs/event"
+            }
+          },
+          "required": [
+            "do",
+            "event"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "playInput"
+            },
+            "file": {
+              "type": "string",
+              "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(wav|flac)$"
+            },
+            "ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 600000
+            }
+          },
+          "required": [
+            "do",
+            "file",
+            "ms"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "wait"
+            },
+            "ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 600000
+            }
+          },
+          "required": [
+            "do",
+            "ms"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
     "step": {
       "type": "object",
       "properties": {
@@ -3027,6 +3499,13 @@
         },
         "skipIf": {
           "$ref": "#/$defs/condition"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/key"
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -3105,6 +3584,79 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/step"
+          },
+          "minItems": 1
+        },
+        "lostIf": {
+          "$ref": "#/$defs/condition"
+        },
+        "nudge": {
+          "$ref": "#/$defs/nudge"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/key"
+          },
+          "minItems": 1
+        },
+        "image": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(png|jpg|jpeg)$"
+            },
+            "alt": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "file",
+            "alt"
+          ],
+          "additionalProperties": false
+        },
+        "listen": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(wav|flac)$"
+              }
+            },
+            "required": [
+              "label",
+              "file"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "manual": {
+          "type": "object",
+          "properties": {
+            "section": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "section"
+          ],
+          "additionalProperties": false
+        },
+        "solution": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/solutionStep"
           },
           "minItems": 1
         }

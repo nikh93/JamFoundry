@@ -22,6 +22,8 @@ public:
     void show(const juce::String& anchor, const juce::String& caption, bool nextButton);
     void hide();
     [[nodiscard]] bool isShown() const noexcept { return anchor.isNotEmpty(); }
+    /** Presses beside the lit control: the ring grows to catch the eye. */
+    void setInsisting(bool shouldInsist) { insisting = shouldInsist; }
     /** Places the layer now (it otherwise follows 30 times a second). */
     void refresh();
 
@@ -39,7 +41,7 @@ private:
     void removeLayer();
 
     juce::String anchor, caption;
-    bool next = false;
+    bool next = false, insisting = false;
     std::unique_ptr<Layer> layer;
     juce::Component::SafePointer<juce::Component> layerParent;
     bool listening = false;

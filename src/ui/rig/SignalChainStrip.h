@@ -59,6 +59,9 @@ public:
     [[nodiscard]] int preferredWidth(int available) const;
     /** Screen area of a block, e.g. to anchor a call-out to it. */
     [[nodiscard]] juce::Rectangle<int> screenBoundsOf(const juce::String& id) const;
+    /** A block's area and its switch (the LED) in local coordinates; nothing if the chain has no such block. */
+    [[nodiscard]] std::optional<juce::Rectangle<int>> blockArea(const juce::String& id) const;
+    [[nodiscard]] std::optional<juce::Rectangle<int>> switchArea(const juce::String& id) const;
     void setSelected(const juce::String& id);
 
     void paint(juce::Graphics&) override;

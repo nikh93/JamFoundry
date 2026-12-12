@@ -178,6 +178,7 @@ problemreport::Input ProblemReporter::gather(FlightRecorder::Capture capture, co
     if (sources.state != nullptr)
         input.state = sources.state();
     input.logFile = engine.diagnosticLog().file();
+    input.tutorialLog = engine.appSettings().settingsFile().getParentDirectory().getChildFile("tutorial-log.jsonl");
     return input;
 }
 

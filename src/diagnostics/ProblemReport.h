@@ -25,6 +25,7 @@ struct Input
     double processSpanSeconds = 0.0;
     juce::String state;                   // program, device, rig, project as readable text
     juce::File logFile;
+    juce::File tutorialLog;               // what tutorials were done and where help was needed (local only)
 };
 
 struct Summary

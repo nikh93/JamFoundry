@@ -23,8 +23,11 @@ TutorialManager::Entry TutorialManager::entryFor(const juce::File& file, bool by
     Entry entry;
     entry.file = file;
     entry.openedByHand = byHand;
-    const auto loaded = loadTutorial(file);
+    entry.modified = file.getLastModificationTime();
+    const auto loaded = loadTutorial(file, Catalog::instance(), translationFile(file, lang).existsAsFile() ? lang : juce::String());
     entry.diagnostics = loaded.diagnostics;
+    entry.catalogTooNew = std::any_of(loaded.diagnostics.begin(), loaded.diagnostics.end(),
+                                      [](const Diagnostic& d) { return d.code == "catalogTooNew"; });
     if (loaded.tutorial.has_value())
     {
         entry.id = loaded.tutorial->id;
@@ -32,6 +35,9 @@ TutorialManager::Entry TutorialManager::entryFor(const juce::File& file, bool by
         entry.chapter = loaded.tutorial->chapter;
         entry.order = loaded.tutorial->order;
         entry.version = loaded.tutorial->version;
+        entry.keepsProgressFrom = loaded.tutorial->keepsProgressFrom;
+        entry.after = loaded.tutorial->after;
+        entry.offerAfterSetup = loaded.tutorial->offerAfterSetup;
     }
     else
     {
@@ -69,6 +75,109 @@ void TutorialManager::rescan()
     for (const auto& file : handFiles)
         put(entryFor(file, true));
     sort();
+    crossCheck();
+    times = fileTimes();
+}
+
+void TutorialManager::crossCheck()
+{
+    // What one file cannot know: the ids it names in "after", and a second offer after setup.
+    const Entry* offered = nullptr;
+    for (auto& entry : list)
+    {
+        if (! entry.valid())
+            continue;
+        for (int index = 0; index < entry.after.size(); ++index)
+            if (find(entry.after[index]) == nullptr)
+                entry.diagnostics.push_back({ Diagnostic::Severity::warning, "/after/" + juce::String(index), "unknownTutorial",
+                                              text("Kein Tutorial mit der Id „") + entry.after[index] + text("“: die Empfehlung entfällt.") });
+        if (entry.offerAfterSetup)
+        {
+            if (offered != nullptr)
+                entry.diagnostics.push_back({ Diagnostic::Severity::warning, "/offer", "duplicateOffer",
+                                              text("Auch „") + offered->title + text("“ wird nach der Einrichtung angeboten; es gilt das mit der kleineren order.") });
+            else
+                offered = &entry;
+        }
+    }
+}
+
+std::map<juce::String, juce::Time> TutorialManager::fileTimes() const
+{
+    std::map<juce::String, juce::Time> result;
+    for (const auto& folder : folders)
+        for (const auto& file : folder.findChildFiles(juce::File::findFiles, false, juce::String("*") + fileSuffix))
+            result[file.getFullPathName()] = file.getLastModificationTime();
+    for (const auto& file : handFiles)
+        result[file.getFullPathName()] = file.getLastModificationTime();
+    // A translation changes the texts too.
+    for (const auto& entry : list)
+        if (const auto translated = translationFile(entry.file, lang); translated.existsAsFile())
+            result[translated.getFullPathName()] = translated.getLastModificationTime();
+    return result;
+}
+
+juce::StringArray TutorialManager::poll()
+{
+    const auto now = fileTimes();
+    if (now == times)
+        return {};
+    juce::StringArray changed;
+    for (const auto& entry : list)
+    {
+        const auto file = entry.file.getFullPathName();
+        const auto translated = translationFile(entry.file, lang).getFullPathName();
+        const auto differs = [&](const juce::String& path)
+        {
+            const auto before = times.find(path);
+            const auto after = now.find(path);
+            return (before == times.end()) != (after == now.end())
+                || (before != times.end() && after != now.end() && before->second != after->second);
+        };
+        if (entry.id.isNotEmpty() && (differs(file) || differs(translated)))
+            changed.addIfNotAlreadyThere(entry.id);
+    }
+    rescan();
+    return changed;
+}
+
+void TutorialManager::setLanguage(const juce::String& language)
+{
+    if (language == lang)
+        return;
+    lang = language.isEmpty() ? juce::String("de") : language;
+    rescan();
+}
+
+juce::String TutorialManager::recommendedAfter(const juce::String& id) const
+{
+    for (const auto& entry : list)
+        if (entry.valid() && entry.id != id && entry.after.contains(id) && status(entry.id) != Status::finished)
+        {
+            const auto others = missingBefore(entry.id);
+            const auto* self = find(id);
+            if (others.isEmpty() || (others.size() == 1 && self != nullptr && others[0] == self->title))
+                return entry.id;
+        }
+    return {};
+}
+
+juce::StringArray TutorialManager::missingBefore(const juce::String& id) const
+{
+    juce::StringArray titles;
+    if (const auto* entry = find(id))
+        for (const auto& before : entry->after)
+            if (const auto* other = find(before); other != nullptr && other->valid() && status(before) != Status::finished)
+                titles.add(other->title);
+    return titles;
+}
+
+juce::String TutorialManager::offerAfterSetup() const
+{
+    for (const auto& entry : list)   // sorted by order
+        if (entry.valid() && entry.offerAfterSetup)
+            return status(entry.id) == Status::fresh ? entry.id : juce::String();
+    return {};
 }
 
 void TutorialManager::sort()
@@ -106,7 +215,7 @@ const TutorialManager::Entry& TutorialManager::addFile(const juce::File& file)
 Loaded TutorialManager::load(const juce::String& id) const
 {
     if (const auto* entry = find(id))
-        return loadTutorial(entry->file);
+        return loadTutorial(entry->file, Catalog::instance(), translationFile(entry->file, lang).existsAsFile() ? lang : juce::String());
     Loaded none;
     none.diagnostics.push_back({ Diagnostic::Severity::error, "", "unknownTutorial", text("Kein Tutorial mit der Id „") + id + text("“.") });
     return none;
@@ -133,6 +242,8 @@ TutorialManager::Status TutorialManager::status(const juce::String& id) const
     const auto entry = progressData.getProperty(id, {});
     if (entry.getDynamicObject() == nullptr)
         return Status::fresh;
+    if (const auto* known = find(id); known != nullptr && static_cast<int>(entry.getProperty("version", 0)) < known->keepsProgressFrom)
+        return Status::fresh;
     return static_cast<bool>(entry.getProperty("finished", false)) ? Status::finished : Status::begun;
 }
 
@@ -140,6 +251,8 @@ Progress TutorialManager::savedProgress(const juce::String& id) const
 {
     Progress saved;
     const auto entry = progressData.getProperty(id, {});
+    if (const auto* known = find(id); known != nullptr && static_cast<int>(entry.getProperty("version", 0)) < known->keepsProgressFrom)
+        return saved;   // kept by a version whose goals mean something else now
     if (const auto* goals = entry.getProperty("reached", {}).getArray())
         for (const auto& goal : *goals)
             saved.reached.add(goal.toString());

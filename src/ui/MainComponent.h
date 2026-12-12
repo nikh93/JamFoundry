@@ -82,6 +82,16 @@ public:
         shows every goal's walkthrough step by step and writes a picture of each step
         (tutorial-NN-….png) and report.json, then calls done. */
     void exportTutorialPreviews(const juce::File& folder, const juce::File& tutorialFile, std::function<void()> done);
+    /** The language tutorials are shown in, where they have a translation (--tutorial-language). */
+    void setTutorialLanguage(const juce::String&);
+    /** --tutorial-anchors: opens every catalog anchor (with each value and on a
+        test project with every kind of track) through its route and writes
+        anchors.json; done(true) if all of them showed. */
+    void auditTutorialAnchors(const juce::File& folder, std::function<void(bool)> done);
+    /** --tutorial-verify: runs every goal's solution with synthetic clicks and keys
+        on simulated devices and writes verify.json (and a picture per goal);
+        done(true) if every goal was reached by its own solution. */
+    void verifyTutorial(const juce::File& folder, const juce::File& tutorialFile, std::function<void(bool)> done);
 
     // juce::ApplicationCommandTarget: every keyboard shortcut is a command (see ui/shortcuts).
     juce::ApplicationCommandTarget* getNextCommandTarget() override { return nullptr; }
@@ -172,6 +182,29 @@ private:
     void configureTutorials();
     void showTutorialMenu();
     void showTutorialProblems(const juce::String& title, const juce::StringArray& lines);
+    /** Before a tutorial with a practice project or sound: keeps the user's own,
+        then opens the practice. False (with a message) if it cannot. */
+    bool enterPractice(const tutorial::Tutorial&, bool resumed);
+    /** Back to the user's project and sound (the practice project is kept for a
+        begun tutorial and removed for a finished one). */
+    void leavePractice(bool finished);
+    [[nodiscard]] juce::File practiceFolder(const juce::String& tutorialId);
+    void tutorialEnded(const tutorial::Tutorial&, bool finished);
+    void showHandbookSection(const juce::String& section);
+    void offerTutorialAfterSetup();
+    void reloadTutorialFiles();
+    void setTutorialTextScale(float);
+    /** Starting another tutorial: the running one ends without asking about its practice. */
+    bool switchingTutorial = false;
+    struct PracticeReturn
+    {
+        juce::String tutorialId;
+        juce::File project;            // the user's project (may not exist: it was empty)
+        std::optional<SoundState> sound;
+    };
+    std::optional<PracticeReturn> practiceReturn;
+    bool offerTutorialAfterIntro = false;
+    bool tutorialOfferSuppressed = false;
     /** Main views, chosen with the tabs in the header. */
     enum class View { rig, arrangement, library };
     void setView(View);
@@ -350,6 +383,17 @@ private:
     std::shared_ptr<juce::FileChooser> tutorialChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;
     std::unique_ptr<tutorial::TutorialHost> tutorialHost;
+    std::unique_ptr<tutorial::UsageLog> tutorialUsage;
+    std::unique_ptr<juce::DocumentWindow> handbookWindow;
+    std::optional<AudioEngine::SourceMode> sourceBeforeListening;
+    /** Checks the tutorial files once a second while a tutorial runs (hot reload). */
+    struct FilePoller final : juce::Timer
+    {
+        explicit FilePoller(MainComponent& owner) : app(owner) { startTimer(1000); }
+        void timerCallback() override { app.reloadTutorialFiles(); }
+        MainComponent& app;
+    };
+    std::unique_ptr<FilePoller> tutorialPoller;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };

@@ -48,8 +48,18 @@ public:
             setApplicationReturnValue(schemaOk && referenceOk ? 0 : 1);
             quit(); return;
         }
+        // The language of --tutorial-check, --tutorial-preview, --tutorial-verify and --tutorial (a translation must exist).
+        const auto tutorialLanguage = argument("--tutorial-language");
         if (const auto path = argument("--tutorial-check"); path.isNotEmpty())
         {
+            // "manual" sections are checked against the handbook (run from the project folder or beside resources/).
+            const auto here = juce::File::getCurrentWorkingDirectory();
+            for (const auto& handbook : { here.getChildFile("resources/Handbuch.md"), here.getChildFile("docs/Arrangement.md") })
+                if (handbook.existsAsFile())
+                {
+                    tutorial::setHandbook(handbook);
+                    break;
+                }
             const auto target = juce::File::getCurrentWorkingDirectory().getChildFile(path);
             juce::Array<juce::File> files;
             if (target.isDirectory())
@@ -61,7 +71,7 @@ public:
             auto errors = 0;
             for (const auto& file : files)
             {
-                const auto loaded = tutorial::loadTutorial(file);
+                const auto loaded = tutorial::loadTutorial(file, tutorial::Catalog::instance(), tutorialLanguage);
                 errors += loaded.errors();
                 reports.add(tutorial::checkReport(file, loaded));
             }
@@ -118,8 +128,12 @@ public:
         const auto introPreview = commandLine.startsWith("--intro-preview=");
         const auto setupDemo = args.size() == 1 && args[0] == "--setup-demo";
         // A tutorial: started directly (--tutorial=id or file), or its walkthroughs as pictures (--tutorial-preview=folder [--tutorial-file=file]).
+        // Checks in the real app on simulated devices: every catalog anchor through its route (--tutorial-anchors=folder),
+        // every goal's solution with synthetic input (--tutorial-verify=folder [--tutorial-file=file]); exit 1 on failures.
         const auto tutorialPreview = commandLine.startsWith("--tutorial-preview=");
-        if (setupPreview || introPreview || setupDemo || tutorialPreview)
+        const auto tutorialAnchors = argument("--tutorial-anchors");
+        const auto tutorialVerify = argument("--tutorial-verify");
+        if (setupPreview || introPreview || setupDemo || tutorialPreview || tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty())
             setup::simulation::enable();
         mainWindow = std::make_unique<MainWindow>(getApplicationName());
         if (args.size() == 1 && args[0].endsWithIgnoreCase(".tonproj"))
@@ -134,6 +148,29 @@ public:
                 else
                     quit();
             });
+        }
+        if (tutorialLanguage.isNotEmpty())
+            if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
+                c->setTutorialLanguage(tutorialLanguage);
+        if (tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty())
+        {
+            const auto here = juce::File::getCurrentWorkingDirectory();
+            const auto file = argument("--tutorial-file").isNotEmpty() ? here.getChildFile(argument("--tutorial-file")) : juce::File();
+            juce::Timer::callAfterDelay(1800, [this, here, file, tutorialAnchors, tutorialVerify] {
+                auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent());
+                if (c == nullptr)
+                {
+                    setApplicationReturnValue(1);
+                    quit();
+                    return;
+                }
+                const auto finish = [this](bool ok) { setApplicationReturnValue(ok ? 0 : 1); quit(); };
+                if (tutorialAnchors.isNotEmpty())
+                    c->auditTutorialAnchors(here.getChildFile(tutorialAnchors), finish);
+                else
+                    c->verifyTutorial(here.getChildFile(tutorialVerify), file, finish);
+            });
+            return;
         }
         if (tutorialPreview)
         {

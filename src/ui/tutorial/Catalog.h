@@ -26,6 +26,8 @@ struct AnchorSpec
     juce::String place;                // where it is, for authors ("RIG", "Fenster Jam-Track", "Menü „+ Spur“")
     std::vector<KeySpec> keys;         // at most one
     std::vector<juce::String> route;   // actions that bring it on screen
+    /** Shown only in a state the user makes (no route can bring it): when. */
+    juce::String shownWhen;
 };
 
 /** A value of the app's state that conditions read. */
@@ -61,6 +63,9 @@ struct EventSpec
 class Catalog
 {
 public:
+    /** Grows by one with every addition (files name the revision they need, "catalog"). */
+    static constexpr int revision = 1;
+
     static const Catalog& instance();
 
     [[nodiscard]] const std::vector<AnchorSpec>& anchors() const noexcept { return anchorSpecs; }

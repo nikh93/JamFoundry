@@ -802,12 +802,16 @@ MainComponent::~MainComponent()
     uiState.removeChild(uiState.getChildWithName("arrangementView"),nullptr);
     auto arrangementState = arrangementView.saveState();
     arrangementState.setProperty("visible", arrangementVisible, nullptr);
+    // A tutorial's practice is not what the next start opens: the user's own project and sound are.
+    if (practiceReturn.has_value() && arrangementController.projectFile().isAChildOf(practiceFolder(practiceReturn->tutorialId)))
+        arrangementState.setProperty("project", practiceReturn->project.existsAsFile() ? practiceReturn->project.getFullPathName() : juce::String(), nullptr);
     uiState.addChild(arrangementState,-1,nullptr);
     uiState.removeChild(uiState.getChildWithName("lastRigSound"),nullptr);
     {
         // The live sound, chain and plugins included, comes back on the next start.
         juce::ValueTree lastRig("lastRigSound");
-        lastRig.addChild(captureSoundState().toValueTree(),-1,nullptr);
+        const auto practiceSound = practiceReturn.has_value() ? practiceReturn->sound : std::nullopt;
+        lastRig.addChild((practiceSound.has_value() ? *practiceSound : captureSoundState()).toValueTree(),-1,nullptr);
         uiState.addChild(lastRig,-1,nullptr);
     }
     pluginEditors.clear(); // plugin windows close before the plugins go away with the engine
@@ -1954,373 +1958,6 @@ void MainComponent::setView(View next)
     repaint();
 }
 
-void MainComponent::configureTutorials()
-{
-    tutorialProbe = std::make_unique<tutorial::AppProbe>(tutorial::AppProbe::Sources {
-        [this] { return juce::String(view == View::rig ? "rig" : view == View::arrangement ? "arrangement" : "library"); },
-        [this]() -> const SoundState& { return currentSound; },
-        [this]() -> const daw::ArrangementState& { return arrangementController.state(); },
-        [this]
-        {
-            tutorial::Transport transport;
-            auto& engine = arrangementController.engine();
-            transport.playing = engine.isPlaying();
-            transport.recording = engine.isRecording();
-            transport.freeRecording = arrangementController.isRecordingFree();
-            transport.position = engine.position();
-            transport.hasProjectFile = arrangementController.projectFile() != juce::File();
-            transport.unsaved = arrangementController.hasUnsavedChanges();
-            return transport;
-        },
-        [this] { return arrangementView.selectedTrackIndex(); },
-        [this]
-        {
-            auto* device = audioEngine.deviceManager().getCurrentAudioDevice();
-            return device != nullptr && device->getActiveInputChannels().countNumberOfSetBits() > 0;
-        },
-        [this](const juce::String& name)
-        {
-            for (const auto& description : pluginCatalog.plugins)
-                if (description.name == name)
-                    return true;
-            return false;
-        } });
-    tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
-    tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
-
-    // Tutorial files: the shipped ones (resources/tutorials), then the user's (settings folder/tutorials).
-    const auto settingsFolder = audioEngine.appSettings().settingsFile().getParentDirectory();
-    tutorialManager = std::make_unique<tutorial::TutorialManager>(settingsFolder.getChildFile("tutorial-progress.json"));
-    tutorialManager->setFolders({ defaultAssetsDirectory().getParentDirectory().getChildFile("tutorials"), settingsFolder.getChildFile("tutorials") });
-    tutorialHost->onProgress = [this](const tutorial::Tutorial& running, const tutorial::Progress& now)
-    {
-        if (! tutorialPreviewRunning && tutorialManager->find(running.id) != nullptr)
-            tutorialManager->saveProgress(running.id, running.version, now);
-    };
-
-    // What tutorials can point at in the main window (ArrangementView registers its own).
-    auto& anchors = tutorial::anchors();
-    anchors.add("tabs.tab", tabs, [this](const juce::String& tab) -> std::optional<juce::Rectangle<int>>
-    {
-        const juce::StringArray names { "rig", "arrangement", "library" };
-        const auto index = names.indexOf(tab);
-        if (index < 0 || index >= tabs.numTabs())
-            return std::nullopt;
-        return tabs.tabArea(index);
-    });
-    anchors.add("chain.strip", chainViewport); // just the visible part
-    anchors.add("chain.block", chainStrip, [this](const juce::String& block) -> std::optional<juce::Rectangle<int>>
-    {
-        const auto screen = chainStrip.screenBoundsOf(block);
-        if (screen.isEmpty())
-            return std::nullopt;
-        return chainStrip.getLocalArea(nullptr, screen);
-    });
-    anchors.add("rig.amp", ampSelector);
-    anchors.add("rig.configuration", configurationSelector);
-    anchors.add("rig.ir", irSelector);
-    anchors.add("rig.sound", presetBrowser);
-    anchors.add("rig.blockEditor", effectParameters);
-    anchors.add("app.settings", settingsButton);
-    anchors.add("app.tutorial", tutorialButton);
-
-    // Navigation for walkthroughs.
-    auto& actions = tutorial::actions();
-    actions.add("view", *this, [this](const juce::String& target)
-    {
-        if (target == "rig") setView(View::rig);
-        else if (target == "arrangement") setView(View::arrangement);
-        else if (target == "library") setView(View::library);
-        else return false;
-        return true;
-    });
-    actions.add("open", *this, [this](const juce::String& target)
-    {
-        if (! target.startsWith("block:"))
-            return false;
-        const auto block = target.fromFirstOccurrenceOf("block:", false, false);
-        if (currentSound.layout.find(block) == nullptr)
-            return false;
-        setView(View::rig);
-        openChainBlock(block);
-        return true;
-    });
-}
-
-void MainComponent::showTutorialMenu()
-{
-    using Status = tutorial::TutorialManager::Status;
-    tutorialManager->rescan();
-    juce::PopupMenu menu;
-    juce::String chapter;
-    auto anyBroken = false;
-    for (const auto& entry : tutorialManager->entries())
-    {
-        if (! entry.valid())
-        {
-            anyBroken = true;
-            continue;
-        }
-        if (entry.chapter != chapter)
-        {
-            chapter = entry.chapter;
-            menu.addSectionHeader(chapter);
-        }
-        const auto status = tutorialManager->status(entry.id);
-        const auto label = entry.title + (status == Status::finished ? uiText("  ✓") : status == Status::begun ? uiText("  (begonnen)") : juce::String());
-        menu.addItem(label, [this, id = entry.id] { startTutorial(id); });
-    }
-    if (anyBroken)
-    {
-        juce::PopupMenu broken;
-        for (const auto& entry : tutorialManager->entries())
-            if (! entry.valid())
-                broken.addItem(entry.file.getFileName(), [this, file = entry.file]
-                {
-                    const auto loaded = tutorial::loadTutorial(file);
-                    juce::StringArray lines;
-                    for (const auto& diagnostic : loaded.diagnostics)
-                        lines.add(diagnostic.path + "  " + diagnostic.message);
-                    showTutorialProblems(file.getFileName(), lines);
-                });
-        menu.addSeparator();
-        menu.addSubMenu(uiText("Fehlerhafte Tutorial-Dateien"), broken);
-    }
-    menu.addSeparator();
-    menu.addItem(uiText("Tutorial-Datei öffnen …"), [this]
-    {
-        tutorialChooser = std::make_shared<juce::FileChooser>(uiText("Tutorial-Datei öffnen"), juce::File(), juce::String("*") + tutorial::fileSuffix);
-        tutorialChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-                                     [this](const juce::FileChooser& chooser)
-                                     {
-                                         if (chooser.getResult() != juce::File())
-                                             startTutorialFile(chooser.getResult());
-                                     });
-    });
-    juce::PopupMenu reset;
-    for (const auto& entry : tutorialManager->entries())
-        if (entry.valid() && tutorialManager->status(entry.id) != Status::fresh)
-            reset.addItem(entry.title, [this, id = entry.id] { tutorialManager->resetProgress(id); });
-    menu.addSubMenu(uiText("Fortschritt zurücksetzen"), reset, reset.getNumItems() > 0);
-    if (tutorialHost != nullptr && tutorialHost->isActive())
-        menu.addItem(uiText("Laufendes Tutorial beenden"), [this] { tutorialHost->stop(); });
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&tutorialButton));
-}
-
-void MainComponent::showTutorialProblems(const juce::String& title, const juce::StringArray& lines)
-{
-    juce::StringArray shown;
-    for (int index = 0; index < juce::jmin(10, lines.size()); ++index)
-        shown.add(lines[index]);
-    if (lines.size() > shown.size())
-        shown.add(uiText("… und ") + juce::String(lines.size() - shown.size()) + uiText(" weitere"));
-    juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, title, shown.joinIntoString("\n"));
-}
-
-bool MainComponent::startTutorial(const juce::String& id)
-{
-    if (tutorialHost == nullptr || tutorialManager == nullptr)
-        return false;
-    auto loaded = tutorialManager->load(id);
-    if (! loaded.ok())
-    {
-        juce::StringArray lines;
-        for (const auto& diagnostic : loaded.diagnostics)
-            if (diagnostic.isError())
-                lines.add(diagnostic.path + "  " + diagnostic.message);
-        showTutorialProblems(uiText("Tutorial lässt sich nicht starten"), lines);
-        return false;
-    }
-    auto& running = *loaded.tutorial;
-    const std::map<juce::String, int> noEvents;
-    const auto unmet = tutorial::unmetRequirements(running.needs, tutorial::Context(*tutorialProbe, noEvents));
-    if (! unmet.isEmpty())
-    {
-        showTutorialProblems(running.title + uiText(": noch nicht möglich"), unmet);
-        return false;
-    }
-    // A finished tutorial starts over; a begun one goes on where it was.
-    auto resume = tutorialManager->savedProgress(id);
-    if (resume.finished)
-    {
-        tutorialManager->resetProgress(id);
-        resume = {};
-    }
-    tutorialHost->start(std::move(running), resume);
-    return true;
-}
-
-bool MainComponent::startTutorialFile(const juce::File& file)
-{
-    if (tutorialManager == nullptr)
-        return false;
-    const auto& entry = tutorialManager->addFile(file);
-    if (! entry.valid())
-    {
-        juce::StringArray lines;
-        for (const auto& diagnostic : entry.diagnostics)
-            if (diagnostic.isError())
-                lines.add(diagnostic.path + "  " + diagnostic.message);
-        showTutorialProblems(file.getFileName(), lines);
-        return false;
-    }
-    return startTutorial(entry.id);
-}
-
-void MainComponent::exportTutorialPreviews(const juce::File& folder, const juce::File& tutorialFile, std::function<void()> done)
-{
-    folder.createDirectory();
-    const auto source = tutorialFile != juce::File() ? tutorialFile : defaultAssetsDirectory().getParentDirectory().getChildFile("tutorials").getChildFile("rundgang.tutorial.json");
-    auto loaded = tutorial::loadTutorial(source);
-    const auto writeReport = [folder](const juce::var& report) { folder.getChildFile("report.json").replaceWithText(juce::JSON::toString(report)); };
-    if (! loaded.ok())
-    {
-        writeReport(tutorial::checkReport(source, loaded));
-        if (done)
-            done();
-        return;
-    }
-
-    struct Run
-    {
-        enum class Phase { start, goal, steps, finish };
-        Phase phase = Phase::start;
-        int goal = -1, shotStep = -1, counter = 0;
-        juce::Array<juce::var> steps, goals;
-    };
-    auto run = std::make_shared<Run>();
-    juce::Component::SafePointer<MainComponent> self(this);
-    tutorialPreviewRunning = true;
-    if (auto* window = getTopLevelComponent())
-        window->setSize(1440, 900);
-    setView(View::rig);
-    const auto tutorialId = loaded.tutorial->id;
-    tutorialHost->start(std::move(*loaded.tutorial));
-
-    const auto write = [folder, run](const juce::String& name, const juce::Image& image)
-    {
-        const auto fileName = "tutorial-" + juce::String(++run->counter).paddedLeft('0', 2) + "-" + name + ".png";
-        const auto file = folder.getChildFile(fileName);
-        file.deleteFile();
-        juce::FileOutputStream stream(file);
-        juce::PNGImageFormat().writeImageToStream(image, stream);
-        return fileName;
-    };
-    // The window the step's control is in: the app, another window (its content) or the open menu.
-    const auto capture = [self, write](const juce::String& name, const juce::String& anchor) -> std::pair<juce::String, juce::String>
-    {
-        self->tutorialHost->spotlightLayer().refresh();
-        auto& anchors = tutorial::anchors();
-        if (anchor.isNotEmpty() && anchors.isMenuItem(anchor))
-            if (auto* menu = anchors.openMenu())
-            {
-                menu->repaint();
-                return { write(name, menu->createComponentSnapshot(menu->getLocalBounds(), true, 1.0f)), "menu" };
-            }
-        if (const auto found = anchor.isNotEmpty() ? anchors.find(anchor) : std::nullopt; found.has_value() && found->host != nullptr)
-            if (auto* window = dynamic_cast<juce::ResizableWindow*>(found->host->getTopLevelComponent());
-                window != nullptr && window != self->getTopLevelComponent() && window->getContentComponent() != nullptr)
-            {
-                auto* content = window->getContentComponent();
-                return { write(name, content->createComponentSnapshot(content->getLocalBounds(), true, 1.0f)), "window" };
-            }
-        return { write(name, self->createComponentSnapshot(self->getLocalBounds(), true, 1.0f)), "main" };
-    };
-
-    auto tick = std::make_shared<std::function<void()>>();
-    *tick = [self, run, tick, capture, writeReport, done, source, tutorialId]
-    {
-        if (self == nullptr)
-            return;
-        auto& host = *self->tutorialHost;
-        host.update();
-        const auto& guide = host.tutorialGuide();
-        const auto& walk = host.tutorialWalkthrough();
-        const auto goalId = [&](int index) { return guide.tutorial().goals[static_cast<size_t>(index)].id; };
-        switch (run->phase)
-        {
-            case Run::Phase::start:
-                // Goals already met (by the app's state) are ticked off at once.
-                for (int index = 0; index < guide.numGoals(); ++index)
-                    if (guide.state(index) == tutorial::Guide::GoalState::reached)
-                        run->goals.add(juce::JSON::parse("{\"goal\":\"" + goalId(index) + "\",\"result\":\"alreadyReached\"}"));
-                capture("start", {});
-                run->phase = Run::Phase::goal;
-                break;
-            case Run::Phase::goal:
-            {
-                run->goal = guide.currentGoal();
-                if (run->goal < 0)
-                {
-                    run->phase = Run::Phase::finish;
-                    break;
-                }
-                const auto& goal = guide.tutorial().goals[static_cast<size_t>(run->goal)];
-                if (! goal.tips.empty())
-                {
-                    host.tip();
-                    capture(goal.id + "-tipp", {});
-                }
-                run->shotStep = -1;
-                host.showMe();
-                run->phase = Run::Phase::steps;
-                break;
-            }
-            case Run::Phase::steps:
-            {
-                const auto stillCurrent = guide.currentGoal() == run->goal;
-                if (! walk.isRunning() || ! stillCurrent)
-                {
-                    juce::PopupMenu::dismissAllActiveMenus();
-                    auto* entry = new juce::DynamicObject();
-                    entry->setProperty("goal", goalId(run->goal));
-                    entry->setProperty("result", stillCurrent ? "skippedByPreview" : "reached");
-                    run->goals.add(juce::var(entry));
-                    if (stillCurrent)
-                        host.skip();
-                    run->phase = Run::Phase::goal;
-                    break;
-                }
-                if (walk.phase() == tutorial::Walkthrough::Phase::showing && walk.index() != run->shotStep)
-                {
-                    run->shotStep = walk.index();
-                    const auto anchor = walk.anchor();
-                    const auto [image, where] = capture(goalId(run->goal) + "-" + juce::String(walk.index() + 1), anchor);
-                    auto* entry = new juce::DynamicObject();
-                    entry->setProperty("goal", goalId(run->goal));
-                    entry->setProperty("step", walk.index());
-                    entry->setProperty("anchor", anchor);
-                    entry->setProperty("found", ! anchor.isEmpty() && ! walk.anchorMissing());
-                    if (const auto bounds = walk.bounds())
-                        entry->setProperty("screen", juce::Array<juce::var> { bounds->getX(), bounds->getY(), bounds->getWidth(), bounds->getHeight() });
-                    entry->setProperty("window", where);
-                    entry->setProperty("image", image);
-                    run->steps.add(juce::var(entry));
-                    host.next();
-                }
-                break;
-            }
-            case Run::Phase::finish:
-            {
-                capture("finished", {});
-                auto* report = new juce::DynamicObject();
-                report->setProperty("tutorial", tutorialId);
-                report->setProperty("file", source.getFullPathName());
-                report->setProperty("steps", run->steps);
-                report->setProperty("goals", run->goals);
-                writeReport(juce::var(report));
-                host.stop();
-                self->tutorialPreviewRunning = false;
-                if (done)
-                    done();
-                return;
-            }
-        }
-        juce::Timer::callAfterDelay(250, [tick] { (*tick)(); });
-    };
-    juce::Timer::callAfterDelay(400, [tick] { (*tick)(); });
-}
-
 void MainComponent::openProject(const juce::File& file)
 {
     arrangementView.autosave();
@@ -2438,6 +2075,17 @@ bool MainComponent::perform(const InvocationInfo& info)
         case nam::ui::commands::toggleView: setView(view == View::rig ? View::arrangement : View::rig); return true;
         case nam::ui::commands::showShortcuts: showShortcuts(); return true;
         case nam::ui::commands::wahMouse: toggleMouseWah(); return true;
+        case nam::ui::commands::tutorialTip:
+            if (tutorialHost == nullptr || ! tutorialHost->isActive())
+                return false;
+            tutorialHost->tip();
+            return true;
+        case nam::ui::commands::tutorialShowMe:
+            if (tutorialHost == nullptr || ! tutorialHost->isActive())
+                return false;
+            tutorialHost->toggleWalkthrough();
+            return true;
+        case nam::ui::commands::tutorialNext: return tutorialHost != nullptr && tutorialHost->isActive() && tutorialHost->nextIfOffered();
         default: return arrangementVisible && arrangementView.performCommand(info.commandID);
     }
 }
@@ -3842,6 +3490,7 @@ void MainComponent::finishSetup(bool completed)
     // The rig the assistant set up, and the picture that opens after the animation, are what the
     // next start shows, even if this one never closes cleanly.
     saveRigState();
+    offerTutorialAfterIntro = true;
     audioEngine.diagnosticLog().log(Logger::Level::info, juce::String("[Setup] assistant ") + (completed ? "completed" : "skipped")
                                     + "; " + audioSummary());
     // Not from inside the assistant's own button callback: it is about to go.
@@ -3919,6 +3568,13 @@ void MainComponent::introFinished()
         setView(View::rig);
         setAmpImageShown(true);
     }
+    // After the first-run assistant: the tutorial meant for a first look is offered once.
+    if (std::exchange(offerTutorialAfterIntro, false))
+        juce::Timer::callAfterDelay(600, [safe = juce::Component::SafePointer<MainComponent>(this)]
+        {
+            if (safe != nullptr)
+                safe->offerTutorialAfterSetup();
+        });
 }
 
 void MainComponent::exportSetupPreviews(const juce::File& folder, std::function<void()> done)
@@ -3991,6 +3647,7 @@ void MainComponent::exportSetupPreviews(const juce::File& folder, std::function<
 void MainComponent::exportIntroPreviews(const juce::File& folder, std::function<void()> done)
 {
     folder.createDirectory();
+    tutorialOfferSuppressed = true; // the pictures show the app, not the offer
     juce::Component::SafePointer<MainComponent> self(this);
     const auto shot = [self, folder](const juce::String& name)
     {

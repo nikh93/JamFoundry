@@ -24,10 +24,15 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `Anchors.h` | Registry der Anker (Bauteile, gezeichnete Flächen, Menüeinträge) und Aktionen; Ereignisse mit `tutorial::post` |
 | `Spotlight.h` | Schleier, Ring und Sprechblase über dem Fenster des Ankers |
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
-| `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`; meldet Fortschritt über `onProgress` |
+| `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
+| `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
+| `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
 
 Ablauf: `MainComponent::startTutorial(id)` → `TutorialManager::load` → bei Fehlern Dialog mit den
-Befunden; sonst Voraussetzungen prüfen → `TutorialHost::start(tutorial, bereitsErreicht)`.
+Befunden; sonst Voraussetzungen prüfen → laufendes Tutorial beenden → `enterPractice` (Projekt und
+Sound des Nutzers sichern, Übung öffnen) → `TutorialHost::start(tutorial, bereitsErreicht)`.
+`onEnded` → `tutorialEnded` fragt nach der Rückkehr (`leavePractice`). Der Destruktor von
+`MainComponent` speichert statt der Übung Projekt und Sound des Nutzers für den nächsten Start.
 
 Der Loader ist streng und hat keine stillen Standardwerte. Was er liest, ist im Laufzeitmodell
 immer eindeutig. Die Sprache der Datei (`baseline`, `requires`, `steps`, `say`) weicht nur in
@@ -42,6 +47,7 @@ Eintrag ändert das Format nicht. Danach:
 
 ### Anker
 
+0. `Catalog::revision` um eins erhöhen (Dateien, die den Eintrag nutzen, nennen sie in `catalog`).
 1. Eintrag im Katalog mit Id, Ort, Beschreibung, Weg (`route`) und höchstens einem Schlüssel:
 
    ```cpp
@@ -114,6 +120,12 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
   und „fertig“; `MainComponent`
   speichert sie (nicht während `--tutorial-preview`). Ein begonnenes Tutorial setzt fort, ein
   fertiges beginnt neu. „Fortschritt zurücksetzen“ im Tutorial-Menü löscht den Eintrag.
+  `savedProgress` und `status` verwerfen Fortschritt einer Version unter `keepsProgressFrom`.
+- `TutorialManager::poll` (jede Sekunde, solange ein Tutorial läuft) meldet geänderte Dateien;
+  `MainComponent::reloadTutorialFiles` startet das laufende neu, mit seinem Fortschritt.
+- `recommendedAfter`, `missingBefore`, `offerAfterSetup` werten `after` und `offer` aus;
+  `crossCheck` warnt bei unbekannten Ids und doppeltem Angebot.
+- `setLanguage`: lädt Übersetzungen (`<name>.<sprache>.texts.json`), wo es sie gibt.
 
 ## Ausprobieren und prüfen
 
@@ -122,18 +134,28 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `--tutorial-schema=<Ordner>` | Schema und Katalog-Doku schreiben |
 | `--tutorial-check=<Datei oder Ordner> [--tutorial-report=<Datei>]` | Dateien prüfen, JSON-Bericht, Exit 1 bei Fehlern |
 | `--tutorial-preview=<Ordner> [--tutorial-file=<Datei>]` | Tutorial auf simuliertem Interface vorführen, Bilder und `report.json` (schreibt die echten Einstellungen: vorher sichern) |
+| `--tutorial-verify=<Ordner> [--tutorial-file=<Datei>]` | Lösungswege mit künstlicher Maus und Tastatur ausführen, `verify.json`, Exit 1, wenn ein Ziel nicht erreicht wird |
+| `--tutorial-anchors=<Ordner>` | Jeden Katalog-Anker mit jedem Wert über seinen Weg öffnen, `anchors.json`, Exit 1, wenn einer fehlt |
+| `--tutorial-language=<sprache>` | Sprache für die Schalter oben |
 | `--tutorial=<id oder Datei>` | Tutorial direkt starten |
 
-`report.json` der Vorschau zeigt je Schritt, ob der Anker gefunden wurde. Ein neuer Anker ist
-erst fertig, wenn er dort mit `found: true` erscheint.
+Ein neuer Anker ist erst fertig, wenn `--tutorial-anchors` ihn findet. Ein Anker, der nur in einem
+Zustand erscheint, den der Nutzer herstellt, bekommt `shownWhen` statt eines Wegs.
 
-Tests: `tests/TutorialTests.cpp` (Logik, jeder Fehlercode mit Pfad, Katalog, Schema und Doku
-aktuell, mitgelieferte Dateien gültig, Rundgang, Manager).
+Künstliche Klicks (`clickAt` in `MainComponentTutorials.cpp`) bewegen den Zeiger und geben dem
+Fenster Drücken und Loslassen über `ComponentPeer::handleMouseEvent`. Sie setzen dabei
+`ModifierKeys::currentModifiers`, sonst lösen Menüs nicht aus.
+
+Tests: `tests/TutorialTests.cpp` (Logik, Rückfall und Projektwechsel, Protokoll, jeder Fehlercode
+mit Pfad, Übersetzungen, Katalog, Schema und Doku aktuell, Handbuch-Abschnitte, mitgelieferte
+Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprache).
 
 ## Grenzen
 
-- Native Dateidialoge und modale Fenster bekommen kein Spotlight, nur den Text in der Sidebar.
+- Native Dateidialoge und modale Fenster bekommen kein Spotlight; die Vorführung hält an, solange
+  sie offen sind.
 - Klicks auf Menüeinträge erkennt das Tutorial nicht als Klick. Dafür wartet der Schritt auf das
   Ziel (`goalDone`) oder eine Bedingung.
 - Eine gemerkte Spur, die der Nutzer löscht, ist weg; Anker und Abfragen über sie gelten dann
-  als nicht vorhanden.
+  als nicht vorhanden. Mit `lostIf` wird das Ziel dann wieder offen.
+- Hörbeispiele ersetzen die Datei im Dateiplayer der Quelle; danach gilt wieder die vorige Quelle.

@@ -25,6 +25,12 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
   fehlerhafte Datei ersetzt nie eine gültige; sie steht im Menü unter „Fehlerhafte Tutorial-Dateien“.
 - Über „Tutorial-Datei öffnen …“ oder `--tutorial=<Datei>` lässt sich jede Datei für die laufende
   Sitzung laden.
+- Bilder, Hörbeispiele und Übungsdateien liegen neben der Datei oder in Unterordnern (siehe 12, 13).
+  Pfade sind relativ, mit `/` getrennt; kein Teil beginnt mit `.`, kein Pfad mit `/`, `\` oder
+  einem Laufwerk (`invalidValue`). Fehlt die Datei: `mediaNotFound`.
+- Ändert sich die Datei eines laufenden Tutorials (oder ihre Übersetzung), lädt die App sie binnen
+  einer Sekunde neu. Erreichte Ziele bleiben erreicht. Hat die neue Fassung Fehler, läuft die alte
+  weiter, und die Sidebar sagt es.
 
 ## 2. Allgemeine Regeln
 
@@ -48,14 +54,20 @@ bricht die Sidebar selbst um.
 | Feld | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | `format` | Ganzzahl, `1` | ja | Version dieser Spezifikation. Eine andere Zahl: `unsupportedFormat`, nichts weiter wird geprüft. |
+| `catalog` | Ganzzahl ≥ 1 | ja | Die Katalog-Revision, für die die Datei geschrieben ist (`docs/Tutorial-Katalog.md` nennt die aktuelle). Größer als die der App: nur `catalogTooNew`, das Menü zeigt „braucht eine neuere JamFoundry-Version“. |
 | `id` | Id | ja | Eindeutig über alle Tutorials; Schlüssel für Fortschritt und `--tutorial=<id>`. |
 | `version` | Ganzzahl ≥ 1 | ja | Version des Tutorials; bei inhaltlicher Änderung erhöhen. |
-| `language` | `"de"` | ja | Sprache der Texte. |
+| `keepsProgressFrom` | Ganzzahl 1 … `version` | ja | Fortschritt, den eine ältere Version gespeichert hat, gilt nicht mehr (siehe 11). Gleich `version` setzen, wenn Ziele etwas anderes bedeuten als vorher. |
+| `language` | `"de"` | ja | Sprache der Texte (Übersetzungen siehe 15). |
 | `title` | Text | ja | Name im Menü und Kopf der Sidebar. |
 | `chapter` | Text | ja | Abschnitt im Menü. |
 | `order` | Ganzzahl ≥ 0 | ja | Reihenfolge im Menü (aufsteigend, bei Gleichstand nach Titel). |
 | `intro` | Text | ja | Steht in der Sidebar über den Zielen. |
 | `outro` | Text | ja | Steht nach dem letzten Ziel unter „Geschafft!“. |
+| `after` | Liste von Tutorial-Ids | nein | Empfohlen vorher. Das Menü nennt unfertige davon; nach dem letzten fertigen bietet die Sidebar dieses Tutorial als „Als Nächstes“ an. Unbekannte Id: Warnung `unknownTutorial`. Sich selbst: `invalidValue`. |
+| `offer` | `"never"` oder `"afterSetup"` | ja | `afterSetup`: nach dem Einrichtungsassistenten einmal angeboten, wenn es noch nie lief. Bieten mehrere es an, gilt das mit der kleinsten `order` (Warnung `duplicateOffer`). |
+| `practice` | Übung | ja | Wo das Tutorial spielt: im Projekt und Sound des Nutzers oder in einer Übung (siehe 12). |
+| `nudge` | Anstoß | ja | Wann sich die Hilfe von selbst anbietet (siehe 13); ein Ziel kann es überschreiben. |
 | `requires` | Liste von Voraussetzungen | nein | Nicht erfüllt: Das Tutorial startet nicht; die `reason`-Texte werden gezeigt. |
 | `prepare` | Liste von Aktionen | nein | Laufen beim Start, in dieser Reihenfolge. |
 | `goals` | Liste von Zielen | ja | Die Zwischenziele, in der Reihenfolge der Sidebar. |
@@ -74,8 +86,16 @@ bricht die Sidebar selbst um.
 | `requires` | Liste von Voraussetzungen | nein | Beim Start nicht erfüllt: Das Ziel wird übersprungen. |
 | `remember` | Liste von Merkern | nein | Beim Erreichen gemerkte Spuren (siehe 8). |
 | `steps` | Liste von Schritten | nein | Die Vorführung „Zeig es mir“. |
+| `lostIf` | Bedingung | nein | Wird sie wahr, nachdem das Ziel erreicht ist, ist es wieder offen (siehe 11). Darf die eigenen Merker des Ziels nennen. |
+| `nudge` | Anstoß | nein | Ersetzt für dieses Ziel den Anstoß des Tutorials. |
+| `keys` | Liste von Tasten | nein | Tastenkürzel, die zum Ziel führen; die Sidebar zeigt sie als Tasten (siehe 13). |
+| `image` | `{"file": Pfad .png/.jpg/.jpeg, "alt": Text}` | nein | Bild unter dem Text; `alt` beschreibt es für Vorleser. |
+| `listen` | Liste von `{"label": Text, "file": Pfad .wav/.flac}` | nein | Hörbeispiele: Die DI-Aufnahme läuft statt der Gitarre durch das Live-Rig. |
+| `manual` | `{"section": Text}` | nein | Knopf „Im Handbuch: …“: zeigt diesen Abschnitt des Handbuchs (Überschrift `##` oder `###` in `docs/Arrangement.md`, wörtlich; sonst `unknownManualSection`). |
+| `solution` | Liste von Lösungsschritten | nein | Was ein Nutzer tut, um das Ziel zu erreichen; `--tutorial-verify` führt es aus (siehe 14). |
 
-Ein Ziel ohne `tips` und ohne `steps` ist gültig, ergibt aber die Warnung `noHelp`.
+Ein Ziel ohne `tips` und ohne `steps` ist gültig, ergibt aber die Warnung `noHelp`; eines ohne
+`solution` die Warnung `noSolution`.
 
 ## 5. Schritt (Vorführung)
 
@@ -86,6 +106,7 @@ Ein Ziel ohne `tips` und ohne `steps` ist gültig, ergibt aber die Warnung `noHe
 | `advance` | Weiter-Objekt | ja | Wann der nächste Schritt kommt. |
 | `before` | Liste von Aktionen | nein | Laufen immer zuerst, in dieser Reihenfolge. |
 | `skipIf` | Bedingung | nein | Gilt sie, wenn der Schritt an der Reihe ist, entfällt er. |
+| `keys` | Liste von Tasten | nein | Tasten, die diesen Schritt ersetzen; in der Sprechblase gezeigt. |
 
 `advance` ist genau eine dieser Formen:
 
@@ -182,11 +203,13 @@ Zustand zu Beginn:
 - `done` und `requires` eines Ziels: beim Start des Tutorials (`"baseline": "tutorialStart"`)
   oder erst, wenn das Ziel das aktuelle wird (`"baseline": "goalCurrent"`). `goalCurrent` braucht
   man, wenn frühere Ziele denselben Wert ändern („eine Spur mehr als vorher“).
+- `lostIf` eines Ziels: wenn das Ziel erreicht wird (und nach einem Projektwechsel neu).
 - `until` und `skipIf` eines Schritts: beim Beginn des Schritts.
 
 **Ablauf der Ziele.**
 - Alle Ziele werden ab ihrem Beginn laufend geprüft (zehnmal pro Sekunde), auch spätere. Was der
-  Nutzer schon getan hat, hakt die App sofort ab. Erreicht bleibt erreicht.
+  Nutzer schon getan hat, hakt die App sofort ab. Erreicht bleibt erreicht (Ausnahmen: `lostIf`
+  und Projektwechsel, siehe 11).
 - Das aktuelle Ziel ist das erste offene. Ein offenes optionales Ziel gilt als übersprungen, sobald
   ein späteres erreicht ist. Übersprungene Ziele werden noch abgehakt, wenn ihre Bedingung später gilt.
 - Fertig ist das Tutorial, wenn alle nicht optionalen Ziele erreicht oder übersprungen sind.
@@ -213,12 +236,116 @@ Arrangement, Jam-Track-Fenster öffnen). Vor einem Schritt:
 
 ## 11. Fortschritt
 
-Die App speichert je Tutorial-`id` die erreichten Ziel-Ids, die gemerkten Spuren und ob es fertig ist
-(`tutorial-progress.json` im Einstellungsordner). Ein begonnenes Tutorial setzt beim nächsten
-Start dort fort; diese Ziele zählen als erreicht. Ein fertiges beginnt von vorn. Ändert sich eine
-Datei, bleiben erreichte Ziele erhalten, deren Id es noch gibt.
+Die App speichert je Tutorial-`id` die erreichten Ziel-Ids, die gemerkten Spuren, die `version`
+und ob es fertig ist (`tutorial-progress.json` im Einstellungsordner). Ein begonnenes Tutorial setzt
+beim nächsten Start dort fort; diese Ziele zählen als erreicht. Ein fertiges beginnt von vorn.
+Ändert sich eine Datei, bleiben erreichte Ziele erhalten, deren Id es noch gibt, außer der
+Fortschritt stammt von einer `version` kleiner als `keepsProgressFrom`: dann beginnt es neu.
 
-## 12. Fehlercodes
+**Wieder offen.** Erreicht bleibt erreicht, mit zwei Ausnahmen:
+- `lostIf` des Ziels wird wahr (z. B. die angelegte Spur ist wieder gelöscht). Das Ziel ist wieder
+  offen, seine Merker sind vergessen, und die Sidebar sagt es.
+- Der Nutzer öffnet ein anderes Projekt. Alle Merker und „hinzugekommene Spuren“ sind vergessen,
+  offene Ziele messen ab dem neuen Projekt; erreichte bleiben erreicht.
+
+**Pause.** Solange ein Dialog offen ist (modale Fenster, der Einrichtungsassistent), hält die
+Vorführung an und sagt warum; das Prüfen der Ziele läuft weiter.
+
+## 12. Übung
+
+`practice` legt fest, wo das Tutorial spielt:
+
+```json
+"practice": { "project": { "from": "blank" }, "sound": { "from": "cleanEffects" } }
+```
+
+| Feld | Formen | Bedeutung |
+|---|---|---|
+| `project` | `{"from": "current"}` | im Projekt des Nutzers. |
+| | `{"from": "blank"}` | in einem neuen, leeren Übungsprojekt. |
+| | `{"from": "file", "file": Pfad .tonproj}` | in einer Kopie dieses Projekts (mit seinem Ordner `Audio` daneben). |
+| `sound` | `{"from": "current"}` | mit dem Sound des Nutzers. |
+| | `{"from": "cleanEffects"}` | Amp, Box und Klangregelung des Nutzers, alle Effekte aus, Kette in Grundordnung. |
+| | `{"from": "file", "file": Pfad .json}` | mit diesem Sound (Format des Sound-Exports). |
+
+Ist etwas anderes als `current` gewählt:
+- Vor dem Start speichert die App das Projekt des Nutzers (wie beim Öffnen eines anderen) und merkt
+  sich Projekt und Sound.
+- Die Übung liegt im Einstellungsordner unter `tutorial-practice/<id>/`. Ein begonnenes Tutorial
+  setzt in seiner Übung fort; ein neu begonnenes fängt mit einer frischen an.
+- Endet das Tutorial, fragt die App „Zurück zu meinem Projekt“ oder „Später“ (dann im Tutorial-Menü).
+  Beim Beenden der App kommen Projekt und Sound des Nutzers beim nächsten Start in jedem Fall zurück.
+  Die Übung eines fertigen Tutorials wird gelöscht.
+
+## 13. Hilfe: Anstöße, Tasten, Bilder, Hörbeispiele, Handbuch
+
+**Anstoß** (`nudge`, alle drei Felder Pflicht):
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `tipAfterSeconds` | Ganzzahl 5 … 3600 | So lange ohne Fortschritt und ohne Klick auf Tipp: Der Knopf „Tipp“ pulsiert. |
+| `showMeAfterSeconds` | Ganzzahl 5 … 3600, größer als `tipAfterSeconds` | Danach pulsiert „Zeig es mir“. |
+| `missedClicks` | Ganzzahl 1 … 20 | So viele Klicks neben dem leuchtenden Anker eines `click`-Schritts: Der Ring wird deutlicher. |
+
+Gezählt wird ab Beginn des Ziels bzw. ab der letzten Hilfe. Ein Anstoß drängt nie etwas auf, er
+macht nur sichtbar.
+
+**Taste** (`keys`): `{"key": Text, "ctrl": Wahrheitswert, "shift": Wahrheitswert, "alt": Wahrheitswert}`,
+alle vier Felder Pflicht. `key` ist `A` … `Z`, `0` … `9` oder einer dieser Namen: `space`, `tab`,
+`enter`, `escape`, `delete`, `backspace`, `left`, `right`, `up`, `down`, `home`, `end`, `F1` …
+`F12`, `+`, `-`, `[`, `]` (sonst `invalidValue`). `ctrl` ist unter macOS die Befehlstaste. Die
+Sidebar zeigt sie deutsch („Strg + Umschalt + R“).
+
+**Handbuch.** Die App liefert `docs/Arrangement.md` als `resources/Handbuch.md` mit. `manual`
+zeigt den Abschnitt (bis zur nächsten Überschrift gleicher oder höherer Ebene) in einem eigenen
+Fenster, mit „Ganzes Handbuch öffnen“.
+
+Tastatur in der App, während ein Tutorial läuft: **F2** Tipp, **F3** Zeig es mir / Vorführung
+anhalten, **F4** Weiter. Die Textgröße der Sidebar (100–150 %) steht im Tutorial-Menü.
+
+## 14. Lösungsweg
+
+`solution` beschreibt, was ein Nutzer tut, als Folge von Lösungsschritten. Er wird nie dem Nutzer
+gezeigt; `--tutorial-verify` führt ihn in der echten App mit künstlicher Maus und Tastatur aus und
+prüft, dass das Ziel dadurch (und erst dadurch) erreicht wird. Jeder Schritt hat `do` und genau
+die Felder dieser Form:
+
+| `do` | Felder | Tut |
+|---|---|---|
+| `click` | `anchor` | klickt in die Mitte des Ankers (fehlt er: erst sein Katalog-Weg, bis zu 3 s warten). |
+| `doubleClick` | `anchor` | doppelklickt. |
+| `type` | `anchor`, `text`, `enter` (Wahrheitswert) | schreibt den Text in das Textfeld des Ankers, mit `enter` danach Enter. |
+| `key` | `key` (Taste) | drückt die Taste im Fenster mit dem Fokus. |
+| `select` | `anchor`, `item` (Text) | wählt im Auswahlfeld des Ankers den Eintrag mit genau diesem Text. |
+| `set` | `anchor`, `value` (Zahl) | stellt den Regler des Ankers auf den Wert. |
+| `action` | `action` (Aktion) | führt eine Navigation aus. |
+| `post` | `event` (Ereignis) | meldet ein Ereignis, das sich nicht auslösen lässt. |
+| `playInput` | `file` (Pfad .wav/.flac), `ms` (100 … 600000) | spielt die Aufnahme statt der Gitarre und wartet `ms`. |
+| `wait` | `ms` (100 … 600000) | wartet. |
+
+Zwischen Schritten lässt die App der Oberfläche Zeit (Klick 0,4 s, sonst 0,25 s); `wait` braucht
+man nur für langsame Abläufe (Fenster, Berechnungen).
+
+## 15. Übersetzungen
+
+Die Tutorial-Datei bleibt deutsch. Eine Übersetzung ist eine Datei daneben,
+`<name>.<sprache>.texts.json` (für `rundgang.tutorial.json` auf Englisch: `rundgang.en.texts.json`):
+
+```json
+{ "format": 1, "translates": "rundgang", "version": 1, "language": "en",
+  "texts": { "/title": "Tour", "/goals/0/title": "Switch to the arrangement", "/goals/0/tips/0": "…" } }
+```
+
+- `texts` hat für **jeden** Text für Menschen genau einen Eintrag, adressiert mit JSON-Pointer:
+  `title`, `chapter`, `intro`, `outro`, `text`, `say`, `reason`, `label`, `alt` und jeder Eintrag
+  von `tips`. Fehlt einer: `missingTranslation`; einer, den es nicht gibt: `unknownTranslation`.
+- `version` muss die des Tutorials sein, sonst `translationOutdated`: Ändert sich das Tutorial,
+  muss die Übersetzung nachziehen.
+- Die App zeigt ein Tutorial in der eingestellten Sprache, wenn es dafür eine Übersetzung gibt,
+  sonst deutsch. `--tutorial-language=<sprache>` wählt sie für alle Schalter (siehe 17); bei
+  `--tutorial-check` fehlt dann eine Übersetzung als Fehler.
+
+## 16. Fehlercodes
 
 Jeder Befund hat `severity` (`error` oder `warning`), `path` (JSON-Pointer auf die Stelle,
 z. B. `/goals/1/steps/0/anchor/id`; leer = ganze Datei), `code` und `message` (Deutsch).
@@ -245,10 +372,19 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `tooFewItems` | error | `all`/`any` mit weniger als zwei Bedingungen. |
 | `clickWithoutAnchor` | error | `click` ohne Anker. |
 | `unknownMemory` | error | Verweis auf einen Merker, den kein früheres Ziel setzt. |
+| `catalogTooNew` | error | `catalog` ist größer als die Revision der App; sonst wird nichts geprüft. |
+| `mediaNotFound` | error | Bild, Hörbeispiel oder Übungsdatei fehlt neben der Datei. |
+| `unknownManualSection` | error | Das Handbuch hat keine solche Überschrift. |
+| `missingTranslation` | error | Übersetzung oder ein Text darin fehlt. |
+| `unknownTranslation` | error | Übersetzter Text für eine Stelle, die kein Text ist. |
+| `translationOutdated` | error | Die Übersetzung gehört zu einer anderen `version`. |
 | `noHelp` | warning | Ziel ohne Tipps und ohne Schritte. |
+| `noSolution` | warning | Ziel ohne `solution`: `--tutorial-verify` kann es nicht prüfen. |
 | `replacesTutorial` | warning | Diese Datei ersetzt ein Tutorial gleicher Id aus einem früheren Ordner. |
+| `unknownTutorial` | warning | `after` nennt ein Tutorial, das es nicht gibt (nur in der App, nicht bei `--tutorial-check`). |
+| `duplicateOffer` | warning | Ein anderes Tutorial wird schon nach der Einrichtung angeboten (nur in der App). |
 
-## 13. Werkzeuge
+## 17. Werkzeuge
 
 Alle Schalter am Programm (`JamFoundry.exe`, Arbeitsverzeichnis = Projektordner):
 
@@ -257,6 +393,9 @@ Alle Schalter am Programm (`JamFoundry.exe`, Arbeitsverzeichnis = Projektordner)
 | `--tutorial-schema="<Ordner>"` | Schreibt `tutorial-1.schema.json` und `Tutorial-Katalog.md`, beendet sich (Exit 0). Dieselben Dateien liegen in `docs/`. |
 | `--tutorial-check="<Datei oder Ordner>"` | Prüft die Datei bzw. alle `*.tutorial.json` des Ordners, schreibt den Bericht nach stdout, beendet sich mit Exit 0 (alles gültig) oder 1. Mit `--tutorial-report="<Datei>"` zusätzlich als Datei (unter Windows sicherer, weil die App keine Konsole hat). Öffnet kein Fenster und ändert keine Einstellungen. |
 | `--tutorial-preview="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) auf simuliertem Interface aus: je Ziel ein Bild mit dem ersten Tipp, je Schritt ein Bild des Fensters, in dem der Anker liegt (App, eigenes Fenster oder Menü), dazu `report.json`; beendet sich. Schreibt die **echten Einstellungen** neu: vorher sichern. |
+| `--tutorial-verify="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) mit seiner Übung aus und spielt je Ziel dessen `solution` mit künstlicher Maus und Tastatur. Schreibt `verify.json` und je Ziel ein Bild (`verify-NN-<ziel>.png`), beendet sich mit Exit 0 (jedes Ziel mit Lösungsweg erreicht) oder 1. Bewegt dabei den echten Mauszeiger: währenddessen Maus und Tastatur nicht benutzen. Schreibt die **echten Einstellungen** neu. |
+| `--tutorial-anchors="<Ordner>"` | Prüft den Katalog gegen die App: legt ein Projekt mit Audio-, Drum-, MIDI- und Return-Spur an und öffnet jeden Anker mit jedem Wert über seinen Weg. Schreibt `anchors.json` (und je fehlendem Anker ein Bild), Exit 0 oder 1. Schreibt die **echten Einstellungen** neu. |
+| `--tutorial-language=<sprache>` | Zu den anderen Schaltern: Texte aus der Übersetzung (siehe 15). |
 | `--tutorial=<id oder Datei>` | Startet ein Tutorial direkt. |
 
 Bericht von `--tutorial-check`:
@@ -278,14 +417,28 @@ Bericht von `--tutorial-check`:
 `found: false` heißt: Der Anker ist trotz Navigation nicht erschienen. Dann stimmt die Referenz
 nicht, oder der Katalog-Weg fehlt.
 
+`verify.json`: `tutorial`, `file`, `failures` und `goals`, je Ziel `goal`, `result`, `steps`,
+`image` und bei Bedarf `problems` (Schritte, deren Anker nicht erschien oder die nichts taten):
+- `reached`: Der Lösungsweg erreicht das Ziel;
+- `notReached`: Er erreicht es nicht innerhalb von 3 s nach dem letzten Schritt (zählt als Fehler);
+- `trueAtStart`: Das Ziel galt schon beim Start (meist ein Fehler im `done` oder in `practice`);
+- `noSolution`: kein Lösungsweg.
+
+`anchors.json`: `catalog`, `missing` und je Anker `anchor`, `value`, `found`, `required`, `screen`,
+`ms`. Spur-Anker werden auf jeder Art von Spur gesucht; Pflicht ist nur die Audiospur
+(`trackKind` sagt, wo einer fehlt). Anker mit `shownWhen` erscheinen nur in einem Zustand, den
+der Nutzer herstellt; sie zählen nicht als fehlend.
+
 Empfohlener Ablauf für einen Agenten:
 1. Schema und Katalog lesen.
-2. Datei schreiben.
+2. Datei schreiben, mit `solution` für jedes Ziel.
 3. `--tutorial-check` laufen lassen, bis die Datei gültig ist.
-4. `--tutorial-preview` laufen lassen, Bilder und `report.json` prüfen.
+4. `--tutorial-verify` laufen lassen, bis jedes Ziel `reached` ist.
+5. `--tutorial-preview` laufen lassen, Bilder und `report.json` prüfen.
 
-## 14. Änderungen am Format
+## 18. Änderungen am Format
 
-- Neue Katalogeinträge (Anker, Abfragen, Aktionen, Ereignisse, Auswahlwerte) ändern `format` nicht.
+- Neue Katalogeinträge (Anker, Abfragen, Aktionen, Ereignisse, Auswahlwerte) ändern `format` nicht,
+  erhöhen aber `Catalog::revision`. Eine Datei, die sie nutzt, nennt diese Revision in `catalog`.
 - Jede andere Änderung an Feldern oder Bedeutungen erhöht `format`. Die App lehnt Dateien mit einem
   höheren `format` ab, statt sie halb zu verstehen.

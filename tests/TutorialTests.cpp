@@ -3,6 +3,7 @@
 #include "ui/tutorial/Guide.h"
 #include "ui/tutorial/TutorialFormat.h"
 #include "ui/tutorial/TutorialManager.h"
+#include "ui/tutorial/UsageLog.h"
 
 namespace
 {
@@ -17,6 +18,7 @@ struct FakeProbe final : Probe
     juce::StringArray shown;
     int selected = -1;
     bool input = false;
+    juce::String project = "a.tonproj";
 
     juce::String view() const override { return currentView; }
     int selectedTrack() const override { return selected; }
@@ -25,6 +27,7 @@ struct FakeProbe final : Probe
     const daw::ArrangementState& arrangement() const override { return state; }
     Transport transport() const override { return transportState; }
     bool isShowing(const juce::String& anchor) const override { return shown.contains(anchor); }
+    juce::String projectIdentity() const override { return project; }
 };
 
 struct FakeAnchors final : AnchorResolver
@@ -81,7 +84,9 @@ public:
         goals();
         walkthroughs();
         references();
+        recovery();
         format();
+        extendedFormat();
         files();
         manager();
     }
@@ -316,7 +321,9 @@ private:
 
     static juce::String tutorialJson(const juce::String& goals, const juce::String& extra = {})
     {
-        return R"({"format":1,"id":"t","version":1,"language":"de","title":"T","chapter":"C","order":1,"intro":"I","outro":"O",)"
+        return R"({"format":1,"catalog":1,"id":"t","version":1,"keepsProgressFrom":1,"language":"de","title":"T","chapter":"C","order":1,"intro":"I","outro":"O",)"
+               R"("offer":"never","practice":{"project":{"from":"current"},"sound":{"from":"current"}},)"
+               R"("nudge":{"tipAfterSeconds":30,"showMeAfterSeconds":60,"missedClicks":3},)"
              + extra + R"("goals":[)" + goals + "]}";
     }
 
@@ -339,6 +346,219 @@ private:
         for (const auto& d : loaded.diagnostics)
             found.add(d.code + "@" + d.path);
         expect(has(loaded, code, path), "expected " + code + "@" + path + ", got " + found.joinIntoString(", "));
+    }
+
+    void expectProblemIn(const juce::String& json, const LoadOptions& options, const juce::String& code, const juce::String& path)
+    {
+        const auto loaded = parseTutorial(json, Catalog::instance(), options);
+        juce::StringArray found;
+        for (const auto& d : loaded.diagnostics)
+            found.add(d.code + "@" + d.path);
+        expect(! loaded.ok() && has(loaded, code, path), "expected " + code + "@" + path + ", got " + found.joinIntoString(", "));
+    }
+
+    void recovery()
+    {
+        beginTest("A reached goal whose result is gone is open again (lostIf)");
+        {
+            FakeProbe app;
+            Tutorial tutorial;
+            auto made = goal("made", when::changed([](const Context& c) { return c.arrangement().tracks.size(); }));
+            made.remember.push_back({ "neu", [] { TrackSelection s; s.by = TrackSelection::By::added; return s; }() });
+            made.lostIf = when::state([](const Context& c)
+            {
+                TrackSelection s;
+                s.by = TrackSelection::By::remembered;
+                s.name = "neu";
+                return c.track(s) == nullptr;
+            });
+            tutorial.goals.push_back(std::move(made));
+            tutorial.goals.push_back(goal("later", when::never()));
+            Guide guide;
+            guide.start(tutorial, app);
+            app.state.tracks.push_back(daw::edit::makeTrack(app.state, "Neu"));
+            guide.tick(app);
+            expect(guide.state(0) == Guide::GoalState::reached);
+            expectEquals(guide.currentGoal(), 1);
+            app.state.tracks.pop_back();
+            guide.tick(app);
+            expect(guide.state(0) == Guide::GoalState::open, "the track went: the goal is open again");
+            expectEquals(guide.lastLost(), 0);
+            expectEquals(guide.currentGoal(), 0);
+            expect(guide.tutorialMemory().remembered.count("neu") == 0, "its remembered track is forgotten");
+            expect(! guide.progress().reached.contains("made"));
+            app.state.tracks.push_back(daw::edit::makeTrack(app.state, "Wieder"));
+            guide.tick(app);
+            expect(guide.state(0) == Guide::GoalState::reached, "made again: reached again");
+        }
+
+        beginTest("Another project: memory is cleared and open goals measure from there");
+        {
+            FakeProbe app;
+            app.state.tracks.push_back(daw::edit::makeTrack(app.state, "Alt"));
+            Tutorial tutorial;
+            tutorial.goals.push_back(goal("more", when::changed([](const Context& c) { return c.arrangement().tracks.size(); })));
+            Guide guide;
+            guide.start(tutorial, app);
+            // Another project with two tracks: that is not "a track more" made by the user.
+            app.project = "b.tonproj";
+            app.state.tracks.push_back(daw::edit::makeTrack(app.state, "B1"));
+            guide.tick(app);
+            expectEquals(guide.projectSwitches(), 1);
+            expect(guide.state(0) == Guide::GoalState::open, "the switch itself reaches nothing");
+            TrackSelection added;
+            added.by = TrackSelection::By::added;
+            expect(guide.context(app).track(added) == nullptr, "the new project's tracks are not added ones");
+            app.state.tracks.push_back(daw::edit::makeTrack(app.state, "B2"));
+            guide.tick(app);
+            expect(guide.state(0) == Guide::GoalState::reached);
+        }
+
+        beginTest("The usage log keeps one JSON object per line and drops old ones");
+        {
+            const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialLog.jsonl");
+            file.deleteFile();
+            UsageLog log(file, 2000);
+            log.write("rundgang", 1, "start");
+            log.write("rundgang", 1, "tip", "drive", { { "number", 1 } });
+            auto entries = log.entries();
+            expectEquals(entries.size(), 2);
+            expectEquals(entries[1].getProperty("goal", {}).toString(), juce::String("drive"));
+            expectEquals(static_cast<int>(entries[1].getProperty("number", 0)), 1);
+            for (int index = 0; index < 60; ++index)
+                log.write("rundgang", 1, "tip", "drive", { { "number", index } });
+            expect(file.getSize() <= 2000 + 200, "the log stays near its limit");
+            entries = log.entries();
+            expect(! entries.isEmpty() && static_cast<int>(entries.getLast().getProperty("number", -1)) == 59, "the newest lines stay");
+            file.deleteFile();
+        }
+    }
+
+    void extendedFormat()
+    {
+        const auto never = juce::String(R"({"type":"never"})");
+        const auto plain = tutorialJson(goalJson("a", never));
+
+        beginTest("Practice, nudges, recommendations and catalog revisions are read exactly");
+        {
+            const auto newer = plain.replace(R"("catalog":1)", R"("catalog":99)").replace(R"("title":"T",)", R"("colour":1,)");
+            const auto loaded = parseTutorial(newer);
+            expect(! loaded.ok());
+            expect(loaded.diagnostics.size() == 1 && loaded.diagnostics.front().code == "catalogTooNew",
+                   "a file for a newer catalog reports only that");
+            expectProblem(plain.replace(R"("keepsProgressFrom":1)", R"("keepsProgressFrom":2)"), "invalidValue", "/keepsProgressFrom");
+            expectProblem(plain.replace(R"("missedClicks":3)", R"("missedClicks":0)"), "invalidValue", "/nudge/missedClicks");
+            expectProblem(plain.replace(R"("showMeAfterSeconds":60)", R"("showMeAfterSeconds":30)"), "invalidValue", "/nudge/showMeAfterSeconds");
+            expectProblem(plain.replace(R"("offer":"never")", R"("offer":"always")"), "invalidValue", "/offer");
+            expectProblem(plain.replace(R"("offer":"never",)", ""), "missingField", "/offer");
+            expectProblem(plain.replace(R"({"from":"current"},"sound")", R"({"from":"current","file":"x.tonproj"},"sound")"), "unknownField", "/practice/project/file");
+            expectProblem(plain.replace(R"({"from":"current"},"sound")", R"({"from":"file","file":"../x.tonproj"},"sound")"), "invalidValue", "/practice/project/file");
+            expectProblem(plain.replace(R"({"from":"current"},"sound")", R"({"from":"file","file":"x.wav"},"sound")"), "invalidValue", "/practice/project/file");
+            expectProblem(tutorialJson(goalJson("a", never), R"("after":["t"],)"), "invalidValue", "/after/0");
+            expectProblem(tutorialJson(goalJson("a", never), R"("after":["x","x"],)"), "duplicateId", "/after/1");
+
+            const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialMedia");
+            folder.deleteRecursively();
+            folder.getChildFile("uebung/uebung.tonproj").create();
+            folder.getChildFile("riff.wav").create();
+            LoadOptions options;
+            options.folder = folder;
+            options.manualSections = { "Loop", "Export" };
+            const auto withPractice = tutorialJson(goalJson("a", never,
+                R"(,"keys":[{"key":"T","ctrl":true,"shift":false,"alt":false},{"key":"space","ctrl":false,"shift":false,"alt":false}])"
+                R"(,"listen":[{"label":"Riff","file":"riff.wav"}],"manual":{"section":"Loop"})"
+                R"(,"nudge":{"tipAfterSeconds":10,"showMeAfterSeconds":20,"missedClicks":2})"
+                R"(,"solution":[{"do":"click","anchor":{"id":"arrangement.play"}},{"do":"key","key":{"key":"tab","ctrl":false,"shift":false,"alt":false}},)"
+                R"({"do":"type","anchor":{"id":"arrangement.tempo"},"text":"90","enter":true},{"do":"post","event":{"id":"sound.ab"}},)"
+                R"({"do":"action","action":{"id":"view","view":"rig"}},{"do":"playInput","file":"riff.wav","ms":1000},{"do":"wait","ms":200}])"),
+                R"("after":["rundgang"],)")
+                .replace(R"("offer":"never")", R"("offer":"afterSetup")")
+                .replace(R"({"from":"current"},"sound":{"from":"current"})", R"({"from":"file","file":"uebung/uebung.tonproj"},"sound":{"from":"cleanEffects"})");
+            const auto loaded2 = parseTutorial(withPractice, Catalog::instance(), options);
+            expect(loaded2.ok());
+            if (loaded2.ok())
+            {
+                const auto& t = *loaded2.tutorial;
+                expect(t.practice.project == Practice::Project::file && t.practice.projectFile == folder.getChildFile("uebung/uebung.tonproj"));
+                expect(t.practice.sound == Practice::Sound::cleanEffects && t.practice.changesSomething());
+                expect(t.offerAfterSetup && t.after == juce::StringArray { "rundgang" });
+                expectEquals(t.nudge.tipAfterSeconds, 30);
+                const auto& g = t.goals.front();
+                expect(g.nudge.has_value() && g.nudge->missedClicks == 2);
+                expect(g.keys.size() == 2 && g.keys[0].caps() == juce::StringArray { "Strg", "T" } && g.keys[1].caps() == juce::StringArray { "Leertaste" });
+                expect(g.keys[0].toKeyPress() == juce::KeyPress('T', juce::ModifierKeys::commandModifier, 0));
+                expect(g.listen.size() == 1 && g.listen[0].file == folder.getChildFile("riff.wav"));
+                expectEquals(g.manualSection, juce::String("Loop"));
+                expectEquals(static_cast<int>(g.solution.size()), 7);
+                expect(g.solution[2].kind == SolutionStep::Kind::type && g.solution[2].text == "90" && g.solution[2].enter);
+                expectEquals(g.solution[3].event, juce::String("sound.ab"));
+                expectEquals(g.solution[4].action, juce::String("view:rig"));
+                expect(! has(loaded2, "noSolution"));
+            }
+            expectProblemIn(withPractice.replace("uebung/uebung.tonproj", "fehlt.tonproj"), options, "mediaNotFound", "/practice/project/file");
+            expectProblemIn(withPractice.replace(R"("section":"Loop")", R"("section":"Gibt es nicht")"), options, "unknownManualSection", "/goals/0/manual/section");
+            expectProblemIn(withPractice.replace(R"({"key":"T","ctrl")", R"({"key":"t","ctrl")"), options, "invalidValue", "/goals/0/keys/0/key");
+            expectProblemIn(withPractice.replace(R"({"do":"wait","ms":200})", R"({"do":"dance"})"), options, "invalidValue", "/goals/0/solution/6/do");
+            expectProblemIn(withPractice.replace(R"({"do":"click","anchor":{"id":"arrangement.play"}})", R"({"do":"click"})"), options, "missingField", "/goals/0/solution/0/anchor");
+            expectProblemIn(withPractice.replace(R"("enter":true)", R"("enter":true,"slow":true)"), options, "unknownField", "/goals/0/solution/2/slow");
+            folder.deleteRecursively();
+
+            expect(has(parseTutorial(plain), "noSolution", "/goals/0"), "a goal without a solution is a warning");
+        }
+
+        beginTest("lostIf may use the goal's own remembered tracks, nothing later");
+        {
+            const auto own = tutorialJson(goalJson("a", never, R"(,"remember":[{"name":"x","track":{"by":"added"}}])"
+                R"(,"lostIf":{"type":"compare","query":{"id":"track.exists","track":{"by":"remembered","name":"x"}},"op":"eq","value":false})"));
+            expect(parseTutorial(own).ok());
+            expectProblem(tutorialJson(goalJson("a", never, R"(,"lostIf":{"type":"compare","query":{"id":"track.exists","track":{"by":"remembered","name":"y"}},"op":"eq","value":false})")),
+                          "unknownMemory", "/goals/0/lostIf/query/track/name");
+        }
+
+        beginTest("Translations cover every text and nothing else");
+        {
+            const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialTexts");
+            folder.deleteRecursively();
+            folder.createDirectory();
+            const auto file = folder.getChildFile("t.tutorial.json");
+            file.replaceWithText(tutorialJson(goalJson("a", never, R"(,"steps":[{"say":"Sag","advance":{"on":"next"}}])")));
+            juce::var root;
+            juce::JSON::parse(file.loadFileAsString(), root);
+            const auto pointers = textPointers(root);
+            expect(pointers.contains("/title") && pointers.contains("/goals/0/tips/0") && pointers.contains("/goals/0/steps/0/say") && ! pointers.contains("/id"),
+                   pointers.joinIntoString(" "));
+            juce::DynamicObject::Ptr entries(new juce::DynamicObject());
+            for (const auto& pointer : pointers)
+                entries->setProperty(pointer, "EN " + pointer);
+            juce::DynamicObject::Ptr translation(new juce::DynamicObject());
+            translation->setProperty("format", 1);
+            translation->setProperty("translates", "t");
+            translation->setProperty("version", 1);
+            translation->setProperty("language", "en");
+            translation->setProperty("texts", juce::var(entries.get()));
+            const auto texts = translationFile(file, "en");
+            expectEquals(texts.getFileName(), juce::String("t.en.texts.json"));
+            texts.replaceWithText(juce::JSON::toString(juce::var(translation.get())));
+            const auto english = loadTutorial(file, Catalog::instance(), "en");
+            expect(english.ok());
+            if (english.ok())
+            {
+                expectEquals(english.tutorial->title, juce::String("EN /title"));
+                expectEquals(english.tutorial->goals[0].walkthrough[0].caption, juce::String("EN /goals/0/steps/0/say"));
+                expectEquals(english.tutorial->language, juce::String("en"));
+            }
+            expect(loadTutorial(file).tutorial->title == "T", "the file's own language needs no translation");
+            entries->removeProperty("/title");
+            entries->setProperty("/id", "x");
+            texts.replaceWithText(juce::JSON::toString(juce::var(translation.get())));
+            const auto broken = loadTutorial(file, Catalog::instance(), "en");
+            expect(! broken.ok() && has(broken, "missingTranslation", "/texts/~1title") && has(broken, "unknownTranslation", "/texts/~1id"));
+            translation->setProperty("version", 2);
+            texts.replaceWithText(juce::JSON::toString(juce::var(translation.get())));
+            expect(has(loadTutorial(file, Catalog::instance(), "en"), "translationOutdated", "/version"));
+            expect(has(loadTutorial(file, Catalog::instance(), "fr"), "missingTranslation", ""));
+            folder.deleteRecursively();
+        }
     }
 
     void references()
@@ -594,6 +814,14 @@ private:
                    "docs/Tutorial-Katalog.md is stale: regenerate with --tutorial-schema=docs");
         }
 
+        setHandbook(juce::File(JAMFOUNDRY_RESOURCES_DIR).getSiblingFile("docs").getChildFile("Arrangement.md"));
+        expect(handbookSections().contains("Jam-Track erstellen"), "the handbook's headings are read");
+        {
+            const auto section = handbookSection("Jam-Track erstellen");
+            expect(section.startsWith("### Jam-Track erstellen") || section.startsWith("## Jam-Track erstellen"), section.substring(0, 60));
+            expect(section.length() > 100 && ! section.fromFirstOccurrenceOf("\n", false, false).contains("\n## "), "one section up to the next");
+            expect(handbookSection("Gibt es nicht").isEmpty());
+        }
         beginTest("The shipped tutorials are valid and complete");
         const auto folder = juce::File(JAMFOUNDRY_RESOURCES_DIR).getChildFile("tutorials");
         const auto shipped = folder.findChildFiles(juce::File::findFiles, false, juce::String("*") + fileSuffix);
@@ -697,6 +925,59 @@ private:
             expect(manager.status("a") == TutorialManager::Status::finished);
             manager.resetProgress("a");
             expect(manager.status("a") == TutorialManager::Status::fresh);
+        }
+
+        beginTest("Order between tutorials, offers, newer versions and hot reload");
+        {
+            const auto folder = root.getChildFile("order");
+            folder.createDirectory();
+            const auto withExtra = [&](const juce::String& id, const juce::String& title, int order, const juce::String& extra)
+            {
+                return make(id, title, order).replace(R"("goals":[)", extra + R"("goals":[)");
+            };
+            folder.getChildFile("eins.tutorial.json").replaceWithText(make("eins", "Eins", 1).replace(R"("offer":"never")", R"("offer":"afterSetup")"));
+            folder.getChildFile("zwei.tutorial.json").replaceWithText(withExtra("zwei", "Zwei", 2, R"("after":["eins"],)"));
+            folder.getChildFile("drei.tutorial.json").replaceWithText(withExtra("drei", "Drei", 3, R"("after":["eins","zwei","fehlt"],)")
+                                                                          .replace(R"("offer":"never")", R"("offer":"afterSetup")"));
+            folder.getChildFile("neu.tutorial.json").replaceWithText(make("neu", "Neu", 4).replace(R"("catalog":1)", R"("catalog":99)"));
+            TutorialManager manager(root.getChildFile("order.json"));
+            manager.setFolders({ folder });
+            const auto has = [&](const juce::String& id, const juce::String& code)
+            {
+                const auto* entry = manager.find(id);
+                return entry != nullptr && std::any_of(entry->diagnostics.begin(), entry->diagnostics.end(), [&](const Diagnostic& d) { return d.code == code; });
+            };
+            expect(has("drei", "unknownTutorial"), "an unknown id in after is a warning");
+            expect(has("drei", "duplicateOffer"), "a second offer after setup is a warning");
+            expect(manager.find("drei")->valid(), "warnings only");
+            expect(manager.find("neu") != nullptr && manager.find("neu")->catalogTooNew && ! manager.find("neu")->valid());
+
+            expectEquals(manager.offerAfterSetup(), juce::String("eins"));
+            expectEquals(manager.recommendedAfter("eins"), juce::String("zwei"), "drei still needs zwei");
+            expect(manager.missingBefore("drei") == juce::StringArray { "Eins", "Zwei" });
+            manager.saveProgress("eins", 1, { {}, {}, true });
+            expectEquals(manager.offerAfterSetup(), juce::String(), "only a fresh tutorial is offered");
+            manager.saveProgress("zwei", 1, { {}, {}, true });
+            expectEquals(manager.recommendedAfter("zwei"), juce::String("drei"));
+            expect(manager.missingBefore("drei").isEmpty());
+
+            manager.saveProgress("zwei", 1, { { "g" }, {}, false });
+            folder.getChildFile("zwei.tutorial.json").replaceWithText(withExtra("zwei", "Zwei", 2, R"("after":["eins"],)")
+                                                                          .replace(R"("version":1,"keepsProgressFrom":1)", R"("version":2,"keepsProgressFrom":2)"));
+            folder.getChildFile("zwei.tutorial.json").setLastModificationTime(juce::Time::getCurrentTime() + juce::RelativeTime::seconds(5));
+            expect(manager.poll() == juce::StringArray { "zwei" }, "the changed file is reported");
+            expect(manager.poll().isEmpty(), "and only once");
+            expectEquals(manager.find("zwei")->version, 2);
+            expect(manager.status("zwei") == TutorialManager::Status::fresh && manager.savedProgress("zwei").reached.isEmpty(),
+                   "progress of a version before keepsProgressFrom is dropped");
+
+            manager.saveProgress("eins", 1, { {}, {}, false });
+            folder.getChildFile("eins.en.texts.json").replaceWithText(R"({"format":1,"translates":"eins","version":1,"language":"en","texts":{)"
+                                                                      R"("/title":"One","/chapter":"C","/intro":"I","/outro":"O","/goals/0/title":"G","/goals/0/text":"X","/goals/0/tips/0":"t"}})");
+            manager.setLanguage("en");
+            expectEquals(manager.find("eins")->title, juce::String("One"), "translated where a translation exists");
+            expectEquals(manager.find("zwei")->title, juce::String("Zwei"), "its own language elsewhere");
+            expect(manager.load("eins").ok() && manager.load("eins").tutorial->language == "en");
         }
         root.deleteRecursively();
     }

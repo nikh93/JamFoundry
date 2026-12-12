@@ -31,10 +31,39 @@ struct Loaded
     [[nodiscard]] int errors() const noexcept;
 };
 
+inline constexpr const char* textsSuffix = ".texts.json";
+
+/** What the loader checks beyond the file itself. */
+struct LoadOptions
+{
+    /** Media and practice files are relative to it; without one they are not checked. */
+    juce::File folder;
+    /** The handbook's headings; empty: "manual" sections are not checked. */
+    juce::StringArray manualSections;
+};
+
 /** Checks the text and builds the tutorial (anew each time: conditions keep
     their start values per run). */
-[[nodiscard]] Loaded parseTutorial(const juce::String& json, const Catalog& = Catalog::instance());
-[[nodiscard]] Loaded loadTutorial(const juce::File&, const Catalog& = Catalog::instance());
+[[nodiscard]] Loaded parseTutorial(const juce::String& json, const Catalog& = Catalog::instance(), const LoadOptions& = {});
+/** Loads a file; with a language other than the file's, its texts come from
+    the translation next to it ("<name>.<language>.texts.json"), which must
+    cover every text of the file and nothing else. */
+[[nodiscard]] Loaded loadTutorial(const juce::File&, const Catalog& = Catalog::instance(), const juce::String& language = {});
+
+/** The JSON pointers of every text for people in a tutorial file ("/title", "/goals/0/tips/1" …). */
+[[nodiscard]] juce::StringArray textPointers(const juce::var& root);
+/** The translation file of a tutorial file for a language. */
+[[nodiscard]] juce::File translationFile(const juce::File& tutorialFile, const juce::String& language);
+
+/** The handbook (docs/Arrangement.md or Handbuch.md next to the app) whose
+    headings "manual" sections name; set once at start-up. */
+void setHandbook(const juce::File&);
+[[nodiscard]] juce::File handbook();
+/** The headings (##, ###) of the handbook, without the hashes. */
+[[nodiscard]] juce::StringArray handbookSections();
+/** The text of one handbook section: from its heading up to the next heading
+    of the same or a higher level (subsections included); empty if unknown. */
+[[nodiscard]] juce::String handbookSection(const juce::String& heading);
 
 /** The JSON Schema (draft 2020-12) of format 1 with every catalog entry. */
 [[nodiscard]] juce::String tutorialSchema(const Catalog& = Catalog::instance());

@@ -2,6 +2,8 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
+Katalog-Revision: **1** (Feld `catalog` einer Datei).
+
 ## Anker
 
 | Id | Schlüssel | Ort | Beschreibung |
@@ -12,6 +14,7 @@ Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `
 | `app.tutorialSidebar` | – | Rechts | Die Tutorial-Sidebar. |
 | `chain.strip` | – | RIG | Die ganze Signalkette (sichtbarer Teil). |
 | `chain.block` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, ampEq, geq, autoWah, chorus, delay, reverb | RIG | Ein Block der Signalkette (Klick öffnet die Regler, die Leuchte schaltet). |
+| `chain.blockSwitch` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, geq, autoWah, chorus, delay, reverb | RIG | Die Leuchte eines Blocks: schaltet ihn ein und aus. |
 | `rig.amp` | – | RIG | Auswahl des Amps. |
 | `rig.configuration` | – | RIG | Auswahl der Amp-Konfiguration. |
 | `rig.ir` | – | RIG | Auswahl der Box/IR. |
@@ -34,8 +37,8 @@ Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `
 | `arrangement.project` | – | ARRANGEMENT | Projekt-Knopf. |
 | `arrangement.timeline` | – | ARRANGEMENT | Spurfläche mit den Clips. |
 | `arrangement.chords` | – | ARRANGEMENT | AKKORDE-Zeile. |
-| `arrangement.loopBar` | – | ARRANGEMENT | Loop-Leiste über den Spuren. |
-| `arrangement.exportRange` | – | ARRANGEMENT | Export-Bereich unter den Spuren. |
+| `arrangement.loopBar` | – | ARRANGEMENT | Loop-Leiste über den Spuren. Nur sichtbar, wenn der Loop eingeschaltet ist. |
+| `arrangement.exportRange` | – | ARRANGEMENT | Export-Bereich unter den Spuren. Nur sichtbar, wenn im Export-Menü „Eigener Bereich“ gewählt ist. |
 | `track.header` | `track`: Spurauswahl | ARRANGEMENT, Spurkopf | Der ganze Spurkopf. |
 | `track.arm` | `track`: Spurauswahl | ARRANGEMENT, Spurkopf | Aufnahme scharf schalten. |
 | `track.mute` | `track`: Spurauswahl | ARRANGEMENT, Spurkopf | M (stumm). |

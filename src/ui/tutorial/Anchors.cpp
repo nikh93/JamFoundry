@@ -64,8 +64,13 @@ std::optional<Anchors::Found> Anchors::find(const juce::String& anchor) const
 {
     if (isMenuItem(anchor))
     {
-        if (auto* menu = openMenu())
-            return Found { nullptr, menu->getScreenBounds() };
+        // The entry's own row in the open menu (JUCE titles each row with its text).
+        const auto* item = menuItem(anchor);
+        if (auto* menu = openMenu(); menu != nullptr && item != nullptr)
+            for (auto* row : menu->getChildren())
+                if (row->isShowing())
+                    if (auto* handler = row->getAccessibilityHandler(); handler != nullptr && menuItemMatches(handler->getTitle(), item->text, item->exact))
+                        return Found { nullptr, row->getScreenBounds() };
         return std::nullopt;
     }
     const auto [name, sub] = splitAnchor(anchor);
@@ -136,6 +141,15 @@ juce::Component* Anchors::openMenu() const
         if (auto* component = menu->getComponent(); component != nullptr && component->isShowing())
             return component;
     return nullptr;
+}
+
+bool Anchors::isMenuWindow(const juce::Component* component) const
+{
+    for (const auto& menu : menus)
+        if (auto* window = menu.getComponent(); window != nullptr && component != nullptr
+                                                 && (window == component || window->isParentOf(component)))
+            return true;
+    return false;
 }
 
 void Anchors::connectMenuHooks()

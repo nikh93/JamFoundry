@@ -164,4 +164,67 @@ juce::String Context::concreteAnchor(const AnchorRef& anchor) const
         return anchor.id + "/" + anchor.selection.values.begin()->second;
     return anchor.id;
 }
+
+//==============================================================================
+namespace
+{
+struct NamedKey { const char* name; const char* german; int code; };
+const std::vector<NamedKey>& keyTable()
+{
+    static const std::vector<NamedKey> table {
+        { "space", "Leertaste", juce::KeyPress::spaceKey }, { "tab", "Tab", juce::KeyPress::tabKey },
+        { "enter", "Enter", juce::KeyPress::returnKey }, { "escape", "Esc", juce::KeyPress::escapeKey },
+        { "delete", "Entf", juce::KeyPress::deleteKey }, { "backspace", "Rücktaste", juce::KeyPress::backspaceKey },
+        { "left", "←", juce::KeyPress::leftKey }, { "right", "→", juce::KeyPress::rightKey },
+        { "up", "↑", juce::KeyPress::upKey }, { "down", "↓", juce::KeyPress::downKey },
+        { "home", "Pos1", juce::KeyPress::homeKey }, { "end", "Ende", juce::KeyPress::endKey },
+        { "F1", "F1", juce::KeyPress::F1Key }, { "F2", "F2", juce::KeyPress::F2Key }, { "F3", "F3", juce::KeyPress::F3Key },
+        { "F4", "F4", juce::KeyPress::F4Key }, { "F5", "F5", juce::KeyPress::F5Key }, { "F6", "F6", juce::KeyPress::F6Key },
+        { "F7", "F7", juce::KeyPress::F7Key }, { "F8", "F8", juce::KeyPress::F8Key }, { "F9", "F9", juce::KeyPress::F9Key },
+        { "F10", "F10", juce::KeyPress::F10Key }, { "F11", "F11", juce::KeyPress::F11Key }, { "F12", "F12", juce::KeyPress::F12Key },
+        { "+", "+", '+' }, { "-", "-", '-' }, { "[", "[", '[' }, { "]", "]", ']' } };
+    return table;
+}
+} // namespace
+
+const juce::StringArray& KeyCombo::namedKeys()
+{
+    static const juce::StringArray names = []
+    {
+        juce::StringArray result;
+        for (const auto& entry : keyTable())
+            result.add(entry.name);
+        return result;
+    }();
+    return names;
+}
+
+juce::KeyPress KeyCombo::toKeyPress() const
+{
+    auto code = 0;
+    for (const auto& entry : keyTable())
+        if (key == entry.name)
+            code = entry.code;
+    if (code == 0 && key.length() == 1)
+        code = static_cast<int>(juce::CharacterFunctions::toUpperCase(key[0]));
+    int modifiers = 0;
+    if (ctrl) modifiers |= juce::ModifierKeys::commandModifier;
+    if (shift) modifiers |= juce::ModifierKeys::shiftModifier;
+    if (alt) modifiers |= juce::ModifierKeys::altModifier;
+    return juce::KeyPress(code, juce::ModifierKeys(modifiers), 0);
+}
+
+juce::StringArray KeyCombo::caps() const
+{
+    juce::StringArray result;
+    if (ctrl) result.add("Strg");
+    if (shift) result.add("Umschalt");
+    if (alt) result.add("Alt");
+    auto name = key.toUpperCase();
+    for (const auto& entry : keyTable())
+        if (key == entry.name)
+            name = juce::CharPointer_UTF8(entry.german);
+    result.add(name);
+    return result;
+}
 } // namespace tutorial
