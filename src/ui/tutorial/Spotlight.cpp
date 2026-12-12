@@ -220,9 +220,8 @@ void Spotlight::refresh()
 {
     if (anchor.isEmpty())
         return;
-    const auto menuItem = menuItemOf(anchor);
-    anchors().setMenuHighlight(menuItem);
-    if (menuItem.isNotEmpty())
+    anchors().setMenuHighlight(anchor);
+    if (anchors().isMenuItem(anchor))
     {
         // The entry lights up in the menu itself (StudioLookAndFeel); it pulses with these repaints.
         removeLayer();

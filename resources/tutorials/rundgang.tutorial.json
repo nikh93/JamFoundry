@@ -1,0 +1,111 @@
+{
+  "format": 1,
+  "id": "rundgang",
+  "version": 1,
+  "language": "de",
+  "title": "Rundgang",
+  "chapter": "Einstieg",
+  "order": 0,
+  "intro": "Ein kurzer Rundgang durch JamFoundry. Rechts steht, was zu tun ist. Kommst du nicht weiter, hilft „Tipp“ – und „Zeig es mir“ führt dich Schritt für Schritt hin.",
+  "outro": "So funktionieren alle Tutorials: Ziel lesen, ausprobieren, bei Bedarf einen Tipp holen oder es dir zeigen lassen.",
+  "goals": [
+    {
+      "id": "arrangement",
+      "title": "Ins Arrangement wechseln",
+      "text": "Im Arrangement nimmst du auf, schreibst Akkorde und baust Songs. Das Rig läuft dabei weiter.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Oben links in der Leiste stehen die drei Ansichten.",
+        "Die Tab-Taste wechselt zwischen RIG und ARRANGEMENT."
+      ],
+      "done": { "type": "compare", "query": { "id": "view" }, "op": "eq", "value": "arrangement" },
+      "steps": [
+        {
+          "anchor": { "id": "tabs.tab", "tab": "arrangement" },
+          "say": "Klick auf ARRANGEMENT – oder drück die Tab-Taste.",
+          "advance": { "on": "click" }
+        }
+      ]
+    },
+    {
+      "id": "drive",
+      "title": "Ein Pedal einschalten",
+      "text": "Im RIG steht die Signalkette: Jeder Block ist ein Effekt. Schalte den DRIVE-Block ein.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Signalkette ist die Reihe von Blöcken im RIG, von links (Gitarre) nach rechts (Ausgang).",
+        "Die kleine Leuchte oben im Block schaltet ihn ein und aus; ein Klick auf den Block öffnet seine Regler."
+      ],
+      "done": { "type": "compare", "query": { "id": "rig.block.on", "block": "drive" }, "op": "eq", "value": true },
+      "steps": [
+        {
+          "anchor": { "id": "chain.block", "block": "drive" },
+          "say": "Das ist DRIVE. Klick auf die Leuchte oben im Block, um ihn einzuschalten.",
+          "advance": { "on": "goalDone" }
+        }
+      ]
+    },
+    {
+      "id": "hall",
+      "title": "Eine Hall-Spur anlegen",
+      "text": "Eine Return-Spur ist ein gemeinsamer Hall oder Delay: Jede Spur schickt über SEND so viel hinein, wie sie mag.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Neue Spuren legst du im Arrangement mit „+ Spur“ an.",
+        "Im Menü von „+ Spur“ steht ganz unten „Return-Spur“."
+      ],
+      "done": { "type": "increased", "query": { "id": "tracks.count", "kind": "return" }, "atLeast": 1 },
+      "remember": [ { "name": "hall", "track": { "by": "added" } } ],
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.addTrack" },
+          "say": "Klick auf „+ Spur“.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.addTrack.return" },
+          "say": "Wähle „Return-Spur“.",
+          "advance": { "on": "goalDone" }
+        }
+      ]
+    },
+    {
+      "id": "jamtrack",
+      "title": "Das Jam-Track-Fenster ansehen",
+      "text": "Aus dem Jam-Track-Fenster entsteht eine ganze Begleitband. Öffne es über „+ Spur“, sieh dich um und schließ es wieder.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "„Jam-Track erstellen …“ steht ganz oben im Menü von „+ Spur“.",
+        "Zum Schließen genügt „Abbrechen“."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "event", "event": { "id": "window.opened", "window": "jamTrack" }, "count": 1 },
+          { "type": "not", "condition": { "type": "showing", "anchor": { "id": "jamtrack.generate" } } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "jamtrack.style" },
+          "say": "Hier wählst du den Stil: Rock-Band oder sphärische Flächen.",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "jamtrack.scope" },
+          "say": "Hier, wie viel entsteht: nur Akkorde, dazu Schlagzeug, oder die ganze Band.",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "jamtrack.generate" },
+          "say": "„Erzeugen“ legt los. Für den Rundgang schließt du das Fenster einfach wieder (Abbrechen).",
+          "advance": { "on": "goalDone" }
+        }
+      ]
+    }
+  ]
+}

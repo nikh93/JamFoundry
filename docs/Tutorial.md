@@ -1,163 +1,139 @@
-# Tutorials erstellen
+# Tutorials: Aufbau und Erweiterung
 
-Das Tutorial-Fundament liegt in `src/ui/tutorial/` (Namespace `tutorial`). Ein Tutorial besteht
-aus Zielen. Die App prüft laufend, welche Ziele erreicht sind. Kommt der Nutzer nicht weiter,
-gibt es Tipps und eine Vorführung („Zeig es mir“). Dabei leuchten die Bedienelemente der Reihe
-nach auf, und nötige Ansichten, Fenster und Menüs gehen von selbst auf.
+Tutorials sind JSON-Dateien im **Format 1**, genau beschrieben in `docs/Tutorial-Format.md`.
+Diese Seite beschreibt die Seite der App: wie Dateien geladen und ausgeführt werden und wie man
+der Datei neue Anker, Abfragen, Aktionen und Ereignisse zur Verfügung stellt.
 
-Die Quest-Vorschläge stehen in `docs/Tutorial-Quests-v1.md`.
+- Mitgelieferte Tutorials: `resources/tutorials/*.tutorial.json` (bisher der „Rundgang“).
+- Vertrag für Autoren: `docs/Tutorial-Format.md`, dazu erzeugt `docs/tutorial-1.schema.json` und
+  `docs/Tutorial-Katalog.md`.
+- Quest-Vorschläge (Inhalt, noch nicht umgesetzt): `docs/Tutorial-Quests-v1.md`.
 
-**Grundregel:** Ein Tutorial ändert nie Projekt- oder Sound-Daten. Aktionen dürfen nur
-navigieren: Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen. Die
-eigentliche Handlung macht immer der Nutzer.
+**Grundregel:** Ein Tutorial ändert nie Projekt- oder Sound-Daten. Aktionen navigieren nur:
+Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 
-## Begriffe
-
-```
-Tutorial ── id, Titel, Einleitung, Abschlusstext, prepare (Aktionen beim Start)
- └─ Goal (Zwischenziel) ── id, Titel, Text, done (Bedingung), optional, beginsWhenCurrent
-     ├─ tips: Texte, einer pro Klick auf „Tipp“
-     └─ walkthrough: Folge von Hints („Zeig es mir“)
-         └─ Hint ── anchor, caption, before (Aktionen), advance, until, skipIf, holdMs
-```
+## Dateien (`src/ui/tutorial/`, Namespace `tutorial`)
 
 | Datei | Inhalt |
 |---|---|
-| `TutorialModel.h` | Datentypen, `Probe` (Lesesicht auf die App), `Context`, Bedingungen `when::…` |
-| `Guide.h` | `Guide` (Ziele, Tipps) und `Walkthrough` (Vorführung als Zustandsautomat); ohne Oberfläche, getestet in `tests/TutorialTests.cpp` |
-| `Tutorials.cpp` | eingebaute Tutorials (`builtinTutorials()`); vorerst nur der „Rundgang“ |
-| `Anchors.h` | Registry der Anker und Aktionen, Ereignisse mit `tutorial::post` |
-| `Spotlight.h` | Schleier, leuchtender Ring und Sprechblase über dem Fenster des Ankers |
+| `Catalog.h` | Was Dateien benutzen dürfen: Anker, Abfragen, Aktionen, Ereignisse mit ihren Schlüsseln. Einzige Quelle für Loader, Schema und Katalog-Doku. |
+| `TutorialFormat.h` | `parseTutorial`, `loadTutorial` (JSON → `Tutorial` + Befunde mit JSON-Pointer), `tutorialSchema()`, `tutorialReference()`, `checkReport()` |
+| `TutorialManager.h` | Ordner durchsuchen, Ersetzen nach `id`, fehlerhafte Dateien, von Hand geöffnete Dateien, Fortschritt (`tutorial-progress.json`) |
+| `TutorialModel.h` | Laufzeitmodell (`Tutorial`, `Goal`, `Hint`, `Condition`), `Probe` (Lesesicht auf die App), `Context`, Spurauswahl und Merker |
+| `Guide.h` | `Guide` (Ziele, Tipps, Merker) und `Walkthrough` (Vorführung als Zustandsautomat); ohne Oberfläche |
+| `Anchors.h` | Registry der Anker (Bauteile, gezeichnete Flächen, Menüeinträge) und Aktionen; Ereignisse mit `tutorial::post` |
+| `Spotlight.h` | Schleier, Ring und Sprechblase über dem Fenster des Ankers |
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
-| `TutorialHost.h` | Verbindung zur App, gehört `MainComponent` |
+| `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`; meldet Fortschritt über `onProgress` |
 
-## Ziele
+Ablauf: `MainComponent::startTutorial(id)` → `TutorialManager::load` → bei Fehlern Dialog mit den
+Befunden; sonst Voraussetzungen prüfen → `TutorialHost::start(tutorial, bereitsErreicht)`.
 
-- Bei jedem Tick (10 Hz) prüft der Guide das aktuelle Ziel und alle späteren. Was schon erfüllt
-  ist, wird sofort abgehakt, auch wenn der Nutzer es vor dem Tutorial getan hat. Erledigt bleibt
-  erledigt.
-- `optional = true`: Das Ziel hält den Ablauf nicht auf. Wird ein späteres Ziel erreicht, gilt
-  es als übersprungen, lässt sich aber noch nachträglich erreichen.
-- `beginsWhenCurrent = true`: Die Bedingung merkt sich ihre Startwerte erst, wenn das Ziel an der
-  Reihe ist, nicht schon beim Start des Tutorials. Nötig für „eine Spur mehr als vorher“, wenn ein
-  früheres Ziel selbst Spuren anlegt.
-- „Überspringen“ markiert das Ziel als übersprungen und geht weiter. Auch ein übersprungenes Ziel
-  wird noch abgehakt, wenn seine Bedingung später gilt.
+Der Loader ist streng und hat keine stillen Standardwerte. Was er liest, ist im Laufzeitmodell
+immer eindeutig. Die Sprache der Datei (`baseline`, `requires`, `steps`, `say`) weicht nur in
+diesen Namen vom C++ ab: `beginsWhenCurrent`, `needs`, `walkthrough`, `caption`.
 
-## Bedingungen
+## Den Katalog erweitern
 
-Eine `Condition` besteht aus `begin` (merkt sich beim Start des Ziels oder Schritts Werte) und
-`test`. Bausteine:
+Alles, was eine Datei nennen darf, steht in `Catalog::Catalog()` (`Catalog.cpp`). Ein neuer
+Eintrag ändert das Format nicht. Danach:
+1. `JamFoundry --tutorial-schema=docs` laufen lassen;
+2. die beiden erzeugten Dateien mit einchecken (ein Test vergleicht sie mit dem Katalog).
 
-| Baustein | Wahr, wenn |
-|---|---|
-| `when::state(f)` | `f(ctx)` wahr ist |
-| `when::changed(select)` | `select(ctx)` anders ist als beim Start des Ziels |
-| `when::event(id, n)` | das Ereignis seit dem Start des Ziels mindestens `n`-mal kam |
-| `when::showing(anchor)` | der Anker gerade auf dem Bildschirm ist (z. B. ein offenes Fenster) |
-| `when::all({…})`, `when::any({…})` | alle bzw. eine der Bedingungen gilt |
-| `when::never()` | nie (Ziel nur über „Überspringen“) |
+### Anker
 
-Der `Context` liest die App nur: `view()` (`"rig"`, `"arrangement"`, `"library"`), `sound()`,
-`arrangement()` (`daw::ArrangementState`), `transport()` (läuft, nimmt auf, frei, Position,
-Projektdatei, ungesichert), `isShowing(anchor)`, `events(id)`.
+1. Eintrag im Katalog mit Id, Ort, Beschreibung, Weg (`route`) und höchstens einem Schlüssel:
 
-```cpp
-// Eine Return-Spur mehr als beim Start des Ziels.
-const auto returnTracks = [](const Context& c) {
-    return std::count_if(c.arrangement().tracks.begin(), c.arrangement().tracks.end(),
-                         [](const auto& t) { return t.returnSlot >= 0; });
-};
-goal.done = when::changed(returnTracks);
+   ```cpp
+   add("arrangement.record", "ARRANGEMENT", text("REC."), toArrangement);
+   add("chain.block", "RIG", text("Ein Block …"), toRig, { choiceKey("block", blocks(), text("Welcher Block.")) });
+   ```
 
-// Fenster einmal geöffnet und wieder zu.
-goal.done = when::all({ when::event("window.opened:jamTrack"),
-                        when::state([](const Context& c) { return ! c.isShowing("jamtrack.generate"); }) });
-```
+   Der Weg sind Aktionen, die den Anker auf den Bildschirm bringen. Sie laufen nur, wenn er fehlt.
 
-## Vorführung (Hints)
+2. Das Bauteil registriert den Anker unter derselben Id, meist im Konstruktor. Der Eintrag
+   verschwindet von allein, wenn das Bauteil zerstört wird (SafePointer).
 
-Ein Hint lässt einen Anker aufleuchten und zeigt eine Sprechblase. Vorher führt er seine
-`before`-Aktionen aus. Dann wartet er bis zu 3 s auf den Anker, weil Fenster verzögert aufgehen.
-Erscheint der Anker nicht, steht die Sprechblase nur in der Sidebar.
+   ```cpp
+   tutorial::anchors().add("arrangement.record", recordButton);
+   // Ein Bauteil je Schlüsselwert (z. B. je Spur):
+   tutorial::anchors().add("track.arm", arm, trackId.toString());
+   // Gezeichnete Flächen: Provider liefert das Rechteck zum Schlüsselwert in Koordinaten des Bauteils.
+   tutorial::anchors().add("chain.block", chainStrip, [this](const juce::String& block) { … });
+   // Menüeinträge: Id und Anfang des Eintragstexts (exact = ganzer Text bis zum Tab).
+   tutorial::anchors().addMenuItem("menu.project.save", *this, text("Speichern"), true);
+   ```
 
-| `advance` | Weiter, wenn |
-|---|---|
-| `Advance::click` | der Nutzer in die Fläche des Ankers klickt (der Klick wirkt normal in der App) |
-| `Advance::condition` | `until` wahr wird |
-| `Advance::next` | „Weiter“ in der Sprechblase oder der Sidebar gedrückt wird |
-| `Advance::time` | `holdMs` vergangen sind |
+   Gibt es dieselbe Id mit demselben Schlüssel mehrfach, gilt die zuletzt registrierte, die
+   sichtbar ist.
 
-- `skipIf`: Ist das schon wahr, wenn der Schritt an die Reihe kommt, entfällt der Schritt.
-- Wird das Ziel erreicht, endet die Vorführung sofort.
-- Klicks auf Menüeinträge erkennt das Tutorial nicht. Dafür nimmt man
-  `Advance::condition` mit einer Zustandsbedingung.
+Eindeutig wird ein Anker so: Eine Id meint eine Rolle, der Schlüssel genau ein Exemplar.
+Spuren werden über ihre Uuid registriert; die Datei wählt sie über eine Spurauswahl, die
+`Context::concreteAnchor` zur Laufzeit in `track.arm/<uuid>` übersetzt.
 
-## Anker
-
-Anker sind Namen für Bedienelemente. Ein Bauteil registriert sie selbst, meist im Konstruktor.
-Der Eintrag verschwindet von allein, wenn das Bauteil zerstört wird (SafePointer).
+### Abfragen
 
 ```cpp
-tutorial::anchors().add("jamtrack.generate", okButton);
-// Gezeichnete Flächen: Provider liefert das Rechteck zu "name/teil" in Koordinaten des Bauteils.
-tutorial::anchors().add("chain", chainStrip, [this](const juce::String& block) { … });
+query("transport.tempo", ValueType::number, text("Tempo in BPM."),
+      [](const Context& c, const Selection&) { return juce::var(c.arrangement().bpm); });
 ```
 
-Gibt es denselben Namen mehrfach, gilt der zuletzt registrierte, der sichtbar ist.
-`menu:<Text>` lässt den Menüeintrag leuchten, dessen Text (bis zum Tab) so heißt oder so
-beginnt. Das wirkt in jedem offenen Menü, ob es das Tutorial geöffnet hat oder der Nutzer.
+- Der Typ legt fest, welche Vergleiche und Werte die Datei schreiben darf.
+- `read` gibt einen leeren `var` zurück, wenn das Subjekt fehlt (z. B. eine Spur); dann gilt
+  kein Vergleich.
+- Fehlt der `Probe` dafür ein Wert, bekommt sie eine neue virtuelle Methode (mit neutralem
+  Standard für Tests), die `AppProbe` in `TutorialHost.cpp` liefert.
 
-Vorhandene Anker:
+### Aktionen
 
-- App: `tabs/rig`, `tabs/arrangement`, `tabs/library`, `app.settings`, `app.tutorial`,
-  `tutorial.sidebar`
-- Rig: `chain/<Block-id>` (z. B. `chain/drive`, `chain/reverb`), `rig.amp`,
-  `rig.configuration`, `rig.ir`, `rig.sound`, `rig.blockEditor`
-- Arrangement: `arrangement.addTrack`, `.play`, `.stop`, `.record`, `.loop`, `.metronome`,
-  `.countIn`, `.tempo`, `.signature`, `.split`, `.stretch`, `.undo`, `.import`, `.export`,
-  `.project`, `.timeline`, `.chords`, `.loopBar`, `.exportRange`
-- Jam-Track-Fenster: `jamtrack.style`, `jamtrack.scope`, `jamtrack.generate`, `jamtrack.cancel`
+- Katalog: `ActionSpec` mit Verb und Präfix. Zur Laufzeit wird daraus `verb:präfix+wert`, z. B.
+  `openBlock` mit `block: drive` → `open:block:drive`.
+- Ausgeführt wird über `tutorial::actions().add(verb, *this, handler)`. Das registriert
+  `MainComponent` (`view`, `open:block:…`) bzw. `ArrangementView` (`open`, `close`, `menu`). Der
+  Handler gibt `true` zurück, wenn er das Argument kennt.
 
-## Aktionen
+### Ereignisse
 
-Form `verb:argument`. Ein Bauteil registriert sein Verb mit `tutorial::actions().add(verb, *this,
-handler)`. Der Handler gibt `true` zurück, wenn er das Argument kennt.
+Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post("id")` bzw.
+`tutorial::post("id:wert")` bei Ereignissen mit Schlüssel. Läuft kein Tutorial, tut der Aufruf nichts.
 
-| Aktion | Wirkung |
+| Ereignis | Stelle |
 |---|---|
-| `view:rig`, `view:arrangement`, `view:library` | Ansicht wechseln |
-| `open:block:<id>` | Editor eines Kettenblocks öffnen |
-| `open:jamTrack`, `open:progressionEditor`, `open:drumArrangement`, `open:drumMachine`, `open:trackFx` | Fenster im Arrangement öffnen |
-| `close:jamTrack`, `close:progressionEditor`, `close:drumArrangement` | Fenster schließen |
-| `menu:addTrack`, `menu:export`, `menu:project` | Menü öffnen, falls noch keines offen ist |
+| `sound.savedAs`, `sound.ab`, `rig.parameter` | `MainComponent` (Sound-Leiste, Block-Editor) |
+| `freeLoop` | freie Aufnahme schließt ihren Loop |
+| `window.opened:<window>` | `open*`-Methoden in `ArrangementView` |
+| `export.done:<mix\|stems\|track\|midi>` | Export fertig geschrieben |
 
-## Ereignisse
+## Ordner, Ersetzen, Fortschritt
 
-Mit `tutorial::post("id")` meldet ein Bauteil, was sich nicht am Zustand ablesen lässt. Läuft
-kein Tutorial, tut der Aufruf nichts.
+- `TutorialManager::setFolders`: erst `resources/tutorials`, dann `tutorials` im Einstellungsordner.
+- Eine gültige spätere Datei ersetzt eine frühere mit gleicher `id` (Warnung `replacesTutorial`).
+  Eine fehlerhafte ersetzt nie und steht im Menü unter „Fehlerhafte Tutorial-Dateien“.
+- Von Hand geöffnete Dateien (`addFile`) überleben `rescan`.
+- Fortschritt (`Progress`): `TutorialHost::onProgress` meldet erreichte Ziel-Ids, gemerkte Spuren
+  und „fertig“; `MainComponent`
+  speichert sie (nicht während `--tutorial-preview`). Ein begonnenes Tutorial setzt fort, ein
+  fertiges beginnt neu. „Fortschritt zurücksetzen“ im Tutorial-Menü löscht den Eintrag.
 
-| Ereignis | Wann |
+## Ausprobieren und prüfen
+
+| Schalter | Zweck |
 |---|---|
-| `sound.savedAs` | Sound unter neuem Namen gespeichert |
-| `sound.ab` | A/B gewechselt |
-| `rig.parameter` | Regler im Block-Editor geändert |
-| `freeLoop` | freie Aufnahme hat ihren Loop geschlossen |
-| `window.opened:<name>` | `trackFx`, `pianoRoll`, `jamTrack`, `progressionEditor`, `drumArrangement`, `drumMachine` |
-| `export.mix`, `export.stems`, `export.track`, `export.midi` | Export fertig geschrieben |
+| `--tutorial-schema=<Ordner>` | Schema und Katalog-Doku schreiben |
+| `--tutorial-check=<Datei oder Ordner> [--tutorial-report=<Datei>]` | Dateien prüfen, JSON-Bericht, Exit 1 bei Fehlern |
+| `--tutorial-preview=<Ordner> [--tutorial-file=<Datei>]` | Tutorial auf simuliertem Interface vorführen, Bilder und `report.json` (schreibt die echten Einstellungen: vorher sichern) |
+| `--tutorial=<id oder Datei>` | Tutorial direkt starten |
 
-Fehlt ein Ereignis, gehört eine Zeile `tutorial::post(…)` an die passende Stelle.
+`report.json` der Vorschau zeigt je Schritt, ob der Anker gefunden wurde. Ein neuer Anker ist
+erst fertig, wenn er dort mit `found: true` erscheint.
 
-## Ausprobieren
-
-- Knopf „Tutorial“ oben rechts: Menü mit allen eingebauten Tutorials.
-- `JamFoundry.exe --tutorial=<id>` startet ein Tutorial direkt.
-- `JamFoundry.exe --tutorial-preview="<Ordner>"` spielt den Rundgang auf simuliertem Interface
-  durch, schreibt `tutorial-NN-….png` und beendet sich. Wie die anderen Vorschau-Schalter
-  schreibt er die echten Einstellungen neu: vorher sichern.
+Tests: `tests/TutorialTests.cpp` (Logik, jeder Fehlercode mit Pfad, Katalog, Schema und Doku
+aktuell, mitgelieferte Dateien gültig, Rundgang, Manager).
 
 ## Grenzen
 
 - Native Dateidialoge und modale Fenster bekommen kein Spotlight, nur den Text in der Sidebar.
-- Der Fortschritt gilt nur für die laufende Sitzung.
-- Tutorials sind C++-Code. Ein Speicherformat kommt mit den Quests.
+- Klicks auf Menüeinträge erkennt das Tutorial nicht als Klick. Dafür wartet der Schritt auf das
+  Ziel (`goalDone`) oder eine Bedingung.
+- Eine gemerkte Spur, die der Nutzer löscht, ist weg; Anker und Abfragen über sie gelten dann
+  als nicht vorhanden.

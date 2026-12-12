@@ -1,5 +1,7 @@
 #include "TutorialModel.h"
 
+#include <algorithm>
+
 namespace tutorial
 {
 namespace when
@@ -17,9 +19,16 @@ Condition event(const juce::String& id, int times)
              [start, id, times](const Context& context) { return context.events(id) - *start >= times; } };
 }
 
-Condition showing(const juce::String& anchor)
+Condition showing(const AnchorRef& anchor)
 {
     return { {}, [anchor](const Context& context) { return context.isShowing(anchor); } };
+}
+
+Condition negate(Condition inner)
+{
+    auto shared = std::make_shared<Condition>(std::move(inner));
+    return { [shared](const Context& context) { shared->start(context); },
+             [shared](const Context& context) { return shared->test && ! shared->holds(context); } };
 }
 
 Condition all(std::vector<Condition> parts)
@@ -64,24 +73,95 @@ std::pair<juce::String, juce::String> splitAction(const juce::String& action)
 
 std::pair<juce::String, juce::String> splitAnchor(const juce::String& anchor)
 {
-    if (anchor.startsWith("menu:"))
-        return { anchor, {} };
     const auto slash = anchor.indexOfChar('/');
     if (slash < 0)
         return { anchor, {} };
     return { anchor.substring(0, slash), anchor.substring(slash + 1) };
 }
 
-juce::String menuItemOf(const juce::String& anchor)
-{
-    return anchor.startsWith("menu:") ? anchor.substring(5).trim() : juce::String();
-}
-
-bool menuItemMatches(const juce::String& itemText, const juce::String& wanted)
+bool menuItemMatches(const juce::String& itemText, const juce::String& wanted, bool exact)
 {
     if (wanted.isEmpty())
         return false;
     const auto shown = itemText.upToFirstOccurrenceOf("\t", false, false).trim();
-    return shown == wanted || shown.startsWith(wanted);
+    return shown == wanted || (! exact && shown.startsWith(wanted));
+}
+
+juce::StringArray unmetRequirements(const std::vector<Requirement>& needs, const Context& context)
+{
+    juce::StringArray reasons;
+    for (const auto& need : needs)
+    {
+        need.check.start(context);
+        if (! need.check.holds(context))
+            reasons.add(need.reason);
+    }
+    return reasons;
+}
+
+//==============================================================================
+void Memory::observe(const daw::ArrangementState& state, bool initial)
+{
+    for (const auto& track : state.tracks)
+    {
+        if (std::find(known.begin(), known.end(), track.id) != known.end())
+            continue;
+        known.push_back(track.id);
+        if (! initial)
+            added.push_back(track.id);
+    }
+}
+
+const daw::Track* Context::track(const TrackSelection& selection) const
+{
+    const auto& tracks = app.arrangement().tracks;
+    const auto byId = [&](const juce::Uuid& id) -> const daw::Track* { return app.arrangement().findTrack(id); };
+    switch (selection.by)
+    {
+        case TrackSelection::By::index:
+            return selection.index >= 1 && selection.index <= static_cast<int>(tracks.size()) ? &tracks[static_cast<size_t>(selection.index - 1)] : nullptr;
+        case TrackSelection::By::selected:
+        {
+            const auto index = app.selectedTrack();
+            return index >= 0 && index < static_cast<int>(tracks.size()) ? &tracks[static_cast<size_t>(index)] : nullptr;
+        }
+        case TrackSelection::By::firstOfKind:
+            for (const auto& track : tracks)
+            {
+                const auto kind = track.isReturn() ? "return" : track.drums ? "drum" : track.midi ? "midi" : "audio";
+                if (selection.kind == kind)
+                    return &track;
+            }
+            return nullptr;
+        case TrackSelection::By::returnSlot:
+        {
+            const auto index = app.arrangement().returnTrackIndex(selection.slot);
+            return index >= 0 ? &tracks[static_cast<size_t>(index)] : nullptr;
+        }
+        case TrackSelection::By::added:
+            if (memory != nullptr)
+                for (auto id = memory->added.rbegin(); id != memory->added.rend(); ++id)
+                    if (const auto* track = byId(*id))
+                        return track;
+            return nullptr;
+        case TrackSelection::By::remembered:
+            if (memory != nullptr)
+                if (const auto found = memory->remembered.find(selection.name); found != memory->remembered.end())
+                    return byId(found->second);
+            return nullptr;
+    }
+    return nullptr;
+}
+
+juce::String Context::concreteAnchor(const AnchorRef& anchor) const
+{
+    if (anchor.selection.track.has_value())
+    {
+        const auto* found = track(*anchor.selection.track);
+        return anchor.id + "/" + (found != nullptr ? found->id.toString() : juce::String("-"));
+    }
+    if (! anchor.selection.values.empty())
+        return anchor.id + "/" + anchor.selection.values.begin()->second;
+    return anchor.id;
 }
 } // namespace tutorial

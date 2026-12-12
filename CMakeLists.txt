@@ -139,8 +139,12 @@ target_sources(JamFoundry PRIVATE
     src/ui/tutorial/TutorialModel.h
     src/ui/tutorial/Guide.cpp
     src/ui/tutorial/Guide.h
-    src/ui/tutorial/Tutorials.cpp
-    src/ui/tutorial/Tutorials.h
+    src/ui/tutorial/Catalog.cpp
+    src/ui/tutorial/Catalog.h
+    src/ui/tutorial/TutorialFormat.cpp
+    src/ui/tutorial/TutorialFormat.h
+    src/ui/tutorial/TutorialManager.cpp
+    src/ui/tutorial/TutorialManager.h
     src/ui/tutorial/Anchors.cpp
     src/ui/tutorial/Anchors.h
     src/ui/tutorial/Spotlight.cpp
@@ -393,7 +397,9 @@ if (JAMFOUNDRY_BUILD_TESTS)
         tests/TutorialTests.cpp
         src/ui/tutorial/TutorialModel.cpp
         src/ui/tutorial/Guide.cpp
-        src/ui/tutorial/Tutorials.cpp
+        src/ui/tutorial/Catalog.cpp
+        src/ui/tutorial/TutorialFormat.cpp
+        src/ui/tutorial/TutorialManager.cpp
         src/update/UpdateLogic.cpp
         src/audio/setup/SetupLogic.cpp
         src/audio/plugins/PluginCatalog.cpp

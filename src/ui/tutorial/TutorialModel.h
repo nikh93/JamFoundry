@@ -47,8 +47,73 @@ public:
     [[nodiscard]] virtual const SoundState& sound() const = 0;
     [[nodiscard]] virtual const daw::ArrangementState& arrangement() const = 0;
     [[nodiscard]] virtual Transport transport() const = 0;
-    /** Whether an anchor (a control, a window's control) is on screen. */
+    /** Whether an anchor (a control, a window's control) is on screen; the
+        name as Anchors knows it ("chain.block/drive", "track.arm/<uuid>"). */
     [[nodiscard]] virtual bool isShowing(const juce::String& anchor) const = 0;
+    /** The track selected in the arrangement; -1 if none. */
+    [[nodiscard]] virtual int selectedTrack() const { return -1; }
+    /** An audio device is open and delivers input. */
+    [[nodiscard]] virtual bool audioInput() const { return false; }
+    /** A VST3 plugin of this name is known to the plugin catalog. */
+    [[nodiscard]] virtual bool hasPlugin(const juce::String&) const { return false; }
+};
+
+/** What a running tutorial keeps about the project: the tracks that were added
+    while it runs (in the order they appeared) and tracks it remembers by name. */
+struct Memory
+{
+    std::vector<juce::Uuid> known;     // tracks seen so far
+    std::vector<juce::Uuid> added;     // tracks that appeared after the start, oldest first
+    std::map<juce::String, juce::Uuid> remembered;
+
+    /** Notes the tracks of the state: new ones go to `added` (not on the first call). */
+    void observe(const daw::ArrangementState&, bool initial);
+};
+
+/** What is kept of a tutorial between sessions: the goals reached, the
+    tracks remembered by name, and whether it was finished. */
+struct Progress
+{
+    juce::StringArray reached;
+    std::map<juce::String, juce::Uuid> remembered;
+    bool finished = false;
+};
+
+/** Which track a reference means. */
+struct TrackSelection
+{
+    enum class By { index, selected, firstOfKind, returnSlot, added, remembered };
+    By by = By::selected;
+    int index = 1;           // index: 1 = top track
+    juce::String kind;       // firstOfKind: "audio", "drum", "midi"
+    int slot = 0;            // returnSlot: 0 = A ... 3 = D
+    juce::String name;       // remembered
+};
+
+/** A selection of one control of many, or one value of a query or action:
+    the track, and the other keys by name ("block" -> "drive"). */
+struct Selection
+{
+    std::optional<TrackSelection> track;
+    std::map<juce::String, juce::String> values;
+    [[nodiscard]] juce::String value(const juce::String& key) const
+    {
+        const auto found = values.find(key);
+        return found == values.end() ? juce::String() : found->second;
+    }
+};
+
+/** A control a tutorial points at: a catalog id and, for controls that exist
+    more than once, which one. The name Anchors knows is made from it while the
+    tutorial runs (concreteAnchor), because "the selected track" changes. */
+struct AnchorRef
+{
+    AnchorRef() = default;
+    AnchorRef(juce::String anchorId) : id(std::move(anchorId)) {}
+    AnchorRef(const char* anchorId) : id(anchorId) {}
+    juce::String id;
+    Selection selection;
+    [[nodiscard]] bool isEmpty() const noexcept { return id.isEmpty(); }
 };
 
 /** What a condition sees: the app, and how often each event was posted since
@@ -56,8 +121,8 @@ public:
 class Context
 {
 public:
-    Context(const Probe& appState, const std::map<juce::String, int>& eventsSinceBegin)
-        : app(appState), counts(eventsSinceBegin) {}
+    Context(const Probe& appState, const std::map<juce::String, int>& eventsSinceBegin, const Memory* tutorialMemory = nullptr)
+        : app(appState), counts(eventsSinceBegin), memory(tutorialMemory) {}
 
     [[nodiscard]] juce::String view() const { return app.view(); }
     [[nodiscard]] const SoundState& sound() const { return app.sound(); }
@@ -71,10 +136,18 @@ public:
         return found == counts.end() ? 0 : found->second;
     }
 
+    /** The track a selection means right now; nullptr if there is none. */
+    [[nodiscard]] const daw::Track* track(const TrackSelection&) const;
+    /** The name Anchors knows for a reference: "id", "id/value" or "id/<track uuid>";
+        "id/-" when its track does not exist (it then never shows). */
+    [[nodiscard]] juce::String concreteAnchor(const AnchorRef&) const;
+    [[nodiscard]] bool isShowing(const AnchorRef& anchor) const { return app.isShowing(concreteAnchor(anchor)); }
+
     const Probe& app;
 
 private:
     const std::map<juce::String, int>& counts;
+    const Memory* memory = nullptr;
 };
 
 /** A check against the app. begin() is called once when the goal (or the
@@ -97,9 +170,11 @@ Condition state(std::function<bool(const Context&)> check);
 /** True once the event was posted `times` times since begin() (the goal's or the step's start). */
 Condition event(const juce::String& id, int times = 1);
 /** True while the anchor is on screen (e.g. a window is open). */
-Condition showing(const juce::String& anchor);
+Condition showing(const AnchorRef& anchor);
 Condition all(std::vector<Condition>);
 Condition any(std::vector<Condition>);
+/** True while the condition does not hold. */
+Condition negate(Condition);
 /** Never true: the goal is only left with "Weiter" (or skipped). */
 Condition never();
 
@@ -120,23 +195,40 @@ enum class Advance
     click,     // the user clicks the lit control
     condition, // `until` holds (e.g. a menu entry was chosen)
     next,      // the user presses "Weiter"
-    time       // after holdMs
+    time,      // after holdMs
+    goalDone   // only when the goal is reached (the walkthrough then ends)
 };
 
 /** One step of a walkthrough: something lights up, with a caption. */
 struct Hint
 {
-    /** What lights up: a registered anchor ("arrangement.record"), an area of
-        one ("chain/drive") or a menu entry ("menu:Return-Spur"). Empty: only
-        the caption, in the sidebar. */
-    juce::String anchor;
+    /** What lights up (see AnchorRef). Empty: only the caption, in the sidebar. */
+    AnchorRef anchor;
     juce::String caption;
     /** Actions run first, in order: "view:arrangement", "open:jamTrack" … */
     std::vector<juce::String> before;
+    /** The way to the anchor (from the catalog): run after `before`, but only
+        if the anchor is not on screen already. */
+    std::vector<juce::String> route;
     Advance advance = Advance::click;
     std::optional<Condition> until;  // Advance::condition
     std::optional<Condition> skipIf; // already true when the step comes up: left out
     int holdMs = 2500;               // Advance::time
+};
+
+/** Something a tutorial or goal needs (an audio input, a plugin): checked
+    when the tutorial starts. */
+struct Requirement
+{
+    Condition check;
+    juce::String reason;   // why it cannot be done without it
+};
+
+/** A track a goal remembers under a name when it is reached ("the track you made"). */
+struct Remember
+{
+    juce::String name;
+    TrackSelection track;
 };
 
 struct Goal
@@ -155,6 +247,9 @@ struct Goal
         from the start of the tutorial. For conditions that compare with the
         state when this goal comes up ("one more track than before"). */
     bool beginsWhenCurrent = false;
+    /** Not met when the tutorial starts: the goal is skipped. */
+    std::vector<Requirement> needs;
+    std::vector<Remember> remember;
 };
 
 struct Tutorial
@@ -163,6 +258,11 @@ struct Tutorial
     juce::String title;
     juce::String intro;
     juce::String outro;
+    juce::String chapter;  // for the menu
+    int order = 0;         // in the menu, within the chapter
+    int version = 1;
+    /** Not met: the tutorial cannot start (the reasons are shown). */
+    std::vector<Requirement> needs;
     /** Actions run when the tutorial starts (e.g. "view:rig"). */
     std::vector<juce::String> prepare;
     std::vector<Goal> goals;
@@ -186,11 +286,11 @@ public:
 
 /** "verb:argument" split at the first colon ("open:block:drive" -> "open", "block:drive"). */
 [[nodiscard]] std::pair<juce::String, juce::String> splitAction(const juce::String& action);
-/** "chain/drive" -> "chain", "drive"; "arrangement.record" -> "arrangement.record", "". */
+/** "chain.block/drive" -> "chain.block", "drive"; "arrangement.record" -> "arrangement.record", "". */
 [[nodiscard]] std::pair<juce::String, juce::String> splitAnchor(const juce::String& anchor);
-/** Menu anchors: "menu:Return-Spur" -> "Return-Spur"; empty for other anchors. */
-[[nodiscard]] juce::String menuItemOf(const juce::String& anchor);
-/** Whether a menu entry's text is the one a menu anchor names: the text up to a
-    tab (the shortcut) equals it or starts with it. */
-[[nodiscard]] bool menuItemMatches(const juce::String& itemText, const juce::String& wanted);
+/** Whether a menu entry's text is the one wanted: the text up to a tab (the
+    shortcut) equals it, or (not exact) starts with it. */
+[[nodiscard]] bool menuItemMatches(const juce::String& itemText, const juce::String& wanted, bool exact = false);
+/** The reasons of the requirements that are not met now. */
+[[nodiscard]] juce::StringArray unmetRequirements(const std::vector<Requirement>&, const Context&);
 } // namespace tutorial

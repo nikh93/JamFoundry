@@ -168,3 +168,13 @@ Phase 71 abgeschlossen – Tutorial-Fundament
 - Grenzen: Dateidialoge und modale Fenster werden nicht hervorgehoben; Klicks auf Menüeinträge zählen nur über ihre Wirkung; der Fortschritt gilt nur für die Sitzung.
 - Geprüft unter Linux: Build und Tests; Vorschaubilder bei drei Fenstergrößen und großer Rig-Skalierung; den Rundgang im laufenden Programm auf simuliertem Interface von Hand durchgespielt (Klicks durch die Hervorhebung, Menü, Jam-Track-Fenster, Tastatur).
 - Nicht geprüft: Windows-Build, echtes Audio-Interface.
+
+Phase 72 abgeschlossen – Tutorial-Dateiformat
+- Tutorials sind jetzt JSON-Dateien in einem genau festgelegten Format (docs/Tutorial-Format.md), geschrieben für einen Agenten: eine Schreibweise je Aussage, feste Typen, keine stillen Standardwerte. Der Rundgang ist die erste Datei.
+- Bedienelemente werden über feste Ids plus höchstens einen Schlüssel benannt (Block, Reiter, Spur über eine Spurauswahl statt über den Namen). Was es gibt, steht im Katalog der App; Schema und Katalog-Doku werden daraus erzeugt.
+- Die App prüft jede Datei vollständig und meldet jeden Fehler mit Stelle und Code; fehlerhafte Dateien starten nicht und stehen im Menü extra.
+- Neue Schalter für den Agenten: Schema schreiben, Dateien prüfen (Bericht als JSON), ein beliebiges Tutorial vorführen lassen (Bilder und Bericht, ob jedes Bedienelement gefunden wurde).
+- Tutorial-Menü mit Kapiteln, Status, „Tutorial-Datei öffnen …“ und „Fortschritt zurücksetzen“. Eigene Dateien im Einstellungsordner ersetzen mitgelieferte gleicher Id. Der Fortschritt bleibt gespeichert.
+- Grenzen: Was eine Datei kann, legt der Katalog fest; neue Anker, Abfragen oder Ereignisse brauchen eine Erweiterung in C++.
+- Geprüft unter Linux: Build und Tests (jeder Fehlercode mit Stelle), Schema gegen einen unabhängigen JSON-Schema-Prüfer mit gültigen und kaputten Dateien, Prüf- und Vorschauschalter, Tutorial-Menü und Fehlerdialog von Hand auf simuliertem Interface.
+- Nicht geprüft: Windows-Build, echtes Audio-Interface.

@@ -29,6 +29,9 @@ public:
     explicit ArrangementView(daw::ArrangementController&);
     ~ArrangementView() override;
 
+    /** The selected track (index), -1 if none. */
+    [[nodiscard]] int selectedTrackIndex() const noexcept { return timeline.selectedTrack(); }
+
     /** UI preferences (snap, zoom, export format, FFmpeg path, last project). */
     [[nodiscard]] juce::ValueTree saveState() const;
     void restoreState(const juce::ValueTree&);

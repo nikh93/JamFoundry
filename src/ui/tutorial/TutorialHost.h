@@ -19,6 +19,9 @@ public:
         std::function<const SoundState&()> sound;
         std::function<const daw::ArrangementState&()> arrangement;
         std::function<Transport()> transport;
+        std::function<int()> selectedTrack;
+        std::function<bool()> audioInput;
+        std::function<bool(const juce::String&)> hasPlugin;
     };
     explicit AppProbe(Sources sourceFunctions) : sources(std::move(sourceFunctions)) {}
 
@@ -27,6 +30,9 @@ public:
     const daw::ArrangementState& arrangement() const override { return sources.arrangement(); }
     Transport transport() const override { return sources.transport(); }
     bool isShowing(const juce::String& anchor) const override { return anchors().isShowing(anchor); }
+    int selectedTrack() const override { return sources.selectedTrack ? sources.selectedTrack() : -1; }
+    bool audioInput() const override { return sources.audioInput && sources.audioInput(); }
+    bool hasPlugin(const juce::String& name) const override { return sources.hasPlugin && sources.hasPlugin(name); }
 
 private:
     Sources sources;
@@ -41,9 +47,8 @@ public:
     TutorialHost(juce::Component& parent, const Probe&);
     ~TutorialHost() override;
 
-    void start(Tutorial);
-    /** A built-in tutorial; false if there is none with this id. */
-    bool start(const juce::String& id);
+    /** Starts the tutorial; goals in `alreadyReached` (earlier progress) count as reached. */
+    void start(Tutorial, const Progress& resume = {});
     void stop();
     [[nodiscard]] bool isActive() const noexcept { return guide.isActive(); }
 
@@ -53,6 +58,8 @@ public:
     juce::Rectangle<int> place(juce::Rectangle<int> area);
     /** The sidebar appeared, folded or went: the parent lays out again. */
     std::function<void()> onLayoutChanged;
+    /** Goals were reached or the tutorial finished: the progress to keep. */
+    std::function<void(const Tutorial&, const Progress&)> onProgress;
 
     // The sidebar's buttons (also for previews).
     void tip();
@@ -88,5 +95,6 @@ private:
     int confirmedGoal = -1;        // reached a moment ago: shown in its row
     double confirmedAt = 0.0;
     int shownGoal = -1;
+    Progress saved;
 };
 } // namespace tutorial

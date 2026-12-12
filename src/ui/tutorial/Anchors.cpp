@@ -12,13 +12,39 @@ Anchors& Anchors::instance()
 
 void Anchors::add(const juce::String& id, juce::Component& component)
 {
-    add(id, component, {});
+    add(id, component, AreaProvider {});
 }
 
 void Anchors::add(const juce::String& id, juce::Component& component, AreaProvider area)
 {
     prune();
-    entries.push_back({ id, &component, std::move(area) });
+    entries.push_back({ id, &component, std::move(area), {} });
+}
+
+void Anchors::add(const juce::String& id, juce::Component& component, const juce::String& key)
+{
+    prune();
+    entries.push_back({ id, &component, {}, key });
+}
+
+void Anchors::addMenuItem(const juce::String& id, juce::Component& owner, const juce::String& itemText, bool exact)
+{
+    prune();
+    menuItems.erase(std::remove_if(menuItems.begin(), menuItems.end(), [&](const MenuItem& item) { return item.id == id; }), menuItems.end());
+    menuItems.push_back({ id, itemText, exact, &owner });
+}
+
+const Anchors::MenuItem* Anchors::menuItem(const juce::String& anchor) const
+{
+    for (const auto& item : menuItems)
+        if (item.id == anchor && item.owner != nullptr)
+            return &item;
+    return nullptr;
+}
+
+bool Anchors::isMenuItem(const juce::String& anchor) const
+{
+    return menuItem(anchor) != nullptr;
 }
 
 void Anchors::remove(juce::Component& component)
@@ -31,11 +57,12 @@ void Anchors::prune()
 {
     entries.erase(std::remove_if(entries.begin(), entries.end(), [](const Entry& entry) { return entry.component == nullptr; }), entries.end());
     menus.erase(std::remove_if(menus.begin(), menus.end(), [](const auto& menu) { return menu == nullptr; }), menus.end());
+    menuItems.erase(std::remove_if(menuItems.begin(), menuItems.end(), [](const MenuItem& item) { return item.owner == nullptr; }), menuItems.end());
 }
 
 std::optional<Anchors::Found> Anchors::find(const juce::String& anchor) const
 {
-    if (menuItemOf(anchor).isNotEmpty())
+    if (isMenuItem(anchor))
     {
         if (auto* menu = openMenu())
             return Found { nullptr, menu->getScreenBounds() };
@@ -48,7 +75,13 @@ std::optional<Anchors::Found> Anchors::find(const juce::String& anchor) const
         if (entry->id != name || component == nullptr || ! component->isShowing())
             continue;
         auto local = component->getLocalBounds();
-        if (sub.isNotEmpty() || entry->area)
+        if (entry->key.isNotEmpty())
+        {
+            // One of several: only with its key ("track.arm/<uuid>").
+            if (entry->key != sub)
+                continue;
+        }
+        else if (sub.isNotEmpty() || entry->area)
         {
             if (! entry->area)
                 continue;
@@ -79,13 +112,22 @@ juce::StringArray Anchors::names() const
     return result;
 }
 
-void Anchors::setMenuHighlight(const juce::String& itemText)
+void Anchors::setMenuHighlight(const juce::String& anchor)
 {
-    if (highlightedItem == itemText)
+    const auto* item = menuItem(anchor);
+    const auto itemText = item != nullptr ? item->text : juce::String();
+    const auto exact = item != nullptr && item->exact;
+    if (highlightedItem == itemText && highlightExact == exact)
         return;
     highlightedItem = itemText;
+    highlightExact = exact;
     if (auto* menu = openMenu())
         menu->repaint();
+}
+
+bool Anchors::isMenuItemLit(const juce::String& itemText) const
+{
+    return menuItemMatches(itemText, highlightedItem, highlightExact);
 }
 
 juce::Component* Anchors::openMenu() const
@@ -98,7 +140,7 @@ juce::Component* Anchors::openMenu() const
 
 void Anchors::connectMenuHooks()
 {
-    nam::ui::StudioLookAndFeel::menuItemLit = [](const juce::String& itemText) { return menuItemMatches(itemText, instance().highlightedItem); };
+    nam::ui::StudioLookAndFeel::menuItemLit = [](const juce::String& itemText) { return instance().isMenuItemLit(itemText); };
     nam::ui::StudioLookAndFeel::menuWindowOpened = [](juce::Component& window)
     {
         auto& self = instance();

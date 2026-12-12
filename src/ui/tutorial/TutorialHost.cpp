@@ -1,7 +1,5 @@
 #include "TutorialHost.h"
 
-#include "Tutorials.h"
-
 namespace tutorial
 {
 namespace
@@ -31,7 +29,7 @@ TutorialHost::TutorialHost(juce::Component& parentComponent, const Probe& appPro
             return std::nullopt;
         return sidebar.getScreenBounds();
     };
-    anchors().add("tutorial.sidebar", sidebar);
+    anchors().add("app.tutorialSidebar", sidebar);
 }
 
 TutorialHost::~TutorialHost()
@@ -41,11 +39,12 @@ TutorialHost::~TutorialHost()
     parent.removeChildComponent(&sidebar);
 }
 
-void TutorialHost::start(Tutorial tutorial)
+void TutorialHost::start(Tutorial tutorial, const Progress& resume)
 {
     stopWalkthrough();
     const auto prepare = tutorial.prepare;
-    guide.start(std::move(tutorial), probe);
+    guide.start(std::move(tutorial), probe, resume);
+    saved = guide.progress();
     setEventSink([this](const juce::String& event) { guide.post(event); });
     for (const auto& action : prepare)
         actions().run(action);
@@ -57,15 +56,6 @@ void TutorialHost::start(Tutorial tutorial)
     startTimerHz(10);
     if (onLayoutChanged)
         onLayoutChanged();
-}
-
-bool TutorialHost::start(const juce::String& id)
-{
-    auto tutorial = findTutorial(id);
-    if (! tutorial.has_value())
-        return false;
-    start(std::move(*tutorial));
-    return true;
 }
 
 void TutorialHost::stop()
@@ -168,6 +158,14 @@ void TutorialHost::update()
     }
     if (confirmedGoal >= 0 && now() - confirmedAt > confirmationMs)
         confirmedGoal = -1;
+    // Progress is kept as soon as it changes (reached goals, remembered tracks, finished).
+    auto now = guide.progress();
+    if (now.reached != saved.reached || now.remembered != saved.remembered || now.finished != saved.finished)
+    {
+        saved = std::move(now);
+        if (onProgress)
+            onProgress(guide.tutorial(), saved);
+    }
     refreshSidebar();
 }
 
@@ -175,7 +173,7 @@ void TutorialHost::showCurrentStep()
 {
     const auto* hint = walkthrough.hint();
     // Also while waiting for the control: it lights up as soon as it shows (a menu the user opens).
-    const auto anchor = hint != nullptr ? hint->anchor : juce::String();
+    const auto anchor = hint != nullptr ? walkthrough.anchor() : juce::String();
     const auto caption = hint != nullptr ? hint->caption : juce::String();
     const auto withNext = walkthrough.needsNextButton();
     if (anchor == litAnchor && caption == litCaption && withNext == litNext)

@@ -369,6 +369,20 @@ void ArrangementView::configureTutorials()
     for (const auto& [name, control] : controls)
         anchors.add(name, *control);
 
+    // Menu entries by id; the text is the start of the entry as the menus above write it.
+    struct MenuEntry { const char* id; const char* text; bool exact; };
+    const MenuEntry menuEntries[] {
+        { "menu.addTrack.jamTrack", "Jam-Track erstellen", false }, { "menu.addTrack.audio", "Audiospur mit Live-Rig", false },
+        { "menu.addTrack.drum", "Drum-Spur", false }, { "menu.addTrack.midi", "MIDI-Spur", false },
+        { "menu.addTrack.return", "Return-Spur", false },
+        { "menu.export.wholeSong", "Ganzer Song", true }, { "menu.export.loopRange", "Loop-Bereich", false },
+        { "menu.export.customRange", "Eigener Bereich", false }, { "menu.export.mix", "Mix exportieren", false },
+        { "menu.export.stems", "Alle Spuren einzeln", false }, { "menu.export.midi", "MIDI-Datei", false },
+        { "menu.project.new", "Neues Projekt", true }, { "menu.project.open", "Projekt öffnen", false },
+        { "menu.project.save", "Speichern", true }, { "menu.project.saveAs", "Speichern unter", false } };
+    for (const auto& entry : menuEntries)
+        anchors.addMenuItem(entry.id, *this, text(entry.text), entry.exact);
+
     const auto firstTrack = [this](auto&& wanted) -> juce::Uuid
     {
         for (const auto& track : controller.state().tracks)
@@ -1081,7 +1095,7 @@ void ArrangementView::exportTo(bool stems, const juce::Uuid& singleTrack)
             {
                 safe->status(result.wasOk() ? text("Export fertig: ") + target.getFullPathName() : result.getErrorMessage());
                 if (result.wasOk())
-                    tutorial::post(singleTrack.isNull() ? (stems ? "export.stems" : "export.mix") : "export.track");
+                    tutorial::post(singleTrack.isNull() ? (stems ? "export.done:stems" : "export.done:mix") : "export.done:track");
             }
         }, singleTrack);
     });
@@ -1151,7 +1165,7 @@ void ArrangementView::chooseMidiFile(std::vector<juce::Uuid> trackIds)
             const auto result = daw::midiexport::write(safe->controller.state(), trackIds, target);
             safe->status(result.wasOk() ? text("MIDI-Export fertig: ") + target.getFullPathName() : result.getErrorMessage());
             if (result.wasOk())
-                tutorial::post("export.midi");
+                tutorial::post("export.done:midi");
         });
 }
 

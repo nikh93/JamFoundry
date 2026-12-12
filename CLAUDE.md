@@ -38,8 +38,10 @@ Commits und README englisch.
 Doku, nur bei Bedarf: `docs/Arrangement.md` (Benutzerhandbuch, 54 KB), `docs/VST3-Rack.md`
 (Signalkette, Routing), `docs/UI-Design.md` und `src/ui/components/README.md` (Gestaltung),
 `docs/architecture.md` (Echtzeitregeln des Audiothreads), `docs/Problembericht.md` (Diagnose-Export:
-`FlightRecorder`, `SystemProbe`, `ProblemReport` in `src/diagnostics`), `docs/Tutorial.md` (Tutorials
-erstellen: Ziele, Bedingungen, Anker, Aktionen, Ereignisse; `src/ui/tutorial`).
+`FlightRecorder`, `SystemProbe`, `ProblemReport` in `src/diagnostics`), `docs/Tutorial-Format.md`
+(Tutorial-Dateien `resources/tutorials/*.tutorial.json`, Format 1; dazu erzeugt
+`docs/tutorial-1.schema.json` und `docs/Tutorial-Katalog.md`), `docs/Tutorial.md` (App-Seite:
+`src/ui/tutorial`, Katalog erweitern, Anker, Aktionen, Ereignisse).
 
 ## Sparsam lesen
 

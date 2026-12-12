@@ -1,6 +1,9 @@
+#include <cstdio>
+
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "ui/MainComponent.h"
+#include "ui/tutorial/TutorialFormat.h"
 #include "audio/plugins/PluginInstrument.h"
 #include "audio/setup/SimulatedDevices.h"
 #include "../tests/PluginHostChecks.h"
@@ -25,6 +28,54 @@ public:
         if (args.size()==3 && args[0]=="--rig-audio-test")
         {
             setApplicationReturnValue(runRigAudioChecks(juce::File(args[1]),juce::File(args[2])));
+            quit(); return;
+        }
+        // Tutorial files without a window: the schema and the catalog reference (--tutorial-schema=folder),
+        // a check of a file or a folder of files (--tutorial-check=path [--tutorial-report=file]; exit 1 on errors).
+        const auto argument = [&args](const juce::String& name) -> juce::String
+        {
+            for (const auto& arg : args)
+                if (arg.startsWith(name + "="))
+                    return arg.fromFirstOccurrenceOf("=", false, false).unquoted();
+            return {};
+        };
+        if (const auto folder = argument("--tutorial-schema"); folder.isNotEmpty())
+        {
+            const auto target = juce::File::getCurrentWorkingDirectory().getChildFile(folder);
+            target.createDirectory();
+            const auto schemaOk = target.getChildFile("tutorial-" + juce::String(tutorial::formatVersion) + ".schema.json").replaceWithText(tutorial::tutorialSchema());
+            const auto referenceOk = target.getChildFile("Tutorial-Katalog.md").replaceWithText(tutorial::tutorialReference());
+            setApplicationReturnValue(schemaOk && referenceOk ? 0 : 1);
+            quit(); return;
+        }
+        if (const auto path = argument("--tutorial-check"); path.isNotEmpty())
+        {
+            const auto target = juce::File::getCurrentWorkingDirectory().getChildFile(path);
+            juce::Array<juce::File> files;
+            if (target.isDirectory())
+                files = target.findChildFiles(juce::File::findFiles, false, juce::String("*") + tutorial::fileSuffix);
+            else
+                files.add(target);
+            files.sort();
+            juce::Array<juce::var> reports;
+            auto errors = 0;
+            for (const auto& file : files)
+            {
+                const auto loaded = tutorial::loadTutorial(file);
+                errors += loaded.errors();
+                reports.add(tutorial::checkReport(file, loaded));
+            }
+            auto* result = new juce::DynamicObject();
+            result->setProperty("format", tutorial::formatVersion);
+            result->setProperty("valid", errors == 0 && ! files.isEmpty());
+            result->setProperty("files", reports);
+            const auto json = juce::JSON::toString(juce::var(result));
+            if (const auto report = argument("--tutorial-report"); report.isNotEmpty())
+                juce::File::getCurrentWorkingDirectory().getChildFile(report).replaceWithText(json);
+            std::fputs(json.toRawUTF8(), stdout);
+            std::fputs("\n", stdout);
+            std::fflush(stdout);
+            setApplicationReturnValue(errors == 0 && ! files.isEmpty() ? 0 : 1);
             quit(); return;
         }
         if (args.size()==3 && args[0]=="--rig-test")
@@ -66,7 +117,7 @@ public:
         const auto setupPreview = commandLine.startsWith("--setup-preview=");
         const auto introPreview = commandLine.startsWith("--intro-preview=");
         const auto setupDemo = args.size() == 1 && args[0] == "--setup-demo";
-        // A tutorial: started directly (--tutorial=tour), or its walkthroughs as pictures (--tutorial-preview=folder).
+        // A tutorial: started directly (--tutorial=id or file), or its walkthroughs as pictures (--tutorial-preview=folder [--tutorial-file=file]).
         const auto tutorialPreview = commandLine.startsWith("--tutorial-preview=");
         if (setupPreview || introPreview || setupDemo || tutorialPreview)
             setup::simulation::enable();
@@ -86,10 +137,11 @@ public:
         }
         if (tutorialPreview)
         {
-            auto folder = juce::File(commandLine.fromFirstOccurrenceOf("=", false, false).unquoted());
-            juce::Timer::callAfterDelay(1800, [this, folder] {
+            const auto folder = juce::File::getCurrentWorkingDirectory().getChildFile(argument("--tutorial-preview"));
+            const auto file = argument("--tutorial-file").isNotEmpty() ? juce::File::getCurrentWorkingDirectory().getChildFile(argument("--tutorial-file")) : juce::File();
+            juce::Timer::callAfterDelay(1800, [this, folder, file] {
                 if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
-                    c->exportTutorialPreviews(folder, [] { quit(); });
+                    c->exportTutorialPreviews(folder, file, [] { quit(); });
                 else
                     quit();
             });
@@ -121,12 +173,17 @@ public:
             else if (plainStart)
                 c->playStartIntro();
         }
-        if (args.size() == 1 && args[0].startsWith("--tutorial="))
+        if (const auto which = argument("--tutorial"); which.isNotEmpty())
         {
-            const auto id = args[0].fromFirstOccurrenceOf("=", false, false);
-            juce::Timer::callAfterDelay(800, [this, id] {
+            // An id of the tutorial manager, or a tutorial file.
+            juce::Timer::callAfterDelay(800, [this, which] {
                 if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
-                    c->startTutorial(id);
+                {
+                    if (which.endsWithIgnoreCase(tutorial::fileSuffix))
+                        c->startTutorialFile(juce::File::getCurrentWorkingDirectory().getChildFile(which));
+                    else
+                        c->startTutorial(which);
+                }
             });
         }
         if (commandLine.startsWith("--design-preview="))

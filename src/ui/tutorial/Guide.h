@@ -14,7 +14,12 @@ class Guide
 public:
     enum class GoalState { open, reached, skipped };
 
-    void start(Tutorial, const Probe&);
+    /** Starts a tutorial. With the progress of an earlier session, its goals
+        count as reached and its remembered tracks are known again; goals whose
+        needs are not met are skipped. */
+    void start(Tutorial, const Probe&, const Progress& resume = {});
+    /** Reached goals and remembered tracks now. */
+    [[nodiscard]] Progress progress() const;
     void stop();
     [[nodiscard]] bool isActive() const noexcept { return active; }
     [[nodiscard]] const Tutorial& tutorial() const noexcept { return current; }
@@ -44,18 +49,25 @@ public:
     /** Shows the next tip; false when there are none left. */
     bool nextTip();
 
-    /** What conditions see: the app and the events posted during the tutorial. */
-    [[nodiscard]] Context context(const Probe& probe) const { return { probe, totals }; }
+    /** The ids of the goals reached so far (the progress to keep). */
+    [[nodiscard]] juce::StringArray reachedIds() const;
+    /** Tracks added and remembered during the tutorial. */
+    [[nodiscard]] const Memory& tutorialMemory() const noexcept { return memory; }
+
+    /** What conditions see: the app, the events posted during the tutorial and its memory. */
+    [[nodiscard]] Context context(const Probe& probe) const { return { probe, totals, &memory }; }
 
 private:
     void begin(int goal, const Probe&);
     void updateCurrent(const Probe&);
+    void remember(int goal, const Probe&);
 
     Tutorial current;
     bool active = false;
     std::vector<GoalState> states;
     std::vector<bool> begun;
     std::map<juce::String, int> totals;
+    Memory memory;
     int currentIndex = -1;
     int tips = 0;
     int lastReachedGoal = -1;
@@ -86,6 +98,8 @@ public:
     void next();
 
     [[nodiscard]] const Hint* hint() const;
+    /** The current hint's anchor as Anchors knows it ("track.arm/<uuid>"); empty without one. */
+    [[nodiscard]] const juce::String& anchor() const noexcept { return anchorName; }
     [[nodiscard]] int index() const noexcept { return position; }
     [[nodiscard]] int count() const noexcept { return static_cast<int>(hints.size()); }
     /** Where the current hint's anchor is; empty while waiting or when it did not show. */
@@ -106,5 +120,6 @@ private:
     bool missing = false;
     double startedAt = 0.0, shownAt = 0.0;
     std::optional<juce::Rectangle<int>> anchorBounds;
+    juce::String anchorName;
 };
 } // namespace tutorial

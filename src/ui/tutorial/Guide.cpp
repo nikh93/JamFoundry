@@ -4,20 +4,53 @@
 
 namespace tutorial
 {
-void Guide::start(Tutorial next, const Probe& probe)
+void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
 {
     current = std::move(next);
     active = true;
     states.assign(current.goals.size(), GoalState::open);
     begun.assign(current.goals.size(), false);
     totals.clear();
+    memory = {};
+    memory.observe(probe.arrangement(), true);
+    memory.remembered = resume.remembered;
     tips = 0;
     lastReachedGoal = -1;
     currentIndex = -1;
     for (int goal = 0; goal < numGoals(); ++goal)
+    {
+        const auto& spec = current.goals[static_cast<size_t>(goal)];
+        if (resume.reached.contains(spec.id))
+            states[static_cast<size_t>(goal)] = GoalState::reached;
+        else if (! unmetRequirements(spec.needs, context(probe)).isEmpty())
+            states[static_cast<size_t>(goal)] = GoalState::skipped;
+    }
+    for (int goal = 0; goal < numGoals(); ++goal)
         if (! current.goals[static_cast<size_t>(goal)].beginsWhenCurrent)
             begin(goal, probe);
     updateCurrent(probe);
+}
+
+juce::StringArray Guide::reachedIds() const
+{
+    juce::StringArray ids;
+    for (int goal = 0; goal < numGoals(); ++goal)
+        if (states[static_cast<size_t>(goal)] == GoalState::reached)
+            ids.add(current.goals[static_cast<size_t>(goal)].id);
+    return ids;
+}
+
+Progress Guide::progress() const
+{
+    return { reachedIds(), memory.remembered, isFinished() };
+}
+
+void Guide::remember(int goal, const Probe& probe)
+{
+    const auto ctx = context(probe);
+    for (const auto& entry : current.goals[static_cast<size_t>(goal)].remember)
+        if (const auto* track = ctx.track(entry.track))
+            memory.remembered[entry.name] = track->id;
 }
 
 void Guide::stop()
@@ -46,6 +79,7 @@ bool Guide::tick(const Probe& probe)
         return false;
     const auto before = currentIndex;
     auto changed = false;
+    memory.observe(probe.arrangement(), false);
     const auto ctx = context(probe);
     for (int goal = 0; goal < numGoals(); ++goal)
     {
@@ -56,6 +90,7 @@ bool Guide::tick(const Probe& probe)
         {
             goalState = GoalState::reached; // also a skipped goal that is reached after all
             lastReachedGoal = goal;
+            remember(goal, probe);
             changed = true;
             // Optional goals in front of a reached one are passed by.
             for (int earlier = 0; earlier < goal; ++earlier)
@@ -150,6 +185,7 @@ void Walkthrough::start(std::vector<Hint> steps)
 void Walkthrough::stop()
 {
     hints.clear();
+    anchorName = {};
     currentPhase = Phase::idle;
     anchorBounds.reset();
     missing = false;
@@ -163,12 +199,14 @@ const Hint* Walkthrough::hint() const
 bool Walkthrough::needsNextButton() const
 {
     const auto* current = hint();
-    return current != nullptr && (current->advance == Advance::next || (missing && current->advance == Advance::click));
+    return current != nullptr
+        && (current->advance == Advance::next || (missing && (current->advance == Advance::click || current->advance == Advance::goalDone)));
 }
 
 void Walkthrough::advance()
 {
     ++position;
+    anchorName = {};
     entering = true;
     missing = false;
     anchorBounds.reset();
@@ -208,6 +246,10 @@ bool Walkthrough::tick(const Context& context, const AnchorResolver& anchors, Ac
         entering = false;
         for (const auto& action : step.before)
             actions.run(action);
+        // The way to the anchor only when it is not there already (a window that is open stays as it is).
+        if (! step.route.empty() && ! anchors.screenBounds(context.concreteAnchor(step.anchor)).has_value())
+            for (const auto& action : step.route)
+                actions.run(action);
         if (step.until.has_value())
             step.until->start(context);
         startedAt = nowMs;
@@ -216,14 +258,16 @@ bool Walkthrough::tick(const Context& context, const AnchorResolver& anchors, Ac
     }
 
     const auto& step = hints[static_cast<size_t>(position)];
-    const auto found = step.anchor.isNotEmpty() ? anchors.screenBounds(step.anchor) : std::nullopt;
+    // Resolved anew each time: "the selected track" may change while the step shows.
+    anchorName = step.anchor.isEmpty() ? juce::String() : context.concreteAnchor(step.anchor);
+    const auto found = anchorName.isNotEmpty() ? anchors.screenBounds(anchorName) : std::nullopt;
     if (currentPhase == Phase::waiting)
     {
         if (found.has_value() || step.anchor.isEmpty() || nowMs - startedAt >= anchorTimeoutMs)
         {
             currentPhase = Phase::showing;
             shownAt = nowMs;
-            missing = ! found.has_value() && step.anchor.isNotEmpty();
+            missing = ! found.has_value() && ! step.anchor.isEmpty();
             anchorBounds = found;
             changed = true;
         }

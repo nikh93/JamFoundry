@@ -39,6 +39,7 @@
 #include "ui/onboarding/IntroAnimation.h"
 #include "update/Updater.h"
 #include "ui/tutorial/TutorialHost.h"
+#include "ui/tutorial/TutorialManager.h"
 
 class MainComponent final : public juce::Component, public juce::FileDragAndDropTarget, public juce::ApplicationCommandTarget,
                             private juce::Timer, private juce::ChangeListener
@@ -72,11 +73,15 @@ public:
         writes the closing animation at its key moments, lets it end and writes the app as it is
         then (intro-end.png), then calls done. */
     void exportIntroPreviews(const juce::File&, std::function<void()> done);
-    /** Starts a built-in tutorial (--tutorial=<id>); false if there is none with this id. */
+    /** Starts a tutorial of the tutorial manager (--tutorial=<id>); false if there is
+        none with this id, it is broken or its requirements are not met (a message says why). */
     bool startTutorial(const juce::String& id);
-    /** --tutorial-preview: runs the tour on simulated devices, walks through every goal's
-        walkthrough and writes a picture of each step (tutorial-*.png), then calls done. */
-    void exportTutorialPreviews(const juce::File&, std::function<void()> done);
+    /** Opens a tutorial file for this session and starts it (--tutorial=<file>, menu). */
+    bool startTutorialFile(const juce::File&);
+    /** --tutorial-preview: runs a tutorial file (or the Rundgang) on simulated devices,
+        shows every goal's walkthrough step by step and writes a picture of each step
+        (tutorial-NN-….png) and report.json, then calls done. */
+    void exportTutorialPreviews(const juce::File& folder, const juce::File& tutorialFile, std::function<void()> done);
 
     // juce::ApplicationCommandTarget: every keyboard shortcut is a command (see ui/shortcuts).
     juce::ApplicationCommandTarget* getNextCommandTarget() override { return nullptr; }
@@ -166,6 +171,7 @@ private:
     /** Tutorials: the anchors and actions of the main window, and the menu of tutorials. */
     void configureTutorials();
     void showTutorialMenu();
+    void showTutorialProblems(const juce::String& title, const juce::StringArray& lines);
     /** Main views, chosen with the tabs in the header. */
     enum class View { rig, arrangement, library };
     void setView(View);
@@ -339,6 +345,9 @@ private:
     std::unique_ptr<nam::ui::IntroAnimation> intro;
     bool brandHidden = false; // while the intro's flying logo has not landed in the top bar
     // Last: the tutorial reads everything above and goes first.
+    std::unique_ptr<tutorial::TutorialManager> tutorialManager;
+    bool tutorialPreviewRunning = false;
+    std::shared_ptr<juce::FileChooser> tutorialChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;
     std::unique_ptr<tutorial::TutorialHost> tutorialHost;
 
