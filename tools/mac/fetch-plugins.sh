@@ -107,9 +107,34 @@ fetch() { # label repo tag asset-regex bundle...
 # BYOD (GPL-3): amps, pedals and cabinets from ChowDSP.
 fetch BYOD Chowdhury-DSP/BYOD "v$BYOD" '(mac|osx|macos).*\.(dmg|pkg|zip)$' BYOD.vst3
 
-# Dragonfly Reverb (GPL-3): Hall, Room, Plate and Early Reflections.
-fetch Dragonfly michaelwillis/dragonfly-reverb "$DRAGONFLY" '(mac|osx|macos|darwin).*\.(zip|dmg|pkg|tar\.(gz|xz))$' \
-    DragonflyHallReverb.vst3 DragonflyRoomReverb.vst3 DragonflyPlateReverb.vst3 DragonflyEarlyReflections.vst3
+# Dragonfly Reverb (GPL-3): Hall, Room, Plate and Early Reflections. Its Mac release is built for
+# Intel only, which an Apple Silicon app cannot load: built here from the same version's source
+# for both architectures (DPF, plain make). The Intel download is the fallback.
+build_dragonfly() {
+    local src="$work/dragonfly-src" flags="-arch x86_64 -arch arm64 -mmacosx-version-min=11.0"
+    git clone -q --depth 1 --branch "$DRAGONFLY" https://github.com/michaelwillis/dragonfly-reverb "$src" \
+        && git -C "$src" submodule update -q --init --recursive --depth 1 || return 1
+    local jobs make_flags
+    jobs="$(sysctl -n hw.ncpu 2>/dev/null || echo 2)"
+    make_flags=(NOOPT=true "CFLAGS=$flags" "CXXFLAGS=$flags" "LDFLAGS=$flags" -j"$jobs")
+    make -C "$src/dpf/dgl" FILE_BROWSER_DISABLED=true "${make_flags[@]}" > "$work/dragonfly-build.log" 2>&1 || return 1
+    local plugin
+    for plugin in hall-reverb room-reverb plate-reverb early-reflections; do
+        make -C "$src/plugins/dragonfly-$plugin" vst3 "${make_flags[@]}" >> "$work/dragonfly-build.log" 2>&1 || return 1
+    done
+    local bundle
+    for bundle in DragonflyHallReverb.vst3 DragonflyRoomReverb.vst3 DragonflyPlateReverb.vst3 DragonflyEarlyReflections.vst3; do
+        [ -d "$src/bin/$bundle" ] || return 1
+        rm -rf "$dest/$bundle"
+        ditto "$src/bin/$bundle" "$dest/$bundle"
+        fetched+=("$bundle ($(lipo -archs "$(find "$dest/$bundle/Contents/MacOS" -maxdepth 1 -type f | head -n 1)") built)")
+    done
+}
+if ! build_dragonfly; then
+    warn "Dragonfly: building from source failed, using the Intel-only release ($(tail -n 3 "$work/dragonfly-build.log" 2>/dev/null | tr '\n' ' '))"
+    fetch Dragonfly michaelwillis/dragonfly-reverb "$DRAGONFLY" '(mac|osx|macos|darwin).*\.(zip|dmg|pkg|tar\.(gz|xz))$' \
+        DragonflyHallReverb.vst3 DragonflyRoomReverb.vst3 DragonflyPlateReverb.vst3 DragonflyEarlyReflections.vst3
+fi
 curl_get -o "$licenses/DragonflyReverb-GPL3.txt" "https://raw.githubusercontent.com/michaelwillis/dragonfly-reverb/$DRAGONFLY/LICENSE" || warn "Dragonfly licence not downloaded"
 
 # TONE3000 (MIT): the official NAM plugin with the TONE3000 tone library.
