@@ -162,6 +162,10 @@ private:
         expectEquals(guide.currentGoal(), 0);
         expect(guide.confirmGoal(probe), "the current goal is confirmed");
         expectEquals(guide.currentGoal(), 1);
+        {
+            const auto progress = guide.progress();
+            expect(progress.reached == juce::StringArray { "a" } && progress.currentGoal == "b", "a confirmed goal is part of the saved state (and so of a checkpoint)");
+        }
         expect(guide.state(0) == Guide::GoalState::reached && guide.lastReached() == 0);
         expect(! guide.confirmGoal(probe), "an ordinary goal is not reached by Weiter");
         expectEquals(guide.currentGoal(), 1);
@@ -180,6 +184,9 @@ private:
         expectProblem(tutorialJson(goalJson(R"(,"steps":[{"say":"Das *hier","advance":{"on":"next"}}])")), "invalidMarkup", "/goals/0/steps/0/say");
         expectProblem(tutorialJson(goalJson().replace(R"("tips":["t"])", R"("tips":["[a](https://x.de"])")), "invalidMarkup", "/goals/0/tips/0");
         expectProblem(tutorialJson(goalJson()).replace(R"("intro":"I")", R"("intro":"*I")"), "invalidMarkup", "/intro");
+        expectProblem(tutorialJson(goalJson()).replace(R"("description":"D")", R"("description":"**D")"), "invalidMarkup", "/description");
+        expect(parseTutorial(tutorialJson(goalJson()).replace(R"("name":"Autor")", R"("name":"A*B")")).ok(), "author.name is plain text");
+        expectEquals(markup::plain("Ein **Test** mit [Link](https://example.org)."), juce::String("Ein Test mit Link."));
         expect(parseTutorial(tutorialJson(goalJson({}, R"({"type":"never"})", "**fett**, [Link](https://example.org) und\\n- Liste"))).ok());
 
         const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialContent");

@@ -24,6 +24,7 @@ public:
         std::function<bool()> audioInput;
         std::function<bool(const juce::String&)> hasPlugin;
         std::function<juce::String()> projectIdentity;
+        std::function<juce::String()> projectPath;
     };
     explicit AppProbe(Sources sourceFunctions) : sources(std::move(sourceFunctions)) {}
 
@@ -36,6 +37,7 @@ public:
     bool audioInput() const override { return sources.audioInput && sources.audioInput(); }
     bool hasPlugin(const juce::String& name) const override { return sources.hasPlugin && sources.hasPlugin(name); }
     juce::String projectIdentity() const override { return sources.projectIdentity ? sources.projectIdentity() : juce::String(); }
+    juce::String projectPath() const override { return sources.projectPath ? sources.projectPath() : juce::String(); }
 
 private:
     Sources sources;
@@ -50,7 +52,8 @@ public:
     TutorialHost(juce::Component& parent, const Probe&);
     ~TutorialHost() override;
 
-    /** Starts the tutorial; goals in `resume` (earlier progress) count as reached. `runPrepare`
+    /** Starts the tutorial; `resume` is the run kept earlier: its goals count as reached and its
+        skipped goals, added tracks and tips are back. `runPrepare`
         is false when the tutorial is only swapped for a changed file (hot reload): its prepare
         actions ran at the start and must not move the app's view again. */
     void start(Tutorial, const Progress& resume = {}, bool runPrepare = true);
@@ -67,6 +70,10 @@ public:
     std::function<void(const Tutorial&, const Progress&)> onProgress;
     /** The tutorial ended (finished and closed, or stopped): e.g. to leave its practice project. */
     std::function<void(const Tutorial&, bool finished)> onEnded;
+    /** "Tutorial neu beginnen" and "Zurück zum letzten Ziel" of the sidebar; the app asks and does it.
+        canGoBack: whether the second has a checkpoint to go to (without it the button is not shown). */
+    std::function<void()> onRestart, onGoBack;
+    std::function<bool()> canGoBack;
 
     // What the app supplies --------------------------------------------------------
     /** Why the walkthrough must wait now (the first-run assistant is open …); empty: it need not. */
@@ -124,6 +131,8 @@ private:
     /** Keys held down at this moment count as input (there is no global key listener). */
     void pollInput() noexcept;
     void refreshSidebar();
+    /** The guide's progress with the open project's file. */
+    [[nodiscard]] Progress currentProgress() const;
     void showCurrentStep();
     void log(const juce::String& event, int goal = -1, const juce::NamedValueSet& details = {});
     void goalChanged(int previous);

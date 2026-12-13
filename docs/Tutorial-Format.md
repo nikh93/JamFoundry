@@ -68,8 +68,9 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
 | Ziel-Ids und Merker-Namen sind je Datei eindeutig. | `duplicateId` |
 
 Texte sind in der Sprache `language`. Zeilenumbrüche bricht die Sidebar selbst um. Die Texte
-für Menschen außer `title`, `chapter`, `label` und `alt` kennen die **Auszeichnung** aus 2a; in allen
-anderen ist `*` ein gewöhnliches Zeichen.
+für Menschen außer `title`, `chapter`, `label` und `alt` kennen die **Auszeichnung** aus 2a, auch
+`description` (die Dialoge „Über ein Tutorial …“ und Import zeigen sie ohne die Zeichen). `author.name`
+ist ein Name und bleibt reiner Text; in allen anderen Feldern ist `*` ein gewöhnliches Zeichen.
 
 ### 2a. Auszeichnung
 
@@ -240,6 +241,11 @@ Jede Bedingung ist ein Objekt mit `type` und genau den Feldern dieses Typs:
 | `never` | – | nie (das Ziel lässt sich nur überspringen). |
 | `confirmed` | – | der Nutzer in der Sidebar „Weiter“ (oder F4) drückt. Nur als ganze Bedingung `done` eines Ziels (sonst `invalidValue`); für Erklärungen und „hör dir das an“. Ein solches Ziel hat statt „Überspringen“ den Knopf „Weiter“. |
 
+**Messungen nach dem Fortsetzen.** `changed`, `increased`, `decreased` und `event` messen ab dem
+Start des Durchgangs, auch eines fortgesetzten: Nach dem Schließen und erneuten Öffnen beginnt die
+Messung eines noch offenen Ziels neu (Anfangswert = Wert beim Fortsetzen, Ereigniszähler = 0).
+Angefangene Zählungen werden nicht gespeichert; gespeichert sind nur erreichte Ziele (siehe 11).
+
 Zu `compare`:
 - `op` ist `eq`, `ne`, `lt`, `le`, `gt` oder `ge`. Nur Abfragen vom Typ `number` erlauben die
   vier Größenvergleiche (`operatorNotAllowed`).
@@ -304,6 +310,29 @@ als `tutorial-progress.broken.json` beiseitegelegt; ein fehlgeschlagenes Schreib
 Fortschritt stammt von einer `version` kleiner als `keepsProgressFrom`: dann beginnt es neu.
 Fortschritt, der vor der Einführung der Autoren unter der bloßen `id` gespeichert wurde, schreibt
 die App beim ersten Lesen auf `jamfoundry.<id>` um.
+
+**Zustand des Durchgangs.** Der Durchgang (`run`) hält außer den erreichten Zielen und Merkern die
+übersprungenen Ziele (`skipped`), die während des Durchgangs hinzugekommenen Spuren (`added`), das
+aktuelle Ziel mit der Zahl seiner gezeigten Tipps (`current`, `tips`) und den Pfad der Projektdatei
+(`project`). Beim Fortsetzen sind sie wieder da; Messungen beginnen neu (Abschnitt 9). Bei
+`practice.project` = `current` vergleicht die App den gespeicherten Pfad mit dem offenen Projekt und
+bietet bei Abweichung an, das Projekt des Tutorials zu öffnen oder hier neu zu beginnen. Fehlt bei
+`blank` oder `file` die Übungsdatei eines begonnenen Tutorials, beginnt es neu.
+
+**Fortsetzen anbieten.** Lief beim Beenden der App ein Tutorial (oder wurde es in der Übung mit
+„Später“ verlassen), fragt die App beim nächsten Start nach Intro und Einrichtung „Tutorial
+fortsetzen?“ (Feld `resume` der Fortschrittsdatei); die Frage kommt einmal. Ein Tutorial, das man
+ausdrücklich schließt, wird nicht angeboten.
+
+**Neu beginnen und Rücksprung.** „Tutorial neu beginnen“ (Sidebar und Tutorial-Menü) verwirft den
+Durchgang, die Rücksprungpunkte und die Übung; „einmal abgeschlossen“ bleibt. Je erreichtem Ziel
+(und beim Start) legt die App in einer Übung (`blank`, `file`) selbst einen Rücksprungpunkt an
+(`tutorial-practice/<Tutorial>/checkpoints/<Ziel-Id>/`: Projekt mit Sound und Ansicht, dazu der
+Zustand des Durchgangs); der Autor schreibt nichts dafür. „Zurück zum letzten Ziel“ stellt nach
+Rückfrage den Stand beim Erreichen des letzten Ziels her; jeder weitere Druck geht ein Ziel weiter
+zurück, bis zum Start. Aufnahmen werden nicht kopiert. Im eigenen Projekt (`current`) gibt es
+keine Rücksprungpunkte. Sie bleiben nach dem Schließen der App und werden gelöscht, wenn das
+Tutorial fertig ist oder neu beginnt. Das Format hat dafür kein Feld.
 
 **Wieder offen.** Erreicht bleibt erreicht, mit zwei Ausnahmen:
 - `lostIf` des Ziels wird wahr (z. B. die angelegte Spur ist wieder gelöscht). Das Ziel ist wieder

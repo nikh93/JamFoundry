@@ -1,5 +1,6 @@
 #include <juce_core/juce_core.h>
 
+#include "ui/tutorial/Checkpoints.h"
 #include "ui/tutorial/Guide.h"
 #include "ui/tutorial/TutorialFormat.h"
 #include "ui/tutorial/TutorialManager.h"
@@ -97,6 +98,8 @@ public:
         languages();
         limits();
         legacyProgress();
+        resuming();
+        checkpoints();
     }
 
 private:
@@ -1289,6 +1292,169 @@ private:
             expectProblemIn(withImage("schwer.png"), options, "invalidValue", "/goals/0/image/file");
             folder.deleteRecursively();
         }
+    }
+
+    void resuming()
+    {
+        beginTest("A run keeps its whole state: skipped goals, added tracks, current goal, tips and project");
+        FakeProbe probe;
+        Tutorial tutorial;
+        tutorial.goals.push_back(goal("a", when::never()));
+        tutorial.goals.push_back(goal("b", when::never()));
+        auto third = goal("c", when::never());
+        third.tips = { "eins", "zwei" };
+        tutorial.goals.push_back(third);
+        Guide before;
+        before.start(tutorial, probe);
+        before.skipGoal();                                       // a
+        probe.state.tracks.push_back(daw::edit::makeTrack(probe.state, "neu"));
+        before.tick(probe);
+        before.skipGoal();                                       // b
+        before.tick(probe);
+        before.nextTip();
+        auto kept = before.progress();
+        kept.projectPath = "/projekte/mein.tonproj";
+        expect(kept.skipped == juce::StringArray { "a", "b" });
+        expectEquals(static_cast<int>(kept.added.size()), 1);
+        expectEquals(kept.currentGoal, juce::String("c"));
+        expectEquals(kept.tips, 1);
+
+        const auto root = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryResumeTests");
+        root.deleteRecursively();
+        const auto file = root.getChildFile("progress.json");
+        {
+            TutorialManager manager(file);
+            manager.saveProgress("x.a", 1, kept);
+        }
+        TutorialManager again(file);
+        const auto read = again.savedProgress("x.a");
+        expect(read == kept, "everything comes back from the file");
+        expectEquals(read.projectPath, juce::String("/projekte/mein.tonproj"));
+
+        Guide after;
+        after.start(tutorial, probe, read);
+        expect(after.state(0) == Guide::GoalState::skipped && after.state(1) == Guide::GoalState::skipped);
+        expectEquals(after.currentGoal(), 2);
+        expectEquals(after.tipsShown(), 1, "the tips shown stay shown");
+        expectEquals(static_cast<int>(after.tutorialMemory().added.size()), 1, "the added tracks are known again");
+        expect(after.tutorialMemory().added == kept.added);
+        expect(after.progress().skipped == kept.skipped);
+
+        Guide elsewhere;
+        auto other = read;
+        other.currentGoal = "a";   // not the goal it ends up at: no tips
+        elsewhere.start(tutorial, probe, other);
+        expectEquals(elsewhere.tipsShown(), 0);
+
+        beginTest("Measurements begin anew when the run goes on");
+        Tutorial measuring;
+        measuring.goals.push_back(goal("done", when::never()));
+        measuring.goals.push_back(goal("tracks", when::changed([](const Context& c) { return c.arrangement().tracks.size(); })));
+        measuring.goals.push_back(goal("event", when::event("sound.savedAs")));
+        FakeProbe app;
+        Guide first;
+        first.start(measuring, app);
+        first.post("sound.savedAs");   // counted in the first run only
+        app.state.tracks.push_back(daw::edit::makeTrack(app.state, "eins"));
+        Progress resume;
+        resume.reached.add("done");
+        Guide second;
+        second.start(measuring, app, resume);   // the app closed and opened again with one track
+        second.tick(app);
+        expect(second.state(1) == Guide::GoalState::open, "the track that was there before does not count");
+        expect(second.state(2) == Guide::GoalState::open, "the event of the first run does not count");
+        app.state.tracks.push_back(daw::edit::makeTrack(app.state, "zwei"));
+        second.post("sound.savedAs");
+        second.tick(app);
+        expect(second.state(1) == Guide::GoalState::reached && second.state(2) == Guide::GoalState::reached, "both count from the resume on");
+
+        beginTest("The tutorial to offer at the next start is the one running when the app closed");
+        const auto folder = root.getChildFile("tutorials");
+        folder.createDirectory();
+        folder.getChildFile("a.tutorial.json").replaceWithText(tutorialJson(goalJson("g", R"({"type":"never"})")));
+        TutorialManager manager(root.getChildFile("offers.json"));
+        manager.setFolders({ folder });
+        expectEquals(manager.resumeOffer(), juce::String(), "nothing running, nothing to offer");
+        manager.setResumeOffer("x.t");
+        expectEquals(manager.resumeOffer(), juce::String(), "a tutorial without a run has nothing to go on with");
+        manager.saveProgress("x.t", 1, { { "g" }, {}, false });
+        expectEquals(manager.resumeOffer(), juce::String("x.t"));
+        {
+            TutorialManager restarted(root.getChildFile("offers.json"));
+            restarted.setFolders({ folder });
+            expectEquals(restarted.resumeOffer(), juce::String("x.t"), "it survives the restart");
+            restarted.clearResumeOffer("x.other");
+            expectEquals(restarted.resumeOffer(), juce::String("x.t"), "only the named tutorial takes it back");
+            restarted.clearResumeOffer("x.t");
+        }
+        {
+            TutorialManager restarted(root.getChildFile("offers.json"));
+            restarted.setFolders({ folder });
+            expectEquals(restarted.resumeOffer(), juce::String(), "taken back");
+            expect(restarted.status("x.t") == TutorialManager::Status::begun, "the run stays (the menu keeps \"begonnen\")");
+            restarted.setResumeOffer("x.t");
+            restarted.saveProgress("x.t", 1, { { "g" }, {}, true });
+            expectEquals(restarted.resumeOffer(), juce::String(), "finishing takes it back");
+            restarted.saveProgress("x.t", 1, { { "g" }, {}, false });
+            restarted.setResumeOffer("x.t");
+            restarted.resetRun("x.t");
+            expectEquals(restarted.resumeOffer(), juce::String(), "so does beginning anew");
+        }
+        root.deleteRecursively();
+    }
+
+    void checkpoints()
+    {
+        beginTest("Checkpoints: one per goal, back goes one goal further each press, down to the start");
+        const auto root = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryCheckpointTests");
+        root.deleteRecursively();
+        const auto folder = root.getChildFile("checkpoints");
+        const auto progressWith = [](const juce::StringArray& reached)
+        {
+            Progress progress;
+            progress.reached = reached;
+            progress.currentGoal = "next";
+            progress.tips = 2;
+            return progress;
+        };
+        {
+            Checkpoints points(folder);
+            expect(! points.canGoBack(), "nothing yet");
+            expect(! points.stepBack().has_value());
+            points.folderFor(Checkpoints::startGoal).createDirectory();
+            points.push(Checkpoints::startGoal, progressWith({}));
+            points.folderFor("a").createDirectory();
+            points.folderFor("a").getChildFile("Uebung.tonproj").replaceWithText("a");
+            points.push("a", progressWith({ "a" }));
+            points.push("b", progressWith({ "a", "b" }));
+            expectEquals(static_cast<int>(points.entries().size()), 3);
+            expect(points.canGoBack());
+        }
+        Checkpoints points(folder);
+        expectEquals(static_cast<int>(points.entries().size()), 3, "they survive closing the app");
+        expect(points.entries()[2].progress == progressWith({ "a", "b" }), "with the state of the run");
+        expect(folder.getChildFile("a").getChildFile("Uebung.tonproj").existsAsFile());
+
+        auto step = points.stepBack();
+        expect(step.has_value() && step->goal == "b", "the first press: the state when the last goal was reached");
+        expectEquals(static_cast<int>(points.entries().size()), 3, "nothing is dropped yet");
+        step = points.stepBack();
+        expect(step.has_value() && step->goal == "a" && step->progress.reached == juce::StringArray { "a" }, "the second: one goal further back");
+        expect(! folder.getChildFile("b").exists(), "the newer checkpoint is gone");
+        expect(points.peekBack().has_value() && points.peekBack()->goal == Checkpoints::startGoal);
+        step = points.stepBack();
+        expect(step.has_value() && step->goal == Checkpoints::startGoal && step->progress.reached.isEmpty(), "down to the start");
+        expect(! points.canGoBack() && ! points.stepBack().has_value(), "and no further");
+
+        points.push("a", progressWith({ "a" }));
+        expect(points.canGoBack(), "a goal reached after going back makes a new checkpoint");
+        expectEquals(static_cast<int>(points.entries().size()), 2);
+        points.stepBack();
+        expect(points.stepBack().has_value() == true && ! points.canGoBack());
+        points.clear();
+        expect(! folder.exists() && points.entries().empty(), "clearing removes the files");
+        expect(Checkpoints(folder).entries().empty());
+        root.deleteRecursively();
     }
 
     void legacyProgress()

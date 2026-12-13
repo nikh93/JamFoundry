@@ -15,6 +15,7 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
     memory = {};
     memory.observe(probe.arrangement(), true);
     memory.remembered = resume.remembered;
+    memory.added = resume.added;
     tips = 0;
     lastReachedGoal = -1;
     lastLostGoal = -1;
@@ -26,9 +27,16 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
         const auto& spec = current.goals[static_cast<size_t>(goal)];
         if (resume.reached.contains(spec.id))
             states[static_cast<size_t>(goal)] = GoalState::reached;
+        else if (resume.skipped.contains(spec.id))
+            states[static_cast<size_t>(goal)] = GoalState::skipped;
         else if (! unmetRequirements(spec.needs, context(probe)).isEmpty())
             states[static_cast<size_t>(goal)] = GoalState::skipped;
     }
+    // Optional goals in front of a reached one were passed by (the saved list holds required goals only).
+    if (const auto last = std::find(states.rbegin(), states.rend(), GoalState::reached); last != states.rend())
+        for (auto goal = static_cast<int>(states.rend() - last) - 1; goal-- > 0;)
+            if (states[static_cast<size_t>(goal)] == GoalState::open && current.goals[static_cast<size_t>(goal)].optional)
+                states[static_cast<size_t>(goal)] = GoalState::skipped;
     for (int goal = 0; goal < numGoals(); ++goal)
     {
         const auto& spec = current.goals[static_cast<size_t>(goal)];
@@ -38,6 +46,9 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
             spec.lostIf->start(context(probe));
     }
     updateCurrent(probe);
+    // Going on at the same goal: its tips stay shown.
+    if (currentIndex >= 0 && resume.currentGoal == current.goals[static_cast<size_t>(currentIndex)].id)
+        tips = juce::jlimit(0, static_cast<int>(current.goals[static_cast<size_t>(currentIndex)].tips.size()), resume.tips);
 }
 
 void Guide::lose(int goal, const Probe& probe)
@@ -96,7 +107,14 @@ juce::StringArray Guide::skippedIds() const
 
 Progress Guide::progress() const
 {
-    return { reachedIds(), memory.remembered, isFinished(), skippedIds() };
+    Progress now { reachedIds(), memory.remembered, isFinished(), skippedIds() };
+    now.added = memory.added;
+    if (currentIndex >= 0)
+    {
+        now.currentGoal = current.goals[static_cast<size_t>(currentIndex)].id;
+        now.tips = tips;
+    }
+    return now;
 }
 
 void Guide::remember(int goal, const Probe& probe)

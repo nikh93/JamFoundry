@@ -3700,6 +3700,13 @@ void MainComponent::introFinished()
             if (safe != nullptr)
                 safe->offerTutorialAfterSetup();
         });
+    else
+        // Not together with that offer: a tutorial that was running when the app closed is offered again.
+        juce::Timer::callAfterDelay(600, [safe = juce::Component::SafePointer<MainComponent>(this)]
+        {
+            if (safe != nullptr)
+                safe->offerTutorialResume();
+        });
 }
 
 void MainComponent::exportSetupPreviews(const juce::File& folder, std::function<void()> done)

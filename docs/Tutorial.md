@@ -128,6 +128,21 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 - `enterPractice` merkt sich den Sound des Nutzers immer, sobald sich Projekt oder Sound ändern, und
   setzt ihn beim Verlassen zurück.
 
+## Fortsetzen, Neu beginnen, Rücksprung
+
+- `Progress` trägt den ganzen Durchgang (`skipped`, `added`, `currentGoal`, `tips`, `projectPath`);
+  `progressToVar`/`progressFromVar` (`Checkpoints.h`) schreiben und lesen ihn, für das `run` der
+  Fortschrittsdatei wie für die Rücksprungpunkte. `Probe::projectPath()` liefert den Pfad der
+  Projektdatei (stabil über Neustarts, anders als `projectIdentity`).
+- `TutorialManager::resumeOffer`/`setResumeOffer`/`clearResumeOffer`: das Feld `resume` der
+  Fortschrittsdatei; `MainComponent::offerTutorialResume` fragt nach dem Intro.
+- `MainComponent::startTutorial` prüft Übungsdatei und Projektpfad (Frage „Dieses Projekt öffnen /
+  Hier neu beginnen“), dann `launchTutorial`. `restartTutorial` und `goBackInTutorial` hängen an den
+  Sidebar-Knöpfen (`TutorialHost::onRestart`, `onGoBack`, `canGoBack`).
+- `Checkpoints` (ohne Komponenten) führt `checkpoints/index.json`; die App schreibt das Projekt mit
+  `ArrangementController::saveCopy` in den Ordner je Ziel und stellt es wieder her, indem sie es
+  über die Projektdatei der Übung kopiert und öffnet.
+
 ## Ordner, Ersetzen, Fortschritt
 
 - `TutorialManager::setFolders`: erst `resources/tutorials`, dann `tutorials` im Einstellungsordner

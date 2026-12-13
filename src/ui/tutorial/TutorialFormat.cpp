@@ -260,7 +260,7 @@ public:
                 tutorial.author.name = string(*author, "/author", "name");
             }
         tutorial.id = tutorial.localId.isNotEmpty() && tutorial.author.id.isNotEmpty() ? fullId(tutorial.author.id, tutorial.localId) : juce::String();
-        tutorial.description = string(*object, "", "description");
+        tutorial.description = richString(*object, "", "description");
         tutorial.minutes = integer(*object, "", "minutes", 1, maximumMinutes);
         tutorial.difficulty = choice(*object, "", "difficulty", difficulties);
         tutorial.version = integer(*object, "", "version", 1, std::numeric_limits<int>::max());
