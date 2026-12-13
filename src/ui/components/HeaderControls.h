@@ -22,6 +22,9 @@ public:
     [[nodiscard]] int selected() const noexcept { return current; }
     /** Width that shows every label without squeezing. */
     [[nodiscard]] int idealWidth() const;
+    /** Where a tab is (local coordinates), e.g. for a tutorial pointing at it. */
+    [[nodiscard]] juce::Rectangle<int> tabArea(int index) const { return segment(index).getSmallestIntegerContainer(); }
+    [[nodiscard]] int numTabs() const noexcept { return static_cast<int>(tabs.size()); }
 
     /** The user picked a tab. */
     std::function<void(int)> onChange;

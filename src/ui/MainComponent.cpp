@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "tutorial/TutorialPackage.h"
 #include "daw/Accompaniment.h"
 #include "daw/GuitarSampler.h"
 #include "daw/Organ.h"
@@ -403,6 +404,7 @@ MainComponent::MainComponent()
     juce::LookAndFeel::setDefaultLookAndFeel(&lookAndFeel);
     settingsButton.setTooltip(uiText("Einstellungen: Audio, Modellordner, FFmpeg, Aufnahme-Latenz, Plugins und Updates"));
     shortcutsButton.setTooltip(uiText("Tastenkürzel ansehen und frei belegen (F1)"));
+    tutorialButton.setTooltip(uiText("Tutorials: Schritt für Schritt durch JamFoundry, mit Tipps und Vorführung"));
     audioChip.onClick = [this] { showAudioSettings(); };
     audioChip.setTooltip(uiText("Aktuelles Audiogerät – Klick öffnet die Einstellungen"));
     liveHint.setJustificationType(juce::Justification::centredLeft);
@@ -430,7 +432,7 @@ MainComponent::MainComponent()
     status.setText(uiText("Bereit"), juce::dontSendNotification); status.setColour(juce::Label::textColourId, Theme::subduedText()); status.setFont(Theme::font(13.5f)); status.setMinimumHorizontalScale(0.9f); addAndMakeVisible(status);
     latency.setColour(juce::Label::textColourId, Theme::subduedText()); latency.setFont(Theme::font(13.5f)); latency.setJustificationType(juce::Justification::centredRight); addAndMakeVisible(latency);
     addAndMakeVisible(audioChip);
-    for (juce::TextButton* b : std::initializer_list<juce::TextButton*> { &settingsButton, &shortcutsButton })
+    for (juce::TextButton* b : std::initializer_list<juce::TextButton*> { &settingsButton, &shortcutsButton, &tutorialButton })
     {
         b->setWantsKeyboardFocus(false); // keys belong to the shortcuts (Space, Tab, W ...)
         addAndMakeVisible(*b);
@@ -475,6 +477,7 @@ MainComponent::MainComponent()
     for (auto* toggle : { &wahEnabled, &chorusEnabled, &delayEnabled, &reverbEnabled }) addAndMakeVisible(*toggle);
     effectParameters.onStateChanged = [this](const SoundState& state)
     {
+        tutorial::post("rig.parameter");
         const auto ampState = captureSoundState(false);
         // The panel moves only the compressor (pedal or studio position); the
         // rest of the chain stays as edited in the signal chain.
@@ -514,6 +517,7 @@ MainComponent::MainComponent()
     addAndMakeVisible(ampImagePanel);
     settingsButton.onClick = [this] { showSettings(1); };
     shortcutsButton.onClick = [this] { showShortcuts(); };
+    tutorialButton.onClick = [this] { showTutorialMenu(); };
     namEnabled.setToggleState(true, juce::dontSendNotification); irEnabled.setToggleState(true, juce::dontSendNotification);
     namEnabled.onClick = [this] { currentSound.namBypassed = !namEnabled.getToggleState(); audioEngine.setNamBypassed(currentSound.namBypassed); };
     irEnabled.onClick = [this] { currentSound.irBypassed = !irEnabled.getToggleState(); audioEngine.setIrBypassed(currentSound.irBypassed); };
@@ -645,6 +649,7 @@ MainComponent::MainComponent()
             if (auto sound=SoundState::fromValueTree(saved); sound && (sound->rigId.isEmpty() || rigLibrary.find(sound->rigId)))
                 applySoundState(*sound);
     configureArrangement();
+    configureTutorials();
     // Recordings are shifted by the interface's measured latency once the assistant has measured it.
     arrangementController.setMeasuredDeviceLatency([this] { return audioEngine.measuredRoundTripSamples(); });
     setUpCommands();
@@ -772,6 +777,7 @@ juce::String MainComponent::problemReportState()
 
 MainComponent::~MainComponent()
 {
+    tutorialHost.reset();
     intro.reset();
     setupWizard.reset();
     tone3000Prompt.reset();
@@ -797,12 +803,16 @@ MainComponent::~MainComponent()
     uiState.removeChild(uiState.getChildWithName("arrangementView"),nullptr);
     auto arrangementState = arrangementView.saveState();
     arrangementState.setProperty("visible", arrangementVisible, nullptr);
+    // A tutorial's practice is not what the next start opens: the user's own project and sound are.
+    if (practiceReturn.has_value() && arrangementController.projectFile().isAChildOf(practiceFolder(practiceReturn->tutorialId)))
+        arrangementState.setProperty("project", practiceReturn->project.existsAsFile() ? practiceReturn->project.getFullPathName() : juce::String(), nullptr);
     uiState.addChild(arrangementState,-1,nullptr);
     uiState.removeChild(uiState.getChildWithName("lastRigSound"),nullptr);
     {
         // The live sound, chain and plugins included, comes back on the next start.
         juce::ValueTree lastRig("lastRigSound");
-        lastRig.addChild(captureSoundState().toValueTree(),-1,nullptr);
+        const auto practiceSound = practiceReturn.has_value() ? practiceReturn->sound : std::nullopt;
+        lastRig.addChild((practiceSound.has_value() ? *practiceSound : captureSoundState()).toValueTree(),-1,nullptr);
         uiState.addChild(lastRig,-1,nullptr);
     }
     pluginEditors.clear(); // plugin windows close before the plugins go away with the engine
@@ -836,6 +846,7 @@ void MainComponent::configurePresetBrowser()
             presetBrowser.setSelectedPreset(*id);
             if (const auto* preset = presetManager.find(*id))
                 status.setText("Sound gespeichert: " + preset->name, juce::dontSendNotification);
+            tutorial::post("sound.savedAs");
         }
     };
     presetBrowser.onLoad = [this] (const juce::Uuid& id)
@@ -872,7 +883,7 @@ void MainComponent::configurePresetBrowser()
         presetBrowser.setSelectedPreset({});
         status.setText(uiText("Sound gelöscht"), juce::dontSendNotification);
     };
-    presetBrowser.onABSelectionChanged = [this] (bool useA) { switchAB(useA); };
+    presetBrowser.onABSelectionChanged = [this] (bool useA) { switchAB(useA); tutorial::post("sound.ab"); };
     presetBrowser.refresh();
 }
 
@@ -935,6 +946,7 @@ void MainComponent::timerCallback()
     updateChainStrip();
     updateAudioChip();
     refreshAmpImage();
+    checkProjectSound();
     // The hint names the rig's input, which re-amping replaces during playback.
     const auto* reamp = arrangementController.state().reampTrack();
     liveHint.setText(reamp != nullptr
@@ -1642,6 +1654,10 @@ void MainComponent::importModels(const juce::Array<juce::File>& selection, bool 
 
 bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files)
 {
+    // Tutorial files and packages are imported in every view.
+    if (std::any_of(files.begin(), files.end(), [](const juce::String& path)
+                    { return tutorial::isTutorialFile(juce::File(path)) || tutorial::isTutorialPackage(juce::File(path)); }))
+        return true;
     if (view == View::arrangement)
         return false; // the arrangement takes audio drops itself
     for (const auto& path : files)
@@ -1652,10 +1668,16 @@ bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files)
 
 void MainComponent::filesDropped(const juce::StringArray& paths, int, int)
 {
-    juce::Array<juce::File> files;
+    juce::Array<juce::File> files, tutorials;
     for (const auto& path : paths)
-        files.add(juce::File(path));
-    importModels(files, true);
+    {
+        const juce::File file(path);
+        (tutorial::isTutorialFile(file) || tutorial::isTutorialPackage(file) ? tutorials : files).add(file);
+    }
+    if (! tutorials.isEmpty())
+        importTutorials(tutorials);
+    if (! files.isEmpty() && view != View::arrangement)
+        importModels(files, true);
 }
 
 std::vector<juce::Component*> MainComponent::rigComponents()
@@ -1714,6 +1736,10 @@ void MainComponent::configureArrangement()
         });
     // A recording of the rig keeps the rig's sound: thawed, its dry original plays through it.
     arrangementController.setRigSound([this] { return captureSoundState().toValueTree(); });
+    // A project keeps the live sound and the view: saved with it, restored when it is opened.
+    arrangementController.setSessionHooks([this] { return captureProjectSession(); },
+                                          [this](const juce::ValueTree& session) { restoreProjectSession(session); });
+    arrangementView.beforeAutosave = [this] { checkProjectSound(); };
     arrangementController.setReturnDefaults([](int slot)
     {
         // Returns start 100 % wet: A hall, B delay, C plate, D slapback.
@@ -1789,7 +1815,12 @@ void MainComponent::configureArrangement()
     };
 
     const auto saved = audioEngine.appSettings().loadUiState().getChildWithName("arrangementView");
-    arrangementView.restoreState(saved);
+    {
+        // The last project comes back with the live sound as it was when the app closed.
+        const juce::ScopedValueSetter<SessionRestore> startup(sessionRestore, SessionRestore::startup);
+        arrangementView.restoreState(saved);
+    }
+    projectSoundSeen = captureSoundState(false).toValueTree();
     setView(saved.isValid() && static_cast<bool>(saved.getProperty("visible", false)) ? View::arrangement : View::rig);
 }
 
@@ -1948,6 +1979,110 @@ void MainComponent::setView(View next)
     repaint();
 }
 
+//==============================================================================
+juce::ValueTree MainComponent::captureProjectSession()
+{
+    juce::ValueTree session("Session");
+    // The sound, with the files of its models: library ids differ between computers.
+    juce::ValueTree soundNode("Sound");
+    const auto sound = captureSoundState();
+    const auto resources = defaultAssetsDirectory().getParentDirectory();
+    const auto describe = [&](const char* prefix, LibraryManager& library, const juce::String& id)
+    {
+        if (const auto* item = library.find(juce::Uuid(id)); item != nullptr)
+        {
+            soundNode.setProperty(juce::String(prefix) + "File", item->linkedFile.getFullPathName(), nullptr);
+            if (item->linkedFile.isAChildOf(resources))
+                soundNode.setProperty(juce::String(prefix) + "Shipped", item->linkedFile.getRelativePathFrom(resources).replaceCharacter('\\', '/'), nullptr);
+        }
+    };
+    describe("nam", namLibrary, sound.namId);
+    describe("ir", irLibrary, sound.irId);
+    soundNode.addChild(sound.toValueTree(), -1, nullptr);
+    session.addChild(soundNode, -1, nullptr);
+
+    juce::ValueTree viewNode("View");
+    viewNode.setProperty("view", view == View::rig ? "rig" : view == View::library ? "library" : "arrangement", nullptr);
+    session.addChild(viewNode, -1, nullptr);
+    session.addChild(arrangementView.projectView(), -1, nullptr);
+    return session;
+}
+
+std::optional<SoundState> MainComponent::soundFromProject(const juce::ValueTree& soundNode, juce::StringArray& missing)
+{
+    auto sound = SoundState::fromValueTree(soundNode.getChild(0));
+    if (! sound.has_value())
+        return std::nullopt;
+    if (sound->rigId.isNotEmpty() && rigLibrary.find(sound->rigId) == nullptr)
+        sound->rigId.clear(); // a factory sound this app does not have: the settings still apply
+    const auto resources = defaultAssetsDirectory().getParentDirectory();
+    const auto resolve = [&](const char* prefix, LibraryManager& library, juce::String& id, bool bypassed, const juce::String& what)
+    {
+        if (id.isEmpty())
+            return;
+        if (const auto* item = library.find(juce::Uuid(id)); item != nullptr && ! item->isMissing())
+            return;
+        juce::Array<juce::File> candidates;
+        if (const auto shipped = soundNode.getProperty(juce::String(prefix) + "Shipped").toString(); shipped.isNotEmpty())
+            candidates.add(resources.getChildFile(shipped));
+        if (const auto file = soundNode.getProperty(juce::String(prefix) + "File").toString(); juce::File::isAbsolutePath(file))
+            candidates.add(juce::File(file));
+        for (const auto& candidate : candidates)
+            for (const auto& item : library.items())
+                if (item.linkedFile == candidate && ! item.isMissing())
+                {
+                    id = item.id.toString();
+                    return;
+                }
+        if (! bypassed)
+            missing.add(what + uiText(" „") + juce::File(soundNode.getProperty(juce::String(prefix) + "File").toString()).getFileName() + uiText("“"));
+    };
+    resolve("nam", namLibrary, sound->namId, sound->namBypassed, uiText("Amp-Modell"));
+    resolve("ir", irLibrary, sound->irId, sound->irBypassed, uiText("Box/IR"));
+    return sound;
+}
+
+void MainComponent::restoreProjectSession(const juce::ValueTree& session)
+{
+    projectHadSound = false;
+    if (session.isValid())
+    {
+        if (sessionRestore != SessionRestore::startup)
+        {
+            juce::StringArray missing;
+            if (const auto sound = soundFromProject(session.getChildWithName("Sound"), missing))
+            {
+                applySoundState(*sound);
+                projectHadSound = true;
+                if (! missing.isEmpty())
+                    status.setText(uiText("Projekt-Sound: nicht gefunden: ") + missing.joinIntoString(", "), juce::dontSendNotification);
+            }
+        }
+        arrangementView.restoreProjectView(session.getChildWithName("ArrangementView"));
+        if (sessionRestore == SessionRestore::tutorial)
+        {
+            const auto saved = session.getChildWithName("View").getProperty("view").toString();
+            setView(saved == "rig" ? View::rig : saved == "library" ? View::library : View::arrangement);
+        }
+    }
+    // What the project was opened with is saved; a change from here on is unsaved.
+    projectSoundSeen = captureSoundState(false).toValueTree();
+}
+
+void MainComponent::checkProjectSound()
+{
+    const auto now = captureSoundState(false).toValueTree();
+    if (now.isEquivalentTo(projectSoundSeen))
+        return;
+    projectSoundSeen = now;
+    // An empty project without a file has nothing to keep yet.
+    if ((arrangementController.projectFile().existsAsFile() || ! arrangementController.state().isBlank()) && ! arrangementController.hasUnsavedChanges())
+    {
+        arrangementController.markDirty();
+        arrangementView.updateProjectName();
+    }
+}
+
 void MainComponent::openProject(const juce::File& file)
 {
     arrangementView.autosave();
@@ -2065,6 +2200,17 @@ bool MainComponent::perform(const InvocationInfo& info)
         case nam::ui::commands::toggleView: setView(view == View::rig ? View::arrangement : View::rig); return true;
         case nam::ui::commands::showShortcuts: showShortcuts(); return true;
         case nam::ui::commands::wahMouse: toggleMouseWah(); return true;
+        case nam::ui::commands::tutorialTip:
+            if (tutorialHost == nullptr || ! tutorialHost->isActive())
+                return false;
+            tutorialHost->tip();
+            return true;
+        case nam::ui::commands::tutorialShowMe:
+            if (tutorialHost == nullptr || ! tutorialHost->isActive())
+                return false;
+            tutorialHost->toggleWalkthrough();
+            return true;
+        case nam::ui::commands::tutorialNext: return tutorialHost != nullptr && tutorialHost->isActive() && tutorialHost->nextIfOffered();
         default: return arrangementVisible && arrangementView.performCommand(info.commandID);
     }
 }
@@ -2761,6 +2907,9 @@ void MainComponent::resized()
     auto area = getLocalBounds();
     topBar = area.removeFromTop(54);
     statusBar = area.removeFromBottom(30);
+    // The tutorial's sidebar takes the right edge below the top bar (or floats over it on narrow windows).
+    if (tutorialHost != nullptr)
+        area = tutorialHost->place(area);
     {
         auto bar = topBar.reduced(16, 0);
         brandArea = bar.removeFromLeft(176);
@@ -2770,6 +2919,8 @@ void MainComponent::resized()
         settingsButton.setBounds(bar.removeFromRight(36).withSizeKeepingCentre(36, 32));
         bar.removeFromRight(6);
         shortcutsButton.setBounds(bar.removeFromRight(36).withSizeKeepingCentre(36, 32));
+        bar.removeFromRight(6);
+        tutorialButton.setBounds(bar.removeFromRight(104).withSizeKeepingCentre(104, 32));
         bar.removeFromRight(12);
         bar.removeFromLeft(16);
         const auto chipWidth = juce::jmin(audioChip.idealWidth(), bar.getWidth());
@@ -3464,6 +3615,7 @@ void MainComponent::finishSetup(bool completed)
     // The rig the assistant set up, and the picture that opens after the animation, are what the
     // next start shows, even if this one never closes cleanly.
     saveRigState();
+    offerTutorialAfterIntro = true;
     audioEngine.diagnosticLog().log(Logger::Level::info, juce::String("[Setup] assistant ") + (completed ? "completed" : "skipped")
                                     + "; " + audioSummary());
     // Not from inside the assistant's own button callback: it is about to go.
@@ -3541,6 +3693,13 @@ void MainComponent::introFinished()
         setView(View::rig);
         setAmpImageShown(true);
     }
+    // After the first-run assistant: the tutorial meant for a first look is offered once.
+    if (std::exchange(offerTutorialAfterIntro, false))
+        juce::Timer::callAfterDelay(600, [safe = juce::Component::SafePointer<MainComponent>(this)]
+        {
+            if (safe != nullptr)
+                safe->offerTutorialAfterSetup();
+        });
 }
 
 void MainComponent::exportSetupPreviews(const juce::File& folder, std::function<void()> done)
@@ -3613,6 +3772,7 @@ void MainComponent::exportSetupPreviews(const juce::File& folder, std::function<
 void MainComponent::exportIntroPreviews(const juce::File& folder, std::function<void()> done)
 {
     folder.createDirectory();
+    tutorialOfferSuppressed = true; // the pictures show the app, not the offer
     juce::Component::SafePointer<MainComponent> self(this);
     const auto shot = [self, folder](const juce::String& name)
     {

@@ -1,0 +1,94 @@
+#pragma once
+
+#include "TutorialFormat.h"
+
+namespace tutorial
+{
+/** The tutorials the app knows: every "*.tutorial.json" in its folders and
+    one folder down, where an imported tutorial lives ("<id>/<file>"). The
+    shipped resources/tutorials come first, then the user's folder, whose
+    files replace shipped ones with the same id; files opened by hand for this
+    session come last. A broken file never replaces a valid one; it is listed
+    as broken. Keeps the progress of each tutorial in a JSON file. No components. */
+class TutorialManager
+{
+public:
+    enum class Status { fresh, begun, finished };
+
+    struct Entry
+    {
+        juce::String id;           // empty if the file is broken before its id
+        juce::String title, chapter;
+        int order = 0;
+        int version = 0;
+        int keepsProgressFrom = 1;
+        juce::StringArray after;
+        bool offerAfterSetup = false;
+        /** Written for a newer catalog: this app cannot run it (an update can). */
+        bool catalogTooNew = false;
+        juce::File file;
+        juce::Time modified;
+        bool openedByHand = false;
+        std::vector<Diagnostic> diagnostics;
+        [[nodiscard]] bool valid() const noexcept;
+    };
+
+    explicit TutorialManager(juce::File progressFile);
+
+    /** The folders to scan, in order (later ones replace earlier ids). */
+    void setFolders(juce::Array<juce::File>);
+    /** Reads the folders anew (files opened by hand stay). */
+    void rescan();
+    /** Valid entries sorted by order and title, then broken ones. */
+    [[nodiscard]] const std::vector<Entry>& entries() const noexcept { return list; }
+    [[nodiscard]] const Entry* find(const juce::String& id) const;
+    /** Adds a file for this session (it replaces an entry with the same id). */
+    const Entry& addFile(const juce::File&);
+
+    /** The tutorial built anew from its file; nothing if the file is broken now. */
+    [[nodiscard]] Loaded load(const juce::String& id) const;
+
+    /** The language tutorials are loaded in ("de" is the files' own). A
+        tutorial without a translation into it is loaded in its own language. */
+    void setLanguage(const juce::String&);
+    [[nodiscard]] const juce::String& language() const noexcept { return lang; }
+
+    /** Looks for added, removed and changed files (hot reload while writing a
+        tutorial); rescans if there are any and returns the ids whose file changed. */
+    juce::StringArray poll();
+
+    // Order between tutorials -----------------------------------------------------
+    /** The tutorial to recommend once `id` is done: one that names it in
+        "after", is not finished and whose other prerequisites are; empty if none. */
+    [[nodiscard]] juce::String recommendedAfter(const juce::String& id) const;
+    /** The titles of the tutorials `id` names in "after" that are not finished. */
+    [[nodiscard]] juce::StringArray missingBefore(const juce::String& id) const;
+    /** The tutorial offered after the first-run assistant: offered, valid,
+        never started; the lowest order wins. Empty if none. */
+    [[nodiscard]] juce::String offerAfterSetup() const;
+
+    // Progress -----------------------------------------------------------------
+    [[nodiscard]] Status status(const juce::String& id) const;
+    /** What was kept of the tutorial; empty if it never ran or was kept by a
+        version older than the tutorial's keepsProgressFrom. */
+    [[nodiscard]] Progress savedProgress(const juce::String& id) const;
+    void saveProgress(const juce::String& id, int version, const Progress&);
+    void resetProgress(const juce::String& id);
+
+private:
+    Entry entryFor(const juce::File&, bool byHand) const;
+    void sort();
+    void readProgress();
+    void writeProgress() const;
+    void crossCheck();
+    [[nodiscard]] std::map<juce::String, juce::Time> fileTimes() const;
+
+    juce::File progress;
+    juce::Array<juce::File> folders;
+    std::vector<Entry> list;
+    std::vector<juce::File> handFiles;
+    juce::var progressData;
+    juce::String lang = "de";
+    std::map<juce::String, juce::Time> times;
+};
+} // namespace tutorial

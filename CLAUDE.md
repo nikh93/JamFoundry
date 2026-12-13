@@ -20,6 +20,11 @@ Commits und README englisch.
   `--intro-preview="<Ordner>"` öffnet ihn wie beim ersten Start, drückt „Einrichtung überspringen“
   und schreibt die Schlussanimation (`intro-NN-…ms.png`) und die App danach (`intro-end.png`);
   `--setup-preview="<Ordner>"` schreibt nur die Seiten des Assistenten (`setup-*.png`).
+- Tutorials (Datei per `--tutorial-file`, sonst der Rundgang): `--tutorial-preview="<Ordner>"`
+  (Bilder je Schritt), `--tutorial-verify="<Ordner>"` (Lösungswege mit künstlicher Maus/Tastatur,
+  Exit 1 bei Fehlern), `--tutorial-anchors="<Ordner>"` (jeder Katalog-Anker, Exit 1 bei Fehlern).
+  Pakete ohne Fenster: `--tutorial-check` nimmt auch `*.tutorial.zip`, `--tutorial-pack="<Datei>"`
+  schreibt `<id>.tutorial.zip`, `--tutorial-import="<Paket>"` installiert in den echten Tutorial-Ordner.
 - Diese Schalter schreiben die **echten Einstellungen** in `%APPDATA%\JamFoundry` neu: Ordner
   vorher sichern, danach zurückspielen.
 
@@ -38,7 +43,10 @@ Commits und README englisch.
 Doku, nur bei Bedarf: `docs/Arrangement.md` (Benutzerhandbuch, 54 KB), `docs/VST3-Rack.md`
 (Signalkette, Routing), `docs/UI-Design.md` und `src/ui/components/README.md` (Gestaltung),
 `docs/architecture.md` (Echtzeitregeln des Audiothreads), `docs/Problembericht.md` (Diagnose-Export:
-`FlightRecorder`, `SystemProbe`, `ProblemReport` in `src/diagnostics`).
+`FlightRecorder`, `SystemProbe`, `ProblemReport` in `src/diagnostics`), `docs/Tutorial-Format.md`
+(Tutorial-Dateien `resources/tutorials/*.tutorial.json`, Format 1, Pakete und Import; dazu erzeugt
+`docs/tutorial-1.schema.json` und `docs/Tutorial-Katalog.md`), `docs/Tutorial.md` (App-Seite:
+`src/ui/tutorial` und `src/ui/MainComponentTutorials.cpp`, Katalog erweitern, Anker, Aktionen, Ereignisse).
 
 ## Sparsam lesen
 

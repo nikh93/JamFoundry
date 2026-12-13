@@ -271,6 +271,8 @@ Summary summarise(const Input& input)
         lines.add("system.csv     zweimal je Sekunde: Last je Kern, JamFoundry, Prozessortakt, Grafikkarte, Speicher");
     lines.add(text("zustand.txt    Programm, Audiogerät, Rig und Projekt"));
     lines.add("protokoll.log  das Programmprotokoll");
+    if (input.tutorialLog.existsAsFile())
+        lines.add(text("tutorials.jsonl  Tutorials: begonnen, Tipps, Vorführungen, erreichte Ziele"));
     lines.add({});
     lines.add(text("Der Bericht enthält die Audioaufnahme, Namen laufender Programme und Dateipfade dieses Rechners."));
     summary.text = lines.joinIntoString("\r\n") + "\r\n";
@@ -422,6 +424,8 @@ juce::Result write(const Input& input, const juce::File& zip)
     addText(builder, "zustand.txt", input.state);
     if (input.logFile.existsAsFile())
         builder.addFile(input.logFile, 9, "protokoll.log");
+    if (input.tutorialLog.existsAsFile())
+        builder.addFile(input.tutorialLog, 9, "tutorials.jsonl");
 
     zip.getParentDirectory().createDirectory();
     zip.deleteFile();

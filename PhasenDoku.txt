@@ -159,3 +159,52 @@ Phase 70 abgeschlossen – Erklärtexte im Export-Menü
 - Der Menüeintrag mit Erklärung ist ein eigenes Bauteil und lässt sich in anderen Menüs wiederverwenden.
 - Geprüft unter Linux: Build von App und Tests, die Einträge als Bild gerendert (Umbruch, Farben, Hervorhebung).
 - Nicht geprüft: das Menü im laufenden Programm, Build unter Windows.
+
+Phase 71 abgeschlossen – Tutorial-Fundament
+- Neuer Knopf „Tutorial“ oben rechts. Ein Tutorial öffnet rechts eine Sidebar mit Aufgabe und Zwischenzielen; erreichte Ziele hakt die App selbst ab, auch wenn sie schon vor dem Start erfüllt waren.
+- „Tipp“ gibt Hinweise der Reihe nach, „Zeig es mir“ lässt die Bedienelemente nacheinander aufleuchten (mit Sprechblase, auch in eigenen Fenstern und Menüs) und wechselt dafür selbst Ansicht, Fenster und Menüs. „Überspringen“ lässt ein Ziel aus.
+- Das Tutorial ändert nie Projekt oder Sound; Klicks gehen durch die Hervorhebung, Tastenkürzel funktionieren weiter. Bei schmalem Fenster schwebt die Sidebar und lässt sich einklappen.
+- Vorerst nur der „Rundgang“ (vier Ziele) als Beispiel. Die Quest-Vorschläge stehen in docs/Tutorial-Quests-v1.md, die Anleitung zum Bauen in docs/Tutorial.md.
+- Grenzen: Dateidialoge und modale Fenster werden nicht hervorgehoben; Klicks auf Menüeinträge zählen nur über ihre Wirkung; der Fortschritt gilt nur für die Sitzung.
+- Geprüft unter Linux: Build und Tests; Vorschaubilder bei drei Fenstergrößen und großer Rig-Skalierung; den Rundgang im laufenden Programm auf simuliertem Interface von Hand durchgespielt (Klicks durch die Hervorhebung, Menü, Jam-Track-Fenster, Tastatur).
+- Nicht geprüft: Windows-Build, echtes Audio-Interface.
+
+Phase 72 abgeschlossen – Tutorial-Dateiformat
+- Tutorials sind jetzt JSON-Dateien in einem genau festgelegten Format (docs/Tutorial-Format.md), geschrieben für einen Agenten: eine Schreibweise je Aussage, feste Typen, keine stillen Standardwerte. Der Rundgang ist die erste Datei.
+- Bedienelemente werden über feste Ids plus höchstens einen Schlüssel benannt (Block, Reiter, Spur über eine Spurauswahl statt über den Namen). Was es gibt, steht im Katalog der App; Schema und Katalog-Doku werden daraus erzeugt.
+- Die App prüft jede Datei vollständig und meldet jeden Fehler mit Stelle und Code; fehlerhafte Dateien starten nicht und stehen im Menü extra.
+- Neue Schalter für den Agenten: Schema schreiben, Dateien prüfen (Bericht als JSON), ein beliebiges Tutorial vorführen lassen (Bilder und Bericht, ob jedes Bedienelement gefunden wurde).
+- Tutorial-Menü mit Kapiteln, Status, „Tutorial-Datei öffnen …“ und „Fortschritt zurücksetzen“. Eigene Dateien im Einstellungsordner ersetzen mitgelieferte gleicher Id. Der Fortschritt bleibt gespeichert.
+- Grenzen: Was eine Datei kann, legt der Katalog fest; neue Anker, Abfragen oder Ereignisse brauchen eine Erweiterung in C++.
+- Geprüft unter Linux: Build und Tests (jeder Fehlercode mit Stelle), Schema gegen einen unabhängigen JSON-Schema-Prüfer mit gültigen und kaputten Dateien, Prüf- und Vorschauschalter, Tutorial-Menü und Fehlerdialog von Hand auf simuliertem Interface.
+- Nicht geprüft: Windows-Build, echtes Audio-Interface.
+
+Phase 73 abgeschlossen – Tutorial Manager: Übung, Hilfe, Prüfung
+- Tutorials können in einem eigenen Übungsprojekt und mit schlichtem Sound laufen. Projekt und Sound des Nutzers werden vorher gesichert und kommen danach zurück, auch nach dem Schließen der App.
+- Hilfe bietet sich selbst an: Hängt man an einem Ziel, pulsiert erst „Tipp“, dann „Zeig es mir“; Klicks neben das Ziel machen den Ring deutlicher. F2/F3/F4 für Tipp, Vorführung und Weiter. Ziele können Tastenkürzel, Bilder, Hörbeispiele (DI-Aufnahme durch das Rig) und den passenden Handbuch-Abschnitt in einem eigenen Fenster zeigen. Die Textgröße der Leiste ist einstellbar.
+- Robuster Ablauf: Wird ein Ergebnis rückgängig gemacht, ist das Ziel wieder offen; ein Projektwechsel misst neu; bei offenen Dialogen wartet die Vorführung.
+- Nach dem Einrichtungsassistenten wird der Rundgang einmal angeboten; nach einem fertigen Tutorial schlägt die Leiste das nächste vor, das Menü nennt empfohlene Vorgänger.
+- Für Autoren: Katalog-Revision und Fortschrittsregel bei neuen Versionen, Übersetzungen als eigene Textdateien, sofortiges Neuladen geänderter Dateien. Neue Prüfschalter führen die Lösungswege mit künstlicher Maus und Tastatur aus bzw. öffnen jeden Katalog-Anker. Ein lokales Nutzungsprotokoll kommt in den Problembericht.
+- Grenzen: Der Rundgang nutzt Übung, Tasten und Handbuch, aber noch keine Bilder oder Hörbeispiele; die übrigen Quests fehlen noch. Native Dateidialoge bekommen weiter kein Spotlight.
+- Geprüft unter Linux: Build und Tests; alle Katalog-Anker gefunden; alle Rundgang-Ziele durch ihre Lösungswege erreicht (Klick, Menü, Taste); Vorschaubilder; von Hand auf simuliertem Interface: Angebot nach der Einrichtung, Übung und Rückkehr, Wieder-offen, Handbuch-Fenster, Neuladen.
+- Nicht geprüft: Windows-Build, F2–F4 mit echter Tastatur (die Testumgebung liefert keine Tastendrücke an die App), echtes Audio-Interface und Hörbeispiele mit Ton.
+
+Phase 74 abgeschlossen – Tutorials importieren
+- Tutorials lassen sich als Paket weitergeben: eine Datei `<id>.tutorial.zip` mit Tutorial, Übersetzungen, Bildern, Hörbeispielen und Übungsdateien. Die Spezifikation (`docs/Tutorial-Format.md`) hat dafür einen eigenen Abschnitt und oben eine kurze Liste, was eine Datei braucht, damit sie läuft.
+- „Tutorial importieren …“ im Tutorial-Menü, Ziehen auf das Fenster oder Öffnen der Datei mit JamFoundry übernimmt ein Paket oder eine Tutorial-Datei dauerhaft. Danach steht es im Menü, „Jetzt starten“ beginnt es sofort.
+- Vor dem Kopieren wird alles geprüft. Ein fehlerhaftes Paket wird nicht übernommen, die App zeigt die Befunde; unsichere Pfade im Archiv werden abgelehnt. Ein schon importiertes Tutorial wird nur nach Rückfrage ersetzt, und zwar als Ganzes.
+- „Importiertes Tutorial entfernen“ löscht ein importiertes Tutorial wieder; der Fortschritt bleibt.
+- Für Autoren: Schalter zum Packen und zum Importieren ohne Fenster; die Prüfung nimmt auch Pakete.
+- Grenzen: Ein Doppelklick auf ein Paket setzt voraus, dass das Betriebssystem `.zip` mit JamFoundry öffnet; eine Dateizuordnung richtet die App nicht ein. Bei laufender App öffnet ein solcher Start ein zweites Fenster.
+- Geprüft unter Linux: Build und Tests (Paket packen, entpacken, installieren, ersetzen, entfernen, unsichere und unklare Archive); Packen, Prüfen und Importieren über die Schalter; von Hand auf simuliertem Interface Menü, Import-Meldung, Ersetzen-Rückfrage, Start des importierten Tutorials, Fehlerdialog und Entfernen.
+- Nicht geprüft: Windows-Build, Dateiauswahl und Ziehen auf das Fenster (in der Testumgebung nicht bedienbar).
+
+Phase 75 abgeschlossen – Projekt mit Sound und Ansicht, Startzustände für Tutorials
+- Ein Projekt speichert jetzt den Live-Sound (Amp, Box, Klangregelung, ganze Signalkette mit Effekten und Plugins). Öffnet man es, kommt genau dieser Sound zurück; ändert man den Sound, zeigt das Projekt ungespeicherte Änderungen an. Ältere Projekte lassen den aktuellen Sound stehen.
+- Auch Abspielposition, Zoom, Scrollposition, Spurhöhe, Raster und ausgewählte Spur werden mit dem Projekt gespeichert und beim Öffnen wiederhergestellt.
+- Mitgelieferte Modelle findet ein Projekt auch auf einem anderen Rechner; fehlt ein eigenes Modell, nennt die Statuszeile es.
+- Neu im Projekt-Menü: „Projekt mit allen Dateien speichern unter …“ kopiert auch importierte Audiodateien in den Projektordner, sodass er vollständig ist.
+- Tutorials: Ein Übungsprojekt ist jetzt ein vollständiger Startzustand mit Spuren, Sound und Ansicht (auch Rig oder Bibliothek). Neu ist „Sound aus dem Projekt“ (Katalog 2). Die Prüfung lehnt Übungsprojekte ab, die Dateien außerhalb ihres Ordners spielen oder ohne Sound gespeichert sind.
+- Grenzen: Offene Fenster (Jam-Track, Editoren) gehören nicht zum gespeicherten Zustand; ein Tutorial öffnet sie mit `prepare`. Eigene Modelle und VST3-Plugins müssen auf dem Rechner vorhanden sein.
+- Geprüft unter Linux: Build und Tests (Sitzung im Projekt, ältere Projekte, Speichern mit allen Dateien, Prüfung der Übungsprojekte); in der App ein Startzustand mit Bibliotheks-Ansicht, eingeschaltetem Delay und einem Modell nur über den mitgelieferten Pfad, samt Gegenprobe; gespeicherte Übung enthält Sound und Ansicht; Rundgang-Lösungswege und Vorschau weiter fehlerfrei.
+- Nicht geprüft: Windows-Build, Öffnen und Speichern über die Dateidialoge von Hand.

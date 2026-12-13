@@ -1,6 +1,7 @@
 #include "TrackHeaderComponent.h"
 
 #include "daw/DawText.h"
+#include "ui/tutorial/Anchors.h"
 #include "ui/components/AmberTheme.h"
 
 namespace nam::ui
@@ -11,6 +12,16 @@ using daw::text;
 TrackHeaderComponent::TrackHeaderComponent(daw::ArrangementController& c, const juce::Uuid& trackId)
     : controller(c), id(trackId)
 {
+    // Tutorials point at this track's controls by its id (Catalog: track.*).
+    const auto key = id.toString();
+    auto& anchors = tutorial::anchors();
+    anchors.add("track.header", *this, key);
+    const std::pair<const char*, juce::Component*> controls[] {
+        { "track.arm", &arm }, { "track.mute", &mute }, { "track.solo", &solo }, { "track.fx", &fx },
+        { "track.send", &send }, { "track.input", &input }, { "track.volume", &volume } };
+    for (const auto& [anchorId, control] : controls)
+        anchors.add(anchorId, *control, key);
+
     name.setEditable(false, true, false);
     name.setFont(juce::FontOptions(14.5f, juce::Font::bold));
     name.setMinimumHorizontalScale(0.8f);

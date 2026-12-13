@@ -233,6 +233,22 @@ juce::Rectangle<int> SignalChainStrip::screenBoundsOf(const juce::String& id) co
     return getScreenBounds();
 }
 
+std::optional<juce::Rectangle<int>> SignalChainStrip::blockArea(const juce::String& id) const
+{
+    if (const auto* item = findItem(id))
+        return item->bounds.toNearestInt();
+    return std::nullopt;
+}
+
+std::optional<juce::Rectangle<int>> SignalChainStrip::switchArea(const juce::String& id) const
+{
+    const auto* item = findItem(id);
+    const auto it = described.find(id);
+    if (item == nullptr || it == described.end() || ! it->second.toggleable)
+        return std::nullopt;
+    return ledBounds(*item).toNearestInt();
+}
+
 void SignalChainStrip::setSelected(const juce::String& id)
 {
     if (selected != id)

@@ -248,9 +248,14 @@ Während des Exports ersetzt ein Fortschrittsbalken die Buttons Import/Export (b
 
 ## Projekte
 
-- Ein Projekt ist ein Ordner mit `Name.tonproj` (XML) und dem Unterordner `Audio/` für Aufnahmen und extrahierte Audiodateien. Importierte Dateien außerhalb des Projekts werden referenziert.
-- **Projekt → Speichern / Speichern unter / Öffnen / Neues Projekt.** Bei „Speichern unter“ werden die Dateien aus `Audio/` mitkopiert.
-- Neue Projekte liegen unter `Dokumente\JamFoundry\Projekte\`. Beim Beenden und beim Projektwechsel wird automatisch gespeichert. Das zuletzt geöffnete Projekt wird beim Start wieder geladen.
+- Ein Projekt ist ein Ordner mit `Name.tonproj` (XML) und dem Unterordner `Audio/` für Aufnahmen und extrahierte Audiodateien. Importierte WAV- und FLAC-Dateien außerhalb des Projekts werden dort abgespielt, wo sie liegen.
+- Das Projekt speichert alle Spuren so, wie sie sind (Clips, Takes, Fades, Mixer, Sends, Spur-Effekte, Instrumente, Drum- und Jam-Track-Einstellungen), dazu Tempo, Loop, Akkorde, Songteile und Export-Bereich.
+- **Der Live-Sound gehört zum Projekt:** Amp, Box, Klangregelung und die ganze Signalkette mit ihren Effekten und Plugins. Öffnet man ein Projekt, lädt es den Sound, mit dem es gespeichert wurde. Ändert man den Sound, hat das Projekt ungespeicherte Änderungen (• am Projektnamen). Ein Projekt aus einer älteren Version ohne Sound lässt den aktuellen Sound stehen.
+  - Mitgelieferte Amp-Modelle und Boxen findet ein Projekt auch auf einem anderen Rechner wieder. Fehlt ein eigenes Modell, sagt die Statuszeile welches.
+- Mit dem Projekt gespeichert werden auch Abspielposition, Zoom, Scrollposition, Spurhöhe, Raster und die ausgewählte Spur. Beim Öffnen kommen sie zurück; ein älteres Projekt wird wie bisher ganz gezeigt.
+- **Projekt → Speichern / Speichern unter / Öffnen / Neues Projekt.** Bei „Speichern unter“ werden die Dateien aus `Audio/` mitkopiert. Ein neues Projekt behält den aktuellen Sound.
+- **Projekt mit allen Dateien speichern unter …** kopiert zusätzlich alle importierten Dateien in den Projektordner (`Audio/Import/`). Danach ist der Ordner vollständig und lässt sich weitergeben oder als Startzustand eines Tutorials verwenden.
+- Neue Projekte liegen unter `Dokumente\JamFoundry\Projekte\`. Beim Beenden und beim Projektwechsel wird automatisch gespeichert. Das zuletzt geöffnete Projekt wird beim Start wieder geladen, mit dem Sound vom Beenden.
 - `JamFoundry.exe Pfad\zum\Projekt.tonproj` öffnet ein Projekt direkt, z. B. per Dateizuordnung.
 - Ändert sich die Samplerate des Audiogeräts, bleiben die musikalischen Positionen erhalten und das Audio wird neu geladen.
 
@@ -485,6 +490,28 @@ Für JDrummer oder jedes andere VST3-Drum-Instrument gibt es einen eigenen Test,
 Im Live-Rig über den Block **GRAPHIC EQ** der Signalkette (wird mit Sounds/A-B gespeichert); seine Regler erscheinen rechts neben der Amp-Karte, sobald der Block angeklickt ist – im Live-Rig wie im FX-Fenster der Spur.
 Er sitzt in der Kette nach dem Amp-EQ und vor Kompressor (Stellung „nach Amp“), Auto-Wah, Chorus, Delay und Reverb.
 Technisch sind es konstant-Q-RBJ-Peaking-Filter aus JUCEs `dsp::IIR::ArrayCoefficients`, die ohne Speicherallokation auskommen und damit echtzeitsicher sind.
+
+## Tutorial
+
+Der Knopf **Tutorial** oben rechts öffnet die Liste der Tutorials. Ein gestartetes Tutorial klappt rechts eine Sidebar auf: oben die Aufgabe, darunter die Zwischenziele. Was schon erledigt ist, hakt die App von selbst ab – auch wenn man es vor dem Start getan hat.
+- **Tipp** zeigt einen Hinweis nach dem anderen.
+- **Zeig es mir** führt Schritt für Schritt vor: Das nötige Bedienelement leuchtet auf, eine Sprechblase sagt, was zu tun ist, und die App wechselt dafür selbst die Ansicht oder öffnet Fenster und Menüs. Den Klick macht man selbst; er wirkt ganz normal. **Weiter** und **Stopp** stehen in der Sprechblase und in der Sidebar.
+- **Überspringen** lässt ein Ziel aus. Das Tutorial ändert nie Projekt oder Sound von sich aus.
+- Tasten: **F2** Tipp, **F3** Zeig es mir (noch einmal: anhalten), **F4** Weiter. Die Sidebar zeigt bei einem Ziel auch die Tastenkürzel, die dorthin führen.
+- Hängt man an einem Ziel, beginnt nach einer Weile erst **Tipp**, dann **Zeig es mir** zu pulsieren. Wer mehrmals neben den leuchtenden Knopf klickt, bekommt einen deutlicheren Ring.
+- Manche Ziele haben ein Bild, **Hörbeispiele** (▶ spielt eine Aufnahme statt der Gitarre durch das Rig, ■ stoppt) oder **Im Handbuch: …**, das den passenden Abschnitt dieses Handbuchs in einem eigenen Fenster zeigt.
+- Macht man ein erreichtes Ziel wieder rückgängig (etwa die angelegte Spur gelöscht), ist es wieder offen. Öffnet man ein anderes Projekt, misst das Tutorial ab dort neu. Solange ein Dialog offen ist, wartet die Vorführung.
+- **Übung:** Manche Tutorials spielen in einem eigenen Übungsprojekt oder mit einem schlichten Sound. Das eigene Projekt wird vorher gespeichert und kommt danach zurück („Zurück zu meinem Projekt“; mit **Später** bleibt man in der Übung, das Tutorial-Menü führt jederzeit zurück). Auch nach dem Schließen der App öffnen sich beim nächsten Start das eigene Projekt und der eigene Sound.
+- Nach dem Einrichtungsassistenten bietet die App einmal den Rundgang an. Nach einem fertigen Tutorial schlägt die Sidebar das nächste vor; im Menü steht bei einem Tutorial, welche man am besten vorher macht.
+- Bei schmalem Fenster liegt die Sidebar über dem rechten Rand und lässt sich mit **›** auf eine schmale Leiste einklappen. Tastenkürzel funktionieren weiter. Die **Textgröße der Tutorial-Leiste** (100–150 %) steht im Tutorial-Menü.
+- Die Liste ist nach Kapiteln geordnet. Erledigte Tutorials tragen ein ✓, angefangene „(begonnen)“. Der Fortschritt bleibt über das Schließen hinaus erhalten: Ein begonnenes Tutorial macht dort weiter, ein erledigtes beginnt von vorn. **Fortschritt zurücksetzen** im selben Menü fängt eines neu an.
+- Tutorials sind Dateien (`*.tutorial.json`), weitergegeben als Paket (`*.tutorial.zip`) mit ihren Bildern, Hörbeispielen und Übungsdateien. Mitgeliefert ist vorerst der **Rundgang**.
+- **Tutorial importieren …** im Tutorial-Menü übernimmt ein Paket oder eine Tutorial-Datei dauerhaft; ebenso, wenn man die Datei auf das Fenster zieht oder JamFoundry damit öffnet. Die App prüft das Tutorial vorher vollständig; ein fehlerhaftes wird nicht übernommen, und die App zeigt, was nicht stimmt. Ist es schon importiert, fragt sie, ob es ersetzt werden soll. Danach steht es im Menü, und **Jetzt starten** beginnt es sofort. **Importiertes Tutorial entfernen** löscht es wieder; der Fortschritt bleibt für einen erneuten Import.
+- Ein importiertes Tutorial mit gleicher Id ersetzt das mitgelieferte. Eigene Dateien direkt im Ordner `tutorials` des Einstellungsordners erscheinen ebenfalls in der Liste. **Tutorial-Datei nur für diese Sitzung öffnen …** lädt eine Datei, ohne sie zu übernehmen (zum Schreiben und Testen von Tutorials).
+- Eine fehlerhafte Datei startet nicht. Sie steht unter **Fehlerhafte Tutorial-Dateien**; ein Klick zeigt, was an welcher Stelle nicht stimmt. Fehlt etwas, das ein Tutorial voraussetzt (z. B. ein Plugin), sagt die App das vor dem Start. Ein Tutorial für eine neuere JamFoundry-Version steht ausgegraut in der Liste.
+- Ändert man die Datei eines laufenden Tutorials, lädt die App sie sofort neu; der Fortschritt bleibt.
+- Was in Tutorials passiert (begonnen, Tipps, Vorführungen, erreichte Ziele), protokolliert die App nur auf dem eigenen Rechner (`tutorial-log.jsonl` im Einstellungsordner). Es kommt nur in einen Problembericht, den man selbst verschickt.
+- Das Format beschreibt `docs/Tutorial-Format.md`, die App-Seite `docs/Tutorial.md`.
 
 ## Lizenzen
 

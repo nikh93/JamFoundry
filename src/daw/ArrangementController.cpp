@@ -1858,6 +1858,8 @@ juce::Result ArrangementController::openProject(const juce::File& file)
     ensureInstruments();
     afterChange(true);
     dirty = false;
+    if (restoreSession)
+        restoreSession(tree.getChildWithName("Session"));
     return juce::Result::ok();
 }
 
@@ -1878,6 +1880,9 @@ juce::Result ArrangementController::save()
     tree.setProperty("metronome", audio.isMetronomeOn(), nullptr);
     tree.setProperty("countIn", countIn, nullptr);
     tree.setProperty("latencyOffsetMs", latencyOffsetMs, nullptr);
+    if (captureSession)
+        if (auto session = captureSession(); session.isValid())
+            tree.appendChild(session, nullptr);
     project.getParentDirectory().createDirectory();
     const auto xml = tree.createXml();
     if (xml == nullptr || ! xml->writeTo(project))
@@ -1887,26 +1892,46 @@ juce::Result ArrangementController::save()
     return juce::Result::ok();
 }
 
-juce::Result ArrangementController::saveAs(const juce::File& file)
+juce::Array<juce::File> ArrangementController::filesOutsideProject() const
+{
+    juce::Array<juce::File> outside;
+    const auto folder = project.getParentDirectory();
+    for (const auto& track : current.tracks)
+        for (const auto& clip : track.clips)
+            for (const auto& file : { clip.file, clip.dryFile })
+                if (file != juce::File() && (project == juce::File() || ! file.isAChildOf(folder)))
+                    outside.addIfNotAlreadyThere(file);
+    return outside;
+}
+
+juce::Result ArrangementController::saveAs(const juce::File& file, bool collectAll)
 {
     const auto target = file.withFileExtension(".tonproj");
     const auto oldAudio = audioDirectory();
     const auto newAudio = target.getParentDirectory().getChildFile("Audio");
-    if (oldAudio != newAudio)
+    if (oldAudio != newAudio || collectAll)
     {
         // Recordings and extracted audio belong to the project: copy them along.
+        // With collectAll, imported files from elsewhere too: the project then stands on its own.
         std::map<juce::String, juce::File> moved;
         for (const auto& track : current.tracks)
             for (const auto& clip : track.clips)
                 for (const auto& file : { clip.file, clip.dryFile })
-                    if (file.isAChildOf(oldAudio) && moved.count(file.getFullPathName()) == 0)
-                    {
-                        const auto copy = newAudio.getChildFile(file.getRelativePathFrom(oldAudio));
-                        copy.getParentDirectory().createDirectory();
-                        if (! copy.existsAsFile() && ! file.copyFileTo(copy))
-                            return juce::Result::fail("Audiodatei konnte nicht kopiert werden: " + file.getFileName());
-                        moved[file.getFullPathName()] = copy;
-                    }
+                {
+                    if (file == juce::File() || moved.count(file.getFullPathName()) != 0 || file.isAChildOf(newAudio))
+                        continue;
+                    juce::File copy;
+                    if (file.isAChildOf(oldAudio))
+                        copy = newAudio.getChildFile(file.getRelativePathFrom(oldAudio));
+                    else if (collectAll && file.existsAsFile())
+                        copy = uniqueFile(newAudio.getChildFile("Import"), file.getFileNameWithoutExtension(), file.getFileExtension());
+                    else
+                        continue;
+                    copy.getParentDirectory().createDirectory();
+                    if (! copy.existsAsFile() && ! file.copyFileTo(copy))
+                        return juce::Result::fail("Audiodatei konnte nicht kopiert werden: " + file.getFileName());
+                    moved[file.getFullPathName()] = copy;
+                }
         forEachState([&](ArrangementState& state)
         {
             for (auto& track : state.tracks)

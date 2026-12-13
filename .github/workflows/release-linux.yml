@@ -67,6 +67,7 @@ jobs:
           mkdir -p "$pkg/licenses" "$pkg/windows-plugins"
           cp "build/JamFoundry_artefacts/Release/JamFoundry" "$pkg/jamfoundry"
           cp -r resources "$pkg/resources"
+          cp docs/Arrangement.md "$pkg/resources/Handbuch.md"
           cp packaging/LIESMICH.txt packaging/LIESMICH-Linux.txt "$pkg/"
           cp packaging/icon/app-icon.png "$pkg/jamfoundry.png"
           cp -r "build/TonTuner_artefacts/Release/VST3/Ton Tuner.vst3" "$pkg/"

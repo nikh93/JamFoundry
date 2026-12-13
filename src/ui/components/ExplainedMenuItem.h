@@ -34,6 +34,8 @@ public:
             g.setColour(AmberTheme::amber().withAlpha(0.2f));
             AmberTheme::fillRounded(g, row.toFloat(), 6.0f);
         }
+        if (StudioLookAndFeel::isMenuItemLit(title))
+            StudioLookAndFeel::drawLitMenuItem(g, row.toFloat());
         auto area = row.withTrimmedLeft(indent).withTrimmedRight(10).withTrimmedTop(padding - 1);
         const auto alpha = active ? 1.0f : 0.4f;
         g.setColour((isItemHighlighted() && active ? AmberTheme::amberBright() : AmberTheme::text()).withMultipliedAlpha(alpha));
