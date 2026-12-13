@@ -159,3 +159,13 @@ Phase 70 abgeschlossen – Erklärtexte im Export-Menü
 - Der Menüeintrag mit Erklärung ist ein eigenes Bauteil und lässt sich in anderen Menüs wiederverwenden.
 - Geprüft unter Linux: Build von App und Tests, die Einträge als Bild gerendert (Umbruch, Farben, Hervorhebung).
 - Nicht geprüft: das Menü im laufenden Programm, Build unter Windows.
+
+Phase 71 abgeschlossen – JamFoundry für macOS
+- Neben Windows und Linux gibt es eine Mac-Version ab macOS 11, als eine App für Apple Silicon und Intel. Jedes Release bekommt automatisch ein DMG (zum Installieren) und ein ZIP (für das Update in der App); Branches und Pull Requests werden ebenfalls auf einem Mac gebaut und getestet.
+- Mitgeliefert wie auf den anderen Systemen: alle Modelle, IRs und Samples, Ton Tuner (zusätzlich als Audio Unit für Logic und GarageBand), BYOD, Dragonfly Reverb und TONE3000 als Mac-Plugins. Dragonfly wird dafür aus dem Quellcode gebaut, weil dessen Mac-Download nur für Intel ist. Supermassive ist nicht dabei (Weitergabe nicht geklärt); LIESMICH-Mac.txt verweist auf den kostenlosen Download.
+- Mac-Eigenheiten: Mikrofon-Freigabe beim ersten Start, Core Audio im Einrichtungsassistenten mit eigenen Tipps (eingebaute Lautsprecher und Mikrofon als ein Gerät, Software-Geräte wie BlackHole zuletzt), dunkle Titelleiste, Menü „Einstellungen …“, Doppelklick auf .tonproj, M4A/AAC/ALAC ohne FFmpeg, Problembericht mit Mac-Systemdaten.
+- Für alle Systeme: Projekte und Presets finden ihre VST3-Plugins wieder, wenn sie auf einem anderen Rechner oder System in einem anderen Ordner lagen (über die Plugin-Kennung, sonst Name und Hersteller).
+- Grenzen: nicht bei Apple notarisiert – beim ersten Start einmal „Dennoch öffnen“, und die Mikrofon-Freigabe wird nach jedem Update neu erfragt. Kein Prozessortakt und keine Grafiklast im Problembericht. Eigene Plugins gehören nach ~/Library/Audio/Plug-Ins/VST3, nicht in die App.
+- Selbst bauen auf dem Mac: tools/mac/build.sh (baut, testet, packt die App mit Plugins).
+- Geprüft auf dem macOS-Runner von GitHub: Universal-Build, alle Unit-Tests, jedes mitgelieferte Plugin lädt in einem eigenen Prozess wie in der App, Bilder aller Ansichten und des Assistenten entstehen, DMG und ZIP werden gepackt. Unter Linux: Build und alle Tests.
+- Nicht geprüft: die App auf einem echten Mac mit Audio-Interface (Latenz, Mikrofon-Dialog, Bedienung), das Update in der App von einer Mac-Version zur nächsten, die Bilder der Ansichten selbst angesehen, Windows-Build.
