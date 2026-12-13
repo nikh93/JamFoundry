@@ -208,3 +208,12 @@ Phase 75 abgeschlossen – Projekt mit Sound und Ansicht, Startzustände für Tu
 - Grenzen: Offene Fenster (Jam-Track, Editoren) gehören nicht zum gespeicherten Zustand; ein Tutorial öffnet sie mit `prepare`. Eigene Modelle und VST3-Plugins müssen auf dem Rechner vorhanden sein.
 - Geprüft unter Linux: Build und Tests (Sitzung im Projekt, ältere Projekte, Speichern mit allen Dateien, Prüfung der Übungsprojekte); in der App ein Startzustand mit Bibliotheks-Ansicht, eingeschaltetem Delay und einem Modell nur über den mitgelieferten Pfad, samt Gegenprobe; gespeicherte Übung enthält Sound und Ansicht; Rundgang-Lösungswege und Vorschau weiter fehlerfrei.
 - Nicht geprüft: Windows-Build, Öffnen und Speichern über die Dateidialoge von Hand.
+
+Phase 77 abgeschlossen – Fremde Tutorials: Autor, Angaben, Sprachen, Grenzen
+- Jedes Tutorial hat einen Autor und heißt `autor.id` (Rundgang: `jamfoundry.rundgang`). Diese Kennung gilt für Fortschritt, `--tutorial=`, Importordner und Übung; `after` und Übersetzungen nennen sie ebenfalls. Alter Fortschritt wird beim ersten Lesen auf `jamfoundry.<id>` umgeschrieben.
+- Der Autor `jamfoundry` ist den mitgelieferten Tutorials vorbehalten: Ein Import damit scheitert (`reservedAuthor`), und ein Import kann nie ein mitgeliefertes Tutorial ersetzen. Eine zweite Datei mit gleicher Kennung in den Ordnern gilt als fehlerhaft; nur „für diese Sitzung öffnen“ ersetzt.
+- Neue Pflichtfelder Beschreibung, Dauer (Minuten) und Schwierigkeit: Das Menü zeigt Dauer und Stufe, „Über ein Tutorial …“ die Beschreibung, der Import fragt jetzt immer mit Titel, Autor, Dauer, Stufe und Beschreibung. Beschreibung und Autorname lassen sich übersetzen.
+- Die Sprache einer Datei ist ein beliebiges Sprachkürzel; die App zeigt die Fassung in ihrer Sprache, sonst die der Datei. Die Tastennamen der Sidebar folgen der App-Sprache (deutsch oder englisch).
+- Grenzen im Inhalt: 100 Ziele, 50 Schritte und 20 Tipps je Ziel, 4000 Zeichen je Text, Bilder bis 4096 × 4096 Pixel und 10 MB, Hörbeispiele bis 50 MB (Animationen gibt es im Format noch nicht).
+- Geprüft unter Linux: Build und Tests (Autor, Pflichtfelder, Kennungen, reservierter Autor, Sprachwahl, Grenzen, Fortschritt umschreiben), Schema neu erzeugt, `--tutorial-check` und `--tutorial-verify` für den Rundgang fehlerfrei.
+- Nicht geprüft: Windows-Build, die Dialoge und das Menü von Hand (nur kompiliert), Hörbeispiele über 50 MB.

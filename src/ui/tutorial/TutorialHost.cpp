@@ -447,11 +447,11 @@ void TutorialHost::refreshSidebar()
         }
         content.goals.push_back({ goal.title, state, goal.optional, index == confirmedGoal });
     }
-    const auto keyCaps = [](const std::vector<KeyCombo>& keys)
+    const auto keyCaps = [this](const std::vector<KeyCombo>& keys)
     {
         std::vector<juce::StringArray> caps;
         for (const auto& key : keys)
-            caps.push_back(key.caps());
+            caps.push_back(key.caps(keyLanguage));
         return caps;
     };
     if (current >= 0)

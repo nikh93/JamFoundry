@@ -1,7 +1,14 @@
 {
   "format": 1,
   "catalog": 1,
+  "author": {
+    "id": "jamfoundry",
+    "name": "JamFoundry"
+  },
   "id": "rundgang",
+  "description": "Ein kurzer Rundgang durch JamFoundry: Arrangement, Effekte und Tipps, wie du mit den Tutorials arbeitest.",
+  "minutes": 5,
+  "difficulty": "beginner",
   "version": 1,
   "keepsProgressFrom": 1,
   "language": "de",

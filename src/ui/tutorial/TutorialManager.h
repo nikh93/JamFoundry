@@ -5,11 +5,14 @@
 namespace tutorial
 {
 /** The tutorials the app knows: every "*.tutorial.json" in its folders and
-    one folder down, where an imported tutorial lives ("<id>/<file>"). The
-    shipped resources/tutorials come first, then the user's folder, whose
-    files replace shipped ones with the same id; files opened by hand for this
-    session come last. A broken file never replaces a valid one; it is listed
-    as broken. Keeps the progress of each tutorial in a JSON file. No components. */
+    one folder down, where an imported tutorial lives ("<author.id>.<id>/<file>").
+    The shipped resources/tutorials come first, then the user's folder. A tutorial
+    is known by its full id "<author.id>.<id>": a second file with the same id in
+    the folders is listed as broken (duplicateTutorial), and the author "jamfoundry"
+    outside the first folder is refused (reservedAuthor), so nothing imported
+    replaces a shipped tutorial. Only a file opened by hand for this session
+    replaces an entry with the same id. A broken file never replaces a valid
+    one; it is listed as broken. Keeps the progress of each tutorial in a JSON file. No components. */
 class TutorialManager
 {
 public:
@@ -17,8 +20,10 @@ public:
 
     struct Entry
     {
-        juce::String id;           // empty if the file is broken before its id
+        juce::String id;           // the full id; empty if the file is broken before its id
         juce::String title, chapter;
+        juce::String authorId, authorName, description, difficulty;
+        int minutes = 0;
         int order = 0;
         int version = 0;
         int keepsProgressFrom = 1;
@@ -35,7 +40,7 @@ public:
 
     explicit TutorialManager(juce::File progressFile);
 
-    /** The folders to scan, in order (later ones replace earlier ids). */
+    /** The folders to scan, in order; the first holds the shipped tutorials. */
     void setFolders(juce::Array<juce::File>);
     /** Reads the folders anew (files opened by hand stay). */
     void rescan();
@@ -79,6 +84,8 @@ private:
     Entry entryFor(const juce::File&, bool byHand) const;
     void sort();
     void readProgress();
+    /** Progress written before authors existed is keyed by "<id>": rewritten to "jamfoundry.<id>". */
+    void migrateLegacyProgressKeys();
     void writeProgress() const;
     void crossCheck();
     [[nodiscard]] std::map<juce::String, juce::Time> fileTimes() const;

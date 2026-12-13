@@ -24,23 +24,27 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
    ein Übungsprojekt ist mit allen Dateien gespeichert (1, 12, 13).
 6. Jede Übersetzung neben der Datei deckt jeden Text ab und hat dieselbe `version` (15).
 7. `--tutorial-check` meldet `"valid": true` (18). Was dort gültig ist, startet in der App.
-8. Weitergegeben wird es als Paket `<id>.tutorial.zip` (`--tutorial-pack`), importiert über das
+8. Weitergegeben wird es als Paket `<autor>.<id>.tutorial.zip` (`--tutorial-pack`), importiert über das
    Tutorial-Menü (16).
 
 ## 1. Datei
 
 - Ein JSON-Objekt in UTF-8; der Name endet auf `.tutorial.json`. Empfohlen ist `<id>.tutorial.json`;
-  maßgeblich ist das Feld `id`, nicht der Name.
+  maßgeblich sind die Felder `author.id` und `id`, nicht der Name.
 - Die App liest zwei Ordner, in dieser Reihenfolge, jeweils die Dateien im Ordner selbst und eine
   Ebene darunter (Ordner, deren Name mit `.` beginnt, nicht):
   1. `resources/tutorials` (mitgeliefert);
   2. `tutorials` im Einstellungsordner (Windows `%APPDATA%\JamFoundry\tutorials`, Linux
      `~/JamFoundry/tutorials`). Hier legt der Import jedes Tutorial in einen eigenen Ordner
-     `<id>/` (siehe 16).
-- Eine gültige Datei im zweiten Ordner ersetzt ein mitgeliefertes Tutorial gleicher `id`. Eine
+     `<autor>.<id>/` (die vollständige Kennung, siehe 3 und 16).
+- Ein Tutorial heißt in der App mit seiner **vollständigen Kennung** `<author.id>.<id>`. Gibt es
+  sie in den Ordnern zweimal, bleibt die erste Datei; die zweite steht als fehlerhaft im Menü
+  (`duplicateTutorial`). Eine Datei mit dem Autor `jamfoundry` im zweiten Ordner ist ebenfalls
+  fehlerhaft (`reservedAuthor`): Ein Import ersetzt nie ein mitgeliefertes Tutorial. Eine
   fehlerhafte Datei ersetzt nie eine gültige; sie steht im Menü unter „Fehlerhafte Tutorial-Dateien“.
 - „Tutorial-Datei nur für diese Sitzung öffnen …“ im Tutorial-Menü oder `--tutorial=<Datei>` lädt
-  jede Datei, ohne sie zu kopieren (zum Schreiben und Testen). Für Nutzer ist der Import da (16).
+  jede Datei, ohne sie zu kopieren (zum Schreiben und Testen); nur sie ersetzt ein Tutorial mit
+  derselben Kennung (Warnung `replacesTutorial`). Für Nutzer ist der Import da (16).
 - Bilder, Hörbeispiele und Übungsdateien liegen neben der Datei oder in Unterordnern (siehe 12, 13).
   Pfade sind relativ, mit `/` getrennt; kein Teil beginnt mit `.`, kein Pfad mit `/`, `\` oder
   einem Laufwerk (`invalidValue`). Fehlt die Datei: `mediaNotFound`.
@@ -59,10 +63,11 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
 | Listen sind nie leer. Optionale Listen lässt man weg, statt `[]` zu schreiben. | `emptyList` |
 | Texte sind nie leer oder nur Leerzeichen. | `emptyText` |
 | Ids: Buchstabe am Anfang, dann Buchstaben, Ziffern und einzelne Bindestriche (`^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$`). | `invalidValue` |
+| Grenzen des Inhalts: höchstens 100 Ziele, 50 Schritte je Ziel, 20 Tipps je Ziel, 4000 Zeichen je Text; Bilder bis 4096 × 4096 Pixel und 10 MB, Hörbeispiele (`listen`, `playInput`) bis 50 MB je Datei. | `invalidValue` |
 | Auswahlwerte (`enum`) nur aus der angegebenen Liste. | `invalidValue` |
 | Ziel-Ids und Merker-Namen sind je Datei eindeutig. | `duplicateId` |
 
-Texte sind reiner Text (Deutsch, `language` = `"de"`), ohne Auszeichnung. Zeilenumbrüche
+Texte sind reiner Text in der Sprache `language`, ohne Auszeichnung. Zeilenumbrüche
 bricht die Sidebar selbst um.
 
 ## 3. Wurzelobjekt (Tutorial)
@@ -71,16 +76,20 @@ bricht die Sidebar selbst um.
 |---|---|---|---|
 | `format` | Ganzzahl, `1` | ja | Version dieser Spezifikation. Eine andere Zahl: `unsupportedFormat`, nichts weiter wird geprüft. |
 | `catalog` | Ganzzahl ≥ 1 | ja | Die Katalog-Revision, für die die Datei geschrieben ist (`docs/Tutorial-Katalog.md` nennt die aktuelle). Größer als die der App: nur `catalogTooNew`, das Menü zeigt „braucht eine neuere JamFoundry-Version“. |
-| `id` | Id | ja | Eindeutig über alle Tutorials; Schlüssel für Fortschritt und `--tutorial=<id>`. |
+| `author` | Objekt `{ "id": Id, "name": Text }` | ja | Wer das Tutorial geschrieben hat. `id` ist der Namensraum des Autors; `jamfoundry` ist den mitgelieferten Tutorials vorbehalten (ein Import damit: `reservedAuthor`). `name` wird angezeigt und ist übersetzbar. |
+| `id` | Id | ja | Eindeutig beim Autor. Die **vollständige Kennung** ist `<author.id>.<id>` (z. B. `jamfoundry.rundgang`); sie ist Schlüssel für Fortschritt, `--tutorial=<Kennung>`, den Importordner `tutorials/<Kennung>/`, die Übung und `after`. |
+| `description` | Text | ja | Ein bis drei Sätze, was man lernt; Menü (Hinweis) und Importdialog zeigen sie. Übersetzbar. |
+| `minutes` | Ganzzahl 1 … 600 | ja | Geschätzte Dauer in Minuten; Menü und Importdialog zeigen sie. |
+| `difficulty` | `"beginner"`, `"intermediate"` oder `"advanced"` | ja | Für wen es gedacht ist; Menü und Importdialog zeigen es. |
 | `version` | Ganzzahl ≥ 1 | ja | Version des Tutorials; bei inhaltlicher Änderung erhöhen. |
 | `keepsProgressFrom` | Ganzzahl 1 … `version` | ja | Fortschritt, den eine ältere Version gespeichert hat, gilt nicht mehr (siehe 11). Gleich `version` setzen, wenn Ziele etwas anderes bedeuten als vorher. |
-| `language` | `"de"` | ja | Sprache der Texte (Übersetzungen siehe 15). |
+| `language` | Sprachkürzel (`de`, `en`, `pt-BR` …) | ja | Sprache der Texte der Datei, die Ausgangssprache (Übersetzungen siehe 15). Zwei oder drei Buchstaben, dann Teile aus 2 bis 8 Buchstaben oder Ziffern, mit `-` getrennt. |
 | `title` | Text | ja | Name im Menü und Kopf der Sidebar. |
 | `chapter` | Text | ja | Abschnitt im Menü. |
 | `order` | Ganzzahl ≥ 0 | ja | Reihenfolge im Menü (aufsteigend, bei Gleichstand nach Titel). |
 | `intro` | Text | ja | Steht in der Sidebar über den Zielen. |
 | `outro` | Text | ja | Steht nach dem letzten Ziel unter „Geschafft!“. |
-| `after` | Liste von Tutorial-Ids | nein | Empfohlen vorher. Das Menü nennt unfertige davon; nach dem letzten fertigen bietet die Sidebar dieses Tutorial als „Als Nächstes“ an. Unbekannte Id: Warnung `unknownTutorial`. Sich selbst: `invalidValue`. |
+| `after` | Liste von vollständigen Kennungen (`autor.id`) | nein | Empfohlen vorher. Das Menü nennt unfertige davon; nach dem letzten fertigen bietet die Sidebar dieses Tutorial als „Als Nächstes“ an. Unbekannte Kennung: Warnung `unknownTutorial`. Sich selbst: `invalidValue`. |
 | `offer` | `"never"` oder `"afterSetup"` | ja | `afterSetup`: nach dem Einrichtungsassistenten einmal angeboten, wenn es noch nie lief. Bieten mehrere es an, gilt das mit der kleinsten `order` (Warnung `duplicateOffer`). |
 | `practice` | Übung | ja | Wo das Tutorial spielt: im Projekt und Sound des Nutzers oder in einer Übung (siehe 12). |
 | `nudge` | Anstoß | ja | Wann sich die Hilfe von selbst anbietet (siehe 13); ein Ziel kann es überschreiben. |
@@ -252,11 +261,13 @@ Arrangement, Jam-Track-Fenster öffnen). Vor einem Schritt:
 
 ## 11. Fortschritt
 
-Die App speichert je Tutorial-`id` die erreichten Ziel-Ids, die gemerkten Spuren, die `version`
+Die App speichert je vollständiger Kennung (`<author.id>.<id>`) die erreichten Ziel-Ids, die gemerkten Spuren, die `version`
 und ob es fertig ist (`tutorial-progress.json` im Einstellungsordner). Ein begonnenes Tutorial setzt
 beim nächsten Start dort fort; diese Ziele zählen als erreicht. Ein fertiges beginnt von vorn.
 Ändert sich eine Datei, bleiben erreichte Ziele erhalten, deren Id es noch gibt, außer der
 Fortschritt stammt von einer `version` kleiner als `keepsProgressFrom`: dann beginnt es neu.
+Fortschritt, der vor der Einführung der Autoren unter der bloßen `id` gespeichert wurde, schreibt
+die App beim ersten Lesen auf `jamfoundry.<id>` um.
 
 **Wieder offen.** Erreicht bleibt erreicht, mit zwei Ausnahmen:
 - `lostIf` des Ziels wird wahr (z. B. die angelegte Spur ist wieder gelöscht). Das Ziel ist wieder
@@ -307,7 +318,7 @@ VST3-Plugins muss der Nutzer haben; ein Tutorial nutzt mitgelieferte oder nennt 
 Ist etwas anderes als `current` gewählt:
 - Vor dem Start speichert die App das Projekt des Nutzers (wie beim Öffnen eines anderen) und merkt
   sich Projekt und Sound.
-- Die Übung liegt im Einstellungsordner unter `tutorial-practice/<id>/`. Ein begonnenes Tutorial
+- Die Übung liegt im Einstellungsordner unter `tutorial-practice/<autor>.<id>/`. Ein begonnenes Tutorial
   setzt in seiner Übung fort, mit dem Sound, der darin gespeichert ist; ein neu begonnenes fängt
   mit einer frischen an.
 - Endet das Tutorial, fragt die App „Zurück zu meinem Projekt“ oder „Später“ (dann im Tutorial-Menü).
@@ -365,22 +376,29 @@ man nur für langsame Abläufe (Fenster, Berechnungen).
 
 ## 15. Übersetzungen
 
-Die Tutorial-Datei bleibt deutsch. Eine Übersetzung ist eine Datei daneben,
-`<name>.<sprache>.texts.json` (für `rundgang.tutorial.json` auf Englisch: `rundgang.en.texts.json`):
+Die Tutorial-Datei ist in ihrer Ausgangssprache (`language`) geschrieben, einer beliebigen. Eine
+Übersetzung ist eine Datei daneben, `<name>.<sprache>.texts.json` (für `rundgang.tutorial.json`
+auf Englisch: `rundgang.en.texts.json`; die Sprache ist ein Sprachkürzel wie `en` oder `pt-BR`,
+ohne Punkt):
 
 ```json
-{ "format": 1, "translates": "rundgang", "version": 1, "language": "en",
+{ "format": 1, "translates": "jamfoundry.rundgang", "version": 1, "language": "en",
   "texts": { "/title": "Tour", "/goals/0/title": "Switch to the arrangement", "/goals/0/tips/0": "…" } }
 ```
 
+- `translates` ist die vollständige Kennung des Tutorials.
 - `texts` hat für **jeden** Text für Menschen genau einen Eintrag, adressiert mit JSON-Pointer:
-  `title`, `chapter`, `intro`, `outro`, `text`, `say`, `reason`, `label`, `alt` und jeder Eintrag
-  von `tips`. Fehlt einer: `missingTranslation`; einer, den es nicht gibt: `unknownTranslation`.
+  `title`, `chapter`, `intro`, `outro`, `description`, `author/name`, `text`, `say`, `reason`,
+  `label`, `alt` und jeder Eintrag von `tips`. Fehlt einer: `missingTranslation`; einer, den es
+  nicht gibt: `unknownTranslation`.
 - `version` muss die des Tutorials sein, sonst `translationOutdated`: Ändert sich das Tutorial,
   muss die Übersetzung nachziehen.
-- Die App zeigt ein Tutorial in der eingestellten Sprache, wenn es dafür eine Übersetzung gibt,
-  sonst deutsch. `--tutorial-language=<sprache>` wählt sie für alle Schalter (siehe 18); bei
+- Die App zeigt ein Tutorial in der Sprache der App, wenn es dafür eine Übersetzung gibt (oder die
+  Datei selbst in ihr geschrieben ist), sonst in der Ausgangssprache der Datei.
+  `--tutorial-language=<sprache>` wählt die Sprache für alle Schalter (siehe 18); bei
   `--tutorial-check` fehlt dann eine Übersetzung als Fehler.
+- Die Befunde (`message`) bleiben deutsch. Die Tastennamen der Sidebar (Strg, Umschalt,
+  Leertaste …) folgen der Sprache der App: deutsch bei `de`, sonst englisch.
 
 ## 16. Pakete und Import
 
@@ -392,7 +410,7 @@ Ein Tutorial, das man weitergibt, ist ein **Paket**: die Tutorial-Datei mit alle
 - jede Datei, die sie nennt: `practice.project.file` samt dem Ordner `Audio` daneben,
   `practice.sound.file`, `image.file`, `listen[].file`, `solution[].file` (Schritt `playInput`).
 
-**Paket als Archiv** `<id>.tutorial.zip` (ZIP):
+**Paket als Archiv** `<autor>.<id>.tutorial.zip` (ZIP; der Name ist die vollständige Kennung):
 - Die Tutorial-Datei liegt oben im Archiv. Liegt oben nur ein einziger Ordner, gilt dessen oberste
   Ebene (so entsteht ein Archiv, wenn man einen Ordner packt).
 - Genau eine Tutorial-Datei auf dieser Ebene, sonst `packageInvalid`. Ein Paket enthält genau ein Tutorial.
@@ -416,17 +434,19 @@ Ablauf:
    seiner Sprache und mit jeder Übersetzung, wie bei `--tutorial-check`.
 2. Hat es Fehler, wird nichts kopiert; die App zeigt die Befunde. Bei `catalogTooNew` sagt sie, dass
    eine neuere JamFoundry-Version nötig ist.
-3. Ist schon ein Tutorial gleicher `id` importiert, fragt die App, ob es ersetzt werden soll, mit
-   beiden Versionsnummern. Ein mitgeliefertes wird ohne Frage ersetzt (siehe 1); die Meldung sagt es.
-4. Was zum Tutorial gehört, wird nach `tutorials/<id>/` kopiert, an dieselben relativen Pfade. Der
+   Der Autor `jamfoundry` ist mitgelieferten Tutorials vorbehalten: ein Import damit scheitert mit
+   `reservedAuthor`. Ein Import kann also nie ein mitgeliefertes Tutorial ersetzen.
+3. Die App zeigt, was importiert wird (Titel, Autor, Dauer, Schwierigkeit, Beschreibung) und fragt.
+   Ist schon ein Tutorial gleicher Kennung importiert, nennt die Frage beide Versionsnummern.
+4. Was zum Tutorial gehört, wird nach `tutorials/<autor>.<id>/` kopiert, an dieselben relativen Pfade. Der
    Ordner wird als Ganzes ersetzt: Erst wird vollständig kopiert, dann getauscht. Schlägt das
    Kopieren fehl, bleibt das vorige Tutorial.
 5. Das Tutorial steht sofort im Menü; die App bietet „Jetzt starten“ an.
 
-Der Fortschritt hängt an der `id` und bleibt beim Ersetzen erhalten. Ob er für die neue `version`
+Der Fortschritt hängt an der vollständigen Kennung und bleibt beim Ersetzen erhalten. Ob er für die neue `version`
 noch gilt, regelt `keepsProgressFrom` (siehe 11).
 
-**Entfernen:** Tutorial-Menü → „Importiertes Tutorial entfernen“ löscht den Ordner `tutorials/<id>/`
+**Entfernen:** Tutorial-Menü → „Importiertes Tutorial entfernen“ löscht den Ordner `tutorials/<autor>.<id>/`
 (oder eine Datei, die direkt in `tutorials` liegt, mit ihren Übersetzungen). Mitgelieferte
 Tutorials lassen sich nicht entfernen. Der Fortschritt bleibt für einen erneuten Import.
 
@@ -468,10 +488,12 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `missingTranslation` | error | Übersetzung oder ein Text darin fehlt. |
 | `unknownTranslation` | error | Übersetzter Text für eine Stelle, die kein Text ist. |
 | `translationOutdated` | error | Die Übersetzung gehört zu einer anderen `version`. |
+| `reservedAuthor` | error | Der Autor `jamfoundry` ist den mitgelieferten Tutorials vorbehalten (Import, Paket; in der App auch eine Datei im Nutzerordner). |
 | `packageInvalid` | error | Paket unbrauchbar: kein lesbares ZIP, unsicherer Pfad, keine oder mehrere Tutorial-Dateien oben, zu groß, eine genannte Datei außerhalb des Ordners der Tutorial-Datei, oder weder `.tutorial.json` noch `.tutorial.zip`. |
 | `noHelp` | warning | Ziel ohne Tipps und ohne Schritte. |
 | `noSolution` | warning | Ziel ohne `solution`: `--tutorial-verify` kann es nicht prüfen. |
-| `replacesTutorial` | warning | Diese Datei ersetzt ein Tutorial gleicher Id aus einem früheren Ordner. |
+| `replacesTutorial` | warning | Diese Datei, nur für die Sitzung geöffnet, ersetzt ein Tutorial gleicher Kennung. |
+| `duplicateTutorial` | error | Die vollständige Kennung gibt es schon in einer Datei eines früheren Ordners; diese Datei gilt nicht (nur in der App). |
 | `unknownTutorial` | warning | `after` nennt ein Tutorial, das es nicht gibt (nur in der App, nicht bei `--tutorial-check`). |
 | `duplicateOffer` | warning | Ein anderes Tutorial wird schon nach der Einrichtung angeboten (nur in der App). |
 | `unusedFile` | warning | Eine Datei im Paket, die das Tutorial nicht nennt; sie wird nicht übernommen. `path` ist ihr Pfad im Paket. |
@@ -490,7 +512,7 @@ Alle Schalter am Programm (`JamFoundry.exe`, Arbeitsverzeichnis = Projektordner)
 | `--tutorial-preview="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) auf simuliertem Interface aus: je Ziel ein Bild mit dem ersten Tipp, je Schritt ein Bild des Fensters, in dem der Anker liegt (App, eigenes Fenster oder Menü), dazu `report.json`; beendet sich. Schreibt die **echten Einstellungen** neu: vorher sichern. |
 | `--tutorial-verify="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) mit seiner Übung aus und spielt je Ziel dessen `solution` mit künstlicher Maus und Tastatur. Schreibt `verify.json` und je Ziel ein Bild (`verify-NN-<ziel>.png`), beendet sich mit Exit 0 (jedes Ziel mit Lösungsweg erreicht) oder 1. Bewegt dabei den echten Mauszeiger: währenddessen Maus und Tastatur nicht benutzen. Schreibt die **echten Einstellungen** neu. |
 | `--tutorial-anchors="<Ordner>"` | Prüft den Katalog gegen die App: legt ein Projekt mit Audio-, Drum-, MIDI- und Return-Spur an und öffnet jeden Anker mit jedem Wert über seinen Weg. Schreibt `anchors.json` (und je fehlendem Anker ein Bild), Exit 0 oder 1. Schreibt die **echten Einstellungen** neu. |
-| `--tutorial-pack="<Datei>"` | Prüft die Tutorial-Datei samt Übersetzungen und schreibt das Paket `<id>.tutorial.zip` neben sie oder nach `--tutorial-out="<Ordner>"`. Bericht wie unten (mit `files` und `package`), Exit 0 oder 1. Ändert keine Einstellungen. |
+| `--tutorial-pack="<Datei>"` | Prüft die Tutorial-Datei samt Übersetzungen und schreibt das Paket `<autor>.<id>.tutorial.zip` neben sie oder nach `--tutorial-out="<Ordner>"`. Bericht wie unten (mit `files` und `package`), Exit 0 oder 1. Ändert keine Einstellungen. |
 | `--tutorial-import="<Paket oder Datei>"` | Importiert wie das Menü, ohne Fenster und ohne Rückfrage (ersetzt ein importiertes gleicher `id`). Bericht mit `installed` (Ordner), Exit 0 oder 1. Schreibt in den **echten** Tutorial-Ordner. |
 | `"<Paket oder Datei>"` (einziges Argument) | Startet die App und importiert die Datei mit Rückfragen, wie über das Menü. |
 | `--tutorial-language=<sprache>` | Zu den anderen Schaltern: Texte aus der Übersetzung (siehe 15). |
@@ -541,13 +563,17 @@ Empfohlener Ablauf für einen Agenten:
 3. `--tutorial-check` laufen lassen, bis die Datei gültig ist.
 4. `--tutorial-verify` laufen lassen, bis jedes Ziel `reached` ist.
 5. `--tutorial-preview` laufen lassen, Bilder und `report.json` prüfen.
-6. `--tutorial-pack` laufen lassen und das Paket `<id>.tutorial.zip` weitergeben.
+6. `--tutorial-pack` laufen lassen und das Paket `<autor>.<id>.tutorial.zip` weitergeben.
 
 ## 19. Änderungen am Format
 
 Katalog-Revisionen:
 - **1:** erste Fassung.
 - **2:** `practice.sound` `{"from": "project"}`.
+
+Format 1 ist unveröffentlicht und wurde um Autor (`author`, vollständige Kennung), Angaben
+(`description`, `minutes`, `difficulty`), beliebige Sprachkürzel und Inhaltsgrenzen ergänzt, ohne
+`format` zu erhöhen.
 
 - Neue Katalogeinträge (Anker, Abfragen, Aktionen, Ereignisse, Auswahlwerte) ändern `format` nicht,
   erhöhen aber `Catalog::revision`. Eine Datei, die sie nutzt, nennt diese Revision in `catalog`.
