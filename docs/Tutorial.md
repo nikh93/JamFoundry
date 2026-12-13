@@ -7,7 +7,7 @@ der Datei neue Anker, Abfragen, Aktionen und Ereignisse zur Verfügung stellt.
 - Mitgelieferte Tutorials: `resources/tutorials/*.tutorial.json` (bisher der „Rundgang“).
 - Vertrag für Autoren: `docs/Tutorial-Format.md`, dazu erzeugt `docs/tutorial-1.schema.json` und
   `docs/Tutorial-Katalog.md`.
-- Quest-Vorschläge (Inhalt, noch nicht umgesetzt): `docs/Tutorial-Quests-v1.md`.
+- Quest-Plan (welche Tutorials es geben soll, noch nicht umgesetzt): `docs/Tutorial-Quest-Plan.md`.
 
 **Grundregel:** Ein Tutorial ändert nie Projekt- oder Sound-Daten. Aktionen navigieren nur:
 Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.

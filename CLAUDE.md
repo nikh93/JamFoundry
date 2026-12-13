@@ -45,7 +45,7 @@ Doku, nur bei Bedarf: `docs/Arrangement.md` (Benutzerhandbuch, 54 KB), `docs/VST
 `docs/architecture.md` (Echtzeitregeln des Audiothreads), `docs/Problembericht.md` (Diagnose-Export:
 `FlightRecorder`, `SystemProbe`, `ProblemReport` in `src/diagnostics`), `docs/Tutorial-Format.md`
 (Tutorial-Dateien `resources/tutorials/*.tutorial.json`, Format 1, Pakete und Import; dazu erzeugt
-`docs/tutorial-1.schema.json` und `docs/Tutorial-Katalog.md`), `docs/Tutorial.md` (App-Seite:
+`docs/tutorial-1.schema.json` und `docs/Tutorial-Katalog.md`), `docs/Tutorial-Quest-Plan.md` (welche Tutorials es geben soll, Ziele und Leitlinien), `docs/Tutorial.md` (App-Seite:
 `src/ui/tutorial` und `src/ui/MainComponentTutorials.cpp`, Katalog erweitern, Anker, Aktionen, Ereignisse).
 
 ## Sparsam lesen
