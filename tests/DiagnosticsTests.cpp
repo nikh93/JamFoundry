@@ -385,6 +385,9 @@ private:
         input.system = { sample };
         input.state = utf8("JamFoundry 9.9.9\nSpur 1 „Drums“\n");
         input.logFile = log;
+        const auto tutorialLog = folder.getChildFile("tutorial-log.jsonl");
+        tutorialLog.replaceWithText("{\"tutorial\":\"rundgang\",\"event\":\"start\"}\n");
+        input.tutorialLog = tutorialLog;
         const auto captureWav = input.capture.wav;
         expect(captureWav.existsAsFile());
 
@@ -398,7 +401,7 @@ private:
             for (int index = 0; index < archive.getNumEntries(); ++index)
                 names.add(archive.getEntry(index)->filename);
             names.sort(false);
-            expectEquals(names.joinIntoString(" "), juce::String("LIESMICH.txt bloecke.csv eingang.flac gehoert.flac protokoll.log system.csv zustand.txt"));
+            expectEquals(names.joinIntoString(" "), juce::String("LIESMICH.txt bloecke.csv eingang.flac gehoert.flac protokoll.log system.csv tutorials.jsonl zustand.txt"));
             const auto textOf = [&archive](const char* name)
             {
                 std::unique_ptr<juce::InputStream> stream(archive.createStreamForEntry(*archive.getEntry(name)));

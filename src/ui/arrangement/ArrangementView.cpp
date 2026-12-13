@@ -6,6 +6,7 @@
 #include "ui/components/AmberTheme.h"
 #include "ui/components/ExplainedMenuItem.h"
 #include "ui/shortcuts/Shortcuts.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -78,7 +79,10 @@ public:
         addTrackButton.setTooltip(text("Spur hinzufügen: Audio, Drums, Eingang oder Return (Strg+T = Audiospur)"));
         addTrackButton.onClick = [this] { view.showAddTrackMenu(addTrackButton); };
         addAndMakeVisible(addTrackButton);
+        tutorial::anchors().add("arrangement.addTrack", addTrackButton);
     }
+
+    juce::Component& addButton() noexcept { return addTrackButton; }
 
     void paint(juce::Graphics& g) override
     {
@@ -131,7 +135,7 @@ ArrangementView::ArrangementView(daw::ArrangementController& c) : controller(c)
     addAndMakeVisible(chordBar);
     addChildComponent(loopBar);
     timeline.onLoopCue = [this](TimelineComponent::LoopCue kind, int value) { loopBar.cue(kind, value); };
-    controller.onFreeLoop = [this](int bars, double bpm) { loopBar.freeLoopFound(bars, bpm); };
+    controller.onFreeLoop = [this](int bars, double bpm) { loopBar.freeLoopFound(bars, bpm); tutorial::post("freeLoop"); };
     chordBar.onAccompaniment = [this] { openJamTrack(); };
     chordBar.onOpenEditor = [this](int bar) { openProgressionEditor(bar); };
     for (auto* bar : { &horizontal, &vertical })
@@ -346,9 +350,99 @@ ArrangementView::ArrangementView(daw::ArrangementController& c) : controller(c)
 
     controller.onChanged = [this] { stateChanged(); };
     controller.onMessage = [this](const juce::String& message) { status(message); };
+    configureTutorials();
     setWantsKeyboardFocus(true);
     stateChanged();
     startTimerHz(30);
+}
+
+void ArrangementView::configureTutorials()
+{
+    auto& anchors = tutorial::anchors();
+    const std::pair<const char*, juce::Component*> controls[] {
+        { "arrangement.play", &play }, { "arrangement.stop", &stopButton }, { "arrangement.record", &record },
+        { "arrangement.loop", &loop }, { "arrangement.metronome", &metronome }, { "arrangement.countIn", &countIn },
+        { "arrangement.tempo", &bpm }, { "arrangement.signature", &signature }, { "arrangement.split", &splitTool },
+        { "arrangement.stretch", &stretchTool }, { "arrangement.undo", &undo }, { "arrangement.import", &importButton },
+        { "arrangement.export", &exportButton }, { "arrangement.project", &projectButton }, { "arrangement.timeline", &timeline },
+        { "arrangement.chords", &chordBar }, { "arrangement.loopBar", &loopBar }, { "arrangement.exportRange", &exportRange } };
+    for (const auto& [name, control] : controls)
+        anchors.add(name, *control);
+
+    // Menu entries by id; the text is the start of the entry as the menus above write it.
+    struct MenuEntry { const char* id; const char* text; bool exact; };
+    const MenuEntry menuEntries[] {
+        { "menu.addTrack.jamTrack", "Jam-Track erstellen", false }, { "menu.addTrack.audio", "Audiospur mit Live-Rig", false },
+        { "menu.addTrack.drum", "Drum-Spur", false }, { "menu.addTrack.midi", "MIDI-Spur", false },
+        { "menu.addTrack.return", "Return-Spur", false },
+        { "menu.export.wholeSong", "Ganzer Song", true }, { "menu.export.loopRange", "Loop-Bereich", false },
+        { "menu.export.customRange", "Eigener Bereich", false }, { "menu.export.mix", "Mix exportieren", false },
+        { "menu.export.stems", "Alle Spuren einzeln", false }, { "menu.export.midi", "MIDI-Datei", false },
+        { "menu.project.new", "Neues Projekt", true }, { "menu.project.open", "Projekt öffnen", false },
+        { "menu.project.save", "Speichern", true }, { "menu.project.saveAs", "Speichern unter", false } };
+    for (const auto& entry : menuEntries)
+        anchors.addMenuItem(entry.id, *this, text(entry.text), entry.exact);
+
+    const auto firstTrack = [this](auto&& wanted) -> juce::Uuid
+    {
+        for (const auto& track : controller.state().tracks)
+            if (wanted(track))
+                return track.id;
+        return {};
+    };
+    auto& actions = tutorial::actions();
+    actions.add("open", *this, [this, firstTrack](const juce::String& target)
+    {
+        if (target == "jamTrack")
+        {
+            if (accompanimentWindow == nullptr || ! accompanimentWindow->isVisible())
+                openJamTrack();
+            return true;
+        }
+        if (target == "progressionEditor")
+        {
+            if (progressionWindow == nullptr || ! progressionWindow->isVisible())
+                openProgressionEditor(0);
+            return true;
+        }
+        const auto drums = firstTrack([](const daw::Track& track) { return track.drums; });
+        if (target == "drumArrangement" && ! drums.isNull())
+        {
+            openDrumArrangement(drums, 0);
+            return true;
+        }
+        if (target == "drumMachine" && ! drums.isNull())
+        {
+            openDrumMachine(drums, 0);
+            return true;
+        }
+        const auto audio = firstTrack([](const daw::Track& track) { return ! track.hasInstrument() && ! track.isReturn(); });
+        if (target == "trackFx" && ! audio.isNull())
+        {
+            openTrackFx(audio);
+            return true;
+        }
+        return false;
+    });
+    actions.add("menu", *this, [this](const juce::String& target)
+    {
+        if (target != "addTrack" && target != "export" && target != "project")
+            return false;
+        if (tutorial::anchors().openMenu() != nullptr)
+            return true; // the user opened it already (the click a walkthrough asked for)
+        if (target == "addTrack") showAddTrackMenu(headerColumn->addButton());
+        else if (target == "export") showExportMenu();
+        else showProjectMenu();
+        return true;
+    });
+    actions.add("close", *this, [this](const juce::String& target)
+    {
+        if (target == "jamTrack") accompanimentWindow.reset();
+        else if (target == "progressionEditor") progressionWindow.reset();
+        else if (target == "drumArrangement") drumArrangementWindow.reset();
+        else return false;
+        return true;
+    });
 }
 
 namespace
@@ -372,6 +466,7 @@ public:
 
 void ArrangementView::openTrackFx(const juce::Uuid& trackId)
 {
+    tutorial::post("window.opened:trackFx");
     if (! createTrackFxEditor || controller.state().findTrack(trackId) == nullptr)
         return;
     // Recreate the editor each time so it reflects the current chain.
@@ -382,6 +477,7 @@ void ArrangementView::openTrackFx(const juce::Uuid& trackId)
 
 void ArrangementView::openPianoRoll(const juce::Uuid& clipId)
 {
+    tutorial::post("window.opened:pianoRoll");
     const auto* clip = controller.state().findClip(clipId);
     if (clip == nullptr || ! clip->isMidi())
         return;
@@ -404,6 +500,7 @@ void ArrangementView::openPianoRoll(const juce::Uuid& clipId)
 
 void ArrangementView::openJamTrack(int onlyBlock, const juce::Uuid& editTrack)
 {
+    tutorial::post("window.opened:jamTrack");
     auto panel = std::make_unique<JamTrackPanel>(controller, createSpaceEffect, createGuitarSound);
     const auto editing = controller.state().findTrack(editTrack) != nullptr;
     if (editing)
@@ -426,6 +523,7 @@ void ArrangementView::openJamTrack(int onlyBlock, const juce::Uuid& editTrack)
 
 void ArrangementView::openProgressionEditor(int bar)
 {
+    tutorial::post("window.opened:progressionEditor");
     auto editor = std::make_unique<ChordProgressionEditor>(controller, bar);
     editor->onReroll = [this] { openJamTrack(JamTrackPanel::chords); };
     editor->onClose = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<ArrangementView>(this)] { if (safe != nullptr) safe->progressionWindow.reset(); }); };
@@ -441,6 +539,7 @@ void ArrangementView::openProgressionEditor(int bar)
 
 void ArrangementView::openDrumArrangement(const juce::Uuid& trackId, int bar)
 {
+    tutorial::post("window.opened:drumArrangement");
     const auto* track = controller.state().findTrack(trackId);
     if (track == nullptr || ! track->drums)
         return;
@@ -459,6 +558,7 @@ void ArrangementView::openDrumArrangement(const juce::Uuid& trackId, int bar)
 
 void ArrangementView::openDrumMachine(const juce::Uuid& trackId, int pattern)
 {
+    tutorial::post("window.opened:drumMachine");
     if (! createDrumEditor || controller.state().findTrack(trackId) == nullptr)
         return;
     if (auto existing = drumWindows.find(trackId); existing != drumWindows.end())
@@ -505,6 +605,39 @@ juce::ValueTree ArrangementView::saveState() const
     return state;
 }
 
+juce::ValueTree ArrangementView::projectView() const
+{
+    juce::ValueTree view("ArrangementView");
+    view.setProperty("position", controller.engine().position(), nullptr);
+    view.setProperty("zoom", timeline.samplesPerPixel(), nullptr);
+    view.setProperty("viewStart", timeline.viewStart(), nullptr);
+    view.setProperty("trackHeight", timeline.trackHeight(), nullptr);
+    view.setProperty("snap", snap.getSelectedItemIndex(), nullptr);
+    const auto& tracks = controller.state().tracks;
+    if (const auto index = timeline.selectedTrack(); index >= 0 && index < static_cast<int>(tracks.size()))
+        view.setProperty("selectedTrack", tracks[static_cast<size_t>(index)].id.toString(), nullptr);
+    return view;
+}
+
+void ArrangementView::restoreProjectView(const juce::ValueTree& view)
+{
+    if (! view.hasType("ArrangementView"))
+        return;
+    projectViewRestored = true;
+    if (view.hasProperty("snap"))
+        snap.setSelectedItemIndex(juce::jlimit(0, static_cast<int>(std::size(snapChoices)) - 1, static_cast<int>(view.getProperty("snap"))), juce::sendNotificationSync);
+    if (view.hasProperty("trackHeight"))
+        timeline.setTrackHeight(view.getProperty("trackHeight"));
+    if (const auto zoom = static_cast<double>(view.getProperty("zoom", 0.0)); zoom > 0.0)
+        timeline.zoomBy(zoom / timeline.samplesPerPixel(), 0.0f);
+    if (view.hasProperty("viewStart"))
+        timeline.setViewStart(std::max(0.0, static_cast<double>(view.getProperty("viewStart"))));
+    if (const auto index = controller.state().trackIndex(juce::Uuid(view.getProperty("selectedTrack").toString())); index >= 0)
+        timeline.selectTrack(index);
+    controller.engine().setPosition(std::max<juce::int64>(0, static_cast<juce::int64>(view.getProperty("position", 0))));
+    timeline.repaint();
+}
+
 void ArrangementView::restoreState(const juce::ValueTree& state)
 {
     if (! state.isValid())
@@ -528,6 +661,8 @@ void ArrangementView::restoreState(const juce::ValueTree& state)
 
 void ArrangementView::autosave()
 {
+    if (beforeAutosave)
+        beforeAutosave();
     const auto& state = controller.state();
     const auto hasContent = state.endSample() > 0;
     if (controller.hasUnsavedChanges() && (hasContent || controller.projectFile().existsAsFile()))
@@ -551,15 +686,18 @@ void ArrangementView::stateChanged()
     undo.setEnabled(controller.canUndo());
     redo.setEnabled(controller.canRedo());
     undo.setTooltip(controller.canUndo() ? text("Rückgängig: ") + controller.undoDescription() + " (Strg+Z)" : text("Rückgängig (Strg+Z)"));
-    {
-        auto name = controller.projectFile().getFileNameWithoutExtension();
-        if (name.isEmpty())
-            name = text("Neues Projekt");
-        projectButton.setButtonText(name + (controller.hasUnsavedChanges() ? text(" \xe2\x80\xa2") : juce::String()));
-        headerColumn->repaint();
-    }
+    updateProjectName();
     updateTransportButtons();
     updateScrollBars();
+}
+
+void ArrangementView::updateProjectName()
+{
+    auto name = controller.projectFile().getFileNameWithoutExtension();
+    if (name.isEmpty())
+        name = text("Neues Projekt");
+    projectButton.setButtonText(name + (controller.hasUnsavedChanges() ? text(" \xe2\x80\xa2") : juce::String()));
+    headerColumn->repaint();
 }
 
 void ArrangementView::rebuildHeaders()
@@ -989,10 +1127,14 @@ void ArrangementView::exportTo(bool stems, const juce::Uuid& singleTrack)
             return;
         safe->lastExportDirectory = stems ? target : target.getParentDirectory();
         safe->status(text("Exportiere … ") + target.getFileName());
-        safe->controller.exportAudio(target, safe->exportFormat, stems, [safe, target](juce::Result result)
+        safe->controller.exportAudio(target, safe->exportFormat, stems, [safe, target, stems, singleTrack](juce::Result result)
         {
             if (safe != nullptr)
+            {
                 safe->status(result.wasOk() ? text("Export fertig: ") + target.getFullPathName() : result.getErrorMessage());
+                if (result.wasOk())
+                    tutorial::post(singleTrack.isNull() ? (stems ? "export.done:stems" : "export.done:mix") : "export.done:track");
+            }
         }, singleTrack);
     });
 }
@@ -1060,6 +1202,8 @@ void ArrangementView::chooseMidiFile(std::vector<juce::Uuid> trackIds)
             safe->lastExportDirectory = target.getParentDirectory();
             const auto result = daw::midiexport::write(safe->controller.state(), trackIds, target);
             safe->status(result.wasOk() ? text("MIDI-Export fertig: ") + target.getFullPathName() : result.getErrorMessage());
+            if (result.wasOk())
+                tutorial::post("export.done:midi");
         });
 }
 
@@ -1075,6 +1219,7 @@ void ArrangementView::showProjectMenu()
     menu.addItem(text("Projekt öffnen …\tStrg+O"), [this] { openProject(); });
     menu.addItem("Speichern\tStrg+S", [this] { saveProject(false); });
     menu.addItem(text("Speichern unter …\tStrg+Umschalt+S"), [this] { saveProject(true); });
+    menu.addItem(text("Projekt mit allen Dateien speichern unter …"), [this] { saveProject(true, true); });
     menu.addSeparator();
     menu.addItem(text("Projektordner öffnen"), [this] { controller.projectFile().getParentDirectory().startAsProcess(); });
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&projectButton));
@@ -1116,13 +1261,15 @@ void ArrangementView::openProject()
             if (! file.existsAsFile())
                 return;
             safe->autosave();
+            safe->projectViewRestored = false;
             const auto result = safe->controller.openProject(file);
             safe->status(result.wasOk() ? text("Projekt geöffnet: ") + file.getFileNameWithoutExtension() : result.getErrorMessage());
-            safe->timeline.zoomToFit();
+            if (! safe->projectViewRestored)
+                safe->timeline.zoomToFit(); // saved by an older version: the whole song
         });
 }
 
-void ArrangementView::saveProject(bool forceChooser)
+void ArrangementView::saveProject(bool forceChooser, bool collectAll)
 {
     if (! forceChooser)
     {
@@ -1131,9 +1278,10 @@ void ArrangementView::saveProject(bool forceChooser)
         stateChanged();
         return;
     }
-    chooser = std::make_shared<juce::FileChooser>("Projekt speichern unter", controller.projectFile(), "*.tonproj");
+    chooser = std::make_shared<juce::FileChooser>(collectAll ? text("Projekt mit allen Dateien speichern unter") : text("Projekt speichern unter"),
+                                                  controller.projectFile(), "*.tonproj");
     chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
-        [safe = juce::Component::SafePointer<ArrangementView>(this)](const juce::FileChooser& fileChooser)
+        [safe = juce::Component::SafePointer<ArrangementView>(this), collectAll](const juce::FileChooser& fileChooser)
         {
             if (safe == nullptr)
                 return;
@@ -1144,8 +1292,14 @@ void ArrangementView::saveProject(bool forceChooser)
             // Each project gets its own folder with an Audio subfolder.
             if (file.getParentDirectory().getFileName() != file.getFileNameWithoutExtension())
                 file = file.getParentDirectory().getChildFile(file.getFileNameWithoutExtension()).getChildFile(file.getFileName());
-            const auto result = safe->controller.saveAs(file);
-            safe->status(result.wasOk() ? "Gespeichert: " + safe->controller.projectFile().getFullPathName() : result.getErrorMessage());
+            const auto outside = safe->controller.filesOutsideProject().size();
+            const auto result = safe->controller.saveAs(file, collectAll);
+            auto message = result.wasOk() ? "Gespeichert: " + safe->controller.projectFile().getFullPathName() : result.getErrorMessage();
+            if (result.wasOk() && collectAll && outside > 0)
+                message << text(" – ") << outside << text(" importierte Datei(en) ins Projekt kopiert.");
+            else if (result.wasOk() && ! safe->controller.filesOutsideProject().isEmpty())
+                message << text(" – Hinweis: importierte Dateien liegen außerhalb des Projektordners („Projekt mit allen Dateien speichern unter …“ kopiert sie hinein).");
+            safe->status(message);
             safe->stateChanged();
         });
 }

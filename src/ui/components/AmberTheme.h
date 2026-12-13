@@ -48,6 +48,16 @@ public:
 
     /** The rounded outline of a control, square where it joins a neighbour. */
     static juce::Path controlShape(juce::Rectangle<float>, float radius, int connectedEdges);
+
+    // Tutorials (ui/tutorial) light up a menu entry; the widgets only ask these hooks.
+    void preparePopupMenuWindow(juce::Component&) override;
+    /** Whether a menu entry with this text lights up. */
+    static std::function<bool(const juce::String& itemText)> menuItemLit;
+    /** Told about every menu window that opens. */
+    static std::function<void(juce::Component& menuWindow)> menuWindowOpened;
+    [[nodiscard]] static bool isMenuItemLit(const juce::String& itemText) { return menuItemLit && menuItemLit(itemText); }
+    /** The pulsing amber frame around a lit menu entry. */
+    static void drawLitMenuItem(juce::Graphics&, juce::Rectangle<float> row);
 };
 
 /** Shared palette, surfaces and LookAndFeel setup for the application's UI:

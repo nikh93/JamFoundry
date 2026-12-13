@@ -29,6 +29,7 @@ Protokoll-Export fragen vor dem Speichern nach einer Notiz.
 | `system.csv` | zweimal je Sekunde: Last je Prozessorkern, Anteil von JamFoundry, Prozessortakt (Drosselung), Grafikkarte, freier Speicher |
 | `zustand.txt` | Version, Rechner, Audiogerät mit Treiber, Puffer und Latenzen, Live-Rig, Projekt mit allen Spuren und Ketten; unter Windows auch Energiesparplan und Grafiktreiber |
 | `protokoll.log` | das Programmprotokoll |
+| `tutorials.jsonl` | nur wenn Tutorials liefen: je Zeile ein Ereignis (begonnen, Tipp, Vorführung, Ziel erreicht oder wieder verloren, Anstoß, beendet); bleibt sonst nur auf dem Rechner |
 
 Alle Zeiten in `LIESMICH.txt`, `bloecke.csv` und `system.csv` sind Sekunden ab dem Anfang der
 Audiodateien; der Bericht nennt dazu die Uhrzeit, mit der sich das Protokoll zuordnen lässt. Die

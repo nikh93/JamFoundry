@@ -38,6 +38,9 @@
 #include "ui/onboarding/SetupWizard.h"
 #include "ui/onboarding/IntroAnimation.h"
 #include "update/Updater.h"
+#include "ui/tutorial/Checkpoints.h"
+#include "ui/tutorial/TutorialHost.h"
+#include "ui/tutorial/TutorialManager.h"
 
 class MainComponent final : public juce::Component, public juce::FileDragAndDropTarget, public juce::ApplicationCommandTarget,
                             private juce::Timer, private juce::ChangeListener
@@ -73,6 +76,29 @@ public:
         writes the closing animation at its key moments, lets it end and writes the app as it is
         then (intro-end.png), then calls done. */
     void exportIntroPreviews(const juce::File&, std::function<void()> done);
+    /** Starts a tutorial of the tutorial manager (--tutorial=<id>); false if there is
+        none with this id, it is broken or its requirements are not met (a message says why). */
+    bool startTutorial(const juce::String& id);
+    /** Opens a tutorial file for this session and starts it (--tutorial=<file>, menu). */
+    bool startTutorialFile(const juce::File&);
+    /** Imports tutorial files or packages (*.tutorial.json, *.tutorial.zip) one
+        after another into the user's tutorial folder (menu, dropped files):
+        checked completely first, a broken one is refused with its problems. */
+    void importTutorials(juce::Array<juce::File>);
+    /** --tutorial-preview: runs a tutorial file (or the Rundgang) on simulated devices,
+        shows every goal's walkthrough step by step and writes a picture of each step
+        (tutorial-NN-….png) and report.json, then calls done. */
+    void exportTutorialPreviews(const juce::File& folder, const juce::File& tutorialFile, std::function<void()> done);
+    /** The language tutorials are shown in, where they have a translation (--tutorial-language). */
+    void setTutorialLanguage(const juce::String&);
+    /** --tutorial-anchors: opens every catalog anchor (with each value and on a
+        test project with every kind of track) through its route and writes
+        anchors.json; done(true) if all of them showed. */
+    void auditTutorialAnchors(const juce::File& folder, std::function<void(bool)> done);
+    /** --tutorial-verify: runs every goal's solution with synthetic clicks and keys
+        on simulated devices and writes verify.json (and a picture per goal);
+        done(true) if every goal was reached by its own solution. */
+    void verifyTutorial(const juce::File& folder, const juce::File& tutorialFile, std::function<void(bool)> done);
 
     // juce::ApplicationCommandTarget: every keyboard shortcut is a command (see ui/shortcuts).
     juce::ApplicationCommandTarget* getNextCommandTarget() override { return nullptr; }
@@ -159,6 +185,69 @@ private:
     void connectTone3000();
     void tone3000SignInChanged();
     void configureArrangement();
+    /** Tutorials: the anchors and actions of the main window, and the menu of tutorials. */
+    void configureTutorials();
+    void showTutorialMenu();
+    void showTutorialProblems(const juce::String& title, const juce::StringArray& lines);
+    /** Before a tutorial with a practice project or sound: keeps the user's own,
+        then opens the practice. False (with a message) if it cannot. */
+    bool enterPractice(const tutorial::Tutorial&, bool resumed);
+    /** Back to the user's project and sound (the practice project is kept for a
+        begun tutorial and removed for a finished one). */
+    void leavePractice(bool finished);
+    [[nodiscard]] juce::File practiceFolder(const juce::String& tutorialId);
+    void tutorialEnded(const tutorial::Tutorial&, bool finished);
+    /** The rest of startTutorial once it is clear where the run goes on: another tutorial
+        ends, the practice opens, the run begins (`begun`: it goes on from `resume`). */
+    bool launchTutorial(tutorial::Tutorial, const tutorial::Progress& resume, bool begun);
+    [[nodiscard]] juce::File practiceProjectFile(const tutorial::Tutorial&);
+    /** The state of the practice now, kept as the way back from a goal reached or the start. */
+    void makeCheckpoint(const juce::String& goal, const tutorial::Progress&);
+    /** "Zurück zum letzten Ziel": asks, then restores the newest checkpoint (or the one before it). */
+    void goBackInTutorial();
+    /** "Tutorial neu beginnen": asks (if there is something to lose), drops the run and its checkpoints, starts anew. */
+    void restartTutorial(const juce::String& id);
+    /** At the start: the tutorial that ran when the app closed is offered once more. */
+    void offerTutorialResume();
+    void showHandbookSection(const juce::String& section);
+    void offerTutorialAfterSetup();
+    void reloadTutorialFiles();
+    void setTutorialTextScale(float);
+    /** Where imported tutorials live: <settings folder>/tutorials. */
+    [[nodiscard]] juce::File tutorialUserFolder();
+    /** Removes an imported tutorial after asking. */
+    void removeImportedTutorial(const juce::String& id);
+    // The project keeps the live sound and the view (ArrangementController's session hooks).
+    /** "Session": the live sound with the files of its models, the view and the arrangement's view. */
+    juce::ValueTree captureProjectSession();
+    void restoreProjectSession(const juce::ValueTree&);
+    /** A saved sound with its models found on this computer: by library id,
+        else by the shipped file, else by the file it was saved with; what
+        cannot be found is named in `missing`. */
+    std::optional<SoundState> soundFromProject(const juce::ValueTree& soundNode, juce::StringArray& missing);
+    /** The live sound changed since the project was opened or last checked: the project has unsaved changes. */
+    void checkProjectSound();
+    /** How an opened project's session is restored: on start-up the last live
+        sound and view stay; a tutorial's start state also restores the view (rig, arrangement …). */
+    enum class SessionRestore { normal, startup, tutorial };
+    SessionRestore sessionRestore = SessionRestore::normal;
+    /** Whether the last opened project had a saved sound. */
+    bool projectHadSound = false;
+    juce::ValueTree projectSoundSeen;
+    /** Starting another tutorial: the running one ends without asking about its practice. */
+    bool switchingTutorial = false;
+    struct PracticeReturn
+    {
+        juce::String tutorialId;
+        juce::File project;            // the user's project (may not exist: it was empty)
+        std::optional<SoundState> sound;
+    };
+    std::optional<PracticeReturn> practiceReturn;
+    /** The jump-back points of the running tutorial's practice (none in the user's own project). */
+    std::unique_ptr<tutorial::Checkpoints> checkpoints;
+    juce::StringArray checkpointedGoals;
+    bool offerTutorialAfterIntro = false;
+    bool tutorialOfferSuppressed = false;
     /** Main views, chosen with the tabs in the header. */
     enum class View { rig, arrangement, library };
     void setView(View);
@@ -248,6 +337,7 @@ private:
     nam::ui::StatusChip audioChip;
     nam::ui::IconButton settingsButton { nam::ui::Icon::gear };
     nam::ui::IconButton shortcutsButton { nam::ui::Icon::keyboard };
+    nam::ui::IconButton tutorialButton { nam::ui::Icon::info, "Tutorial" };
     juce::ComboBox ampSelector;
     juce::ComboBox irSelector; // the cabinet IR, beside amp and configuration
     juce::Array<juce::Uuid> userModelIds, irSelectorIds;
@@ -330,6 +420,23 @@ private:
     std::unique_ptr<nam::ui::SetupWizard> setupWizard;
     std::unique_ptr<nam::ui::IntroAnimation> intro;
     bool brandHidden = false; // while the intro's flying logo has not landed in the top bar
+    // Last: the tutorial reads everything above and goes first.
+    std::unique_ptr<tutorial::TutorialManager> tutorialManager;
+    bool tutorialPreviewRunning = false;
+    std::shared_ptr<juce::FileChooser> tutorialChooser;
+    std::unique_ptr<tutorial::AppProbe> tutorialProbe;
+    std::unique_ptr<tutorial::TutorialHost> tutorialHost;
+    std::unique_ptr<tutorial::UsageLog> tutorialUsage;
+    std::unique_ptr<juce::DocumentWindow> handbookWindow;
+    std::optional<AudioEngine::SourceMode> sourceBeforeListening;
+    /** Checks the tutorial files once a second while a tutorial runs (hot reload). */
+    struct FilePoller final : juce::Timer
+    {
+        explicit FilePoller(MainComponent& owner) : app(owner) { startTimer(1000); }
+        void timerCallback() override { app.reloadTutorialFiles(); }
+        MainComponent& app;
+    };
+    std::unique_ptr<FilePoller> tutorialPoller;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };

@@ -97,7 +97,12 @@ public:
     void mouseDoubleClick(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     void mouseMagnify(const juce::MouseEvent&, float scaleFactor) override;
-    bool isInterestedInFileDrag(const juce::StringArray&) override { return true; }
+    /** Everything but tutorial files, which the main window imports. */
+    bool isInterestedInFileDrag(const juce::StringArray& files) override
+    {
+        return std::none_of(files.begin(), files.end(), [](const juce::String& path)
+                            { return path.endsWithIgnoreCase(".tutorial.json") || path.endsWithIgnoreCase(".tutorial.zip"); });
+    }
     void fileDragMove(const juce::StringArray&, int x, int y) override;
     void fileDragExit(const juce::StringArray&) override;
     void filesDropped(const juce::StringArray&, int x, int y) override;

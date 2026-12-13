@@ -9,3 +9,4 @@
 
 # Bundled samples and IRs are needed at runtime
 !/resources/**/*.wav
+build-linux/

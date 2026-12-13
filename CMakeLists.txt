@@ -146,6 +146,36 @@ target_sources(JamFoundry PRIVATE
     src/ui/onboarding/SetupWizard.h
     src/ui/onboarding/IntroAnimation.cpp
     src/ui/onboarding/IntroAnimation.h
+    src/ui/tutorial/TutorialModel.cpp
+    src/ui/tutorial/TutorialModel.h
+    src/ui/tutorial/Guide.cpp
+    src/ui/tutorial/Guide.h
+    src/ui/tutorial/Checkpoints.cpp
+    src/ui/tutorial/Checkpoints.h
+    src/ui/tutorial/Catalog.cpp
+    src/ui/tutorial/Catalog.h
+    src/ui/tutorial/TutorialFormat.cpp
+    src/ui/tutorial/TutorialFormat.h
+    src/ui/tutorial/TutorialManager.cpp
+    src/ui/tutorial/TutorialManager.h
+    src/ui/tutorial/TutorialPackage.cpp
+    src/ui/tutorial/TutorialPackage.h
+    src/ui/tutorial/UsageLog.cpp
+    src/ui/tutorial/UsageLog.h
+    src/ui/tutorial/Markup.cpp
+    src/ui/tutorial/Markup.h
+    src/ui/tutorial/GifDecoder.cpp
+    src/ui/tutorial/GifDecoder.h
+    src/ui/tutorial/RichText.cpp
+    src/ui/tutorial/RichText.h
+    src/ui/tutorial/Anchors.cpp
+    src/ui/tutorial/Anchors.h
+    src/ui/tutorial/Spotlight.cpp
+    src/ui/tutorial/Spotlight.h
+    src/ui/tutorial/TutorialSidebar.cpp
+    src/ui/tutorial/TutorialSidebar.h
+    src/ui/tutorial/TutorialHost.cpp
+    src/ui/tutorial/TutorialHost.h
     src/ui/components/BrandLogo.cpp
     src/ui/components/BrandLogo.h
     src/audio/NamProcessor.cpp
@@ -204,6 +234,7 @@ target_sources(JamFoundry PRIVATE
     src/config/AppSettings.cpp
     src/config/AppSettings.h
     src/ui/MainComponent.cpp
+    src/ui/MainComponentTutorials.cpp
     src/ui/MainComponent.h
     src/ui/presets/PresetManagementComponent.cpp
     src/ui/presets/PresetManagementComponent.h
@@ -383,6 +414,7 @@ if (JAMFOUNDRY_BUILD_TESTS)
         src/audio/effects/DriveProcessor.cpp
         tests/ArrangementTests.cpp
         tests/LoopTests.cpp
+        tests/ProjectTests.cpp
         tests/MidiExportTests.cpp
         src/daw/ArrangementController.cpp
         tests/BundledModelTests.cpp
@@ -394,6 +426,18 @@ if (JAMFOUNDRY_BUILD_TESTS)
         tests/TunerTests.cpp
         tests/SetupTests.cpp
         tests/UpdateTests.cpp
+        tests/TutorialTests.cpp
+        tests/TutorialContentTests.cpp
+        src/ui/tutorial/TutorialModel.cpp
+        src/ui/tutorial/Guide.cpp
+        src/ui/tutorial/Checkpoints.cpp
+        src/ui/tutorial/Catalog.cpp
+        src/ui/tutorial/TutorialFormat.cpp
+        src/ui/tutorial/TutorialManager.cpp
+        src/ui/tutorial/TutorialPackage.cpp
+        src/ui/tutorial/UsageLog.cpp
+        src/ui/tutorial/Markup.cpp
+        src/ui/tutorial/GifDecoder.cpp
         src/update/UpdateLogic.cpp
         src/audio/setup/SetupLogic.cpp
         src/audio/plugins/PluginCatalog.cpp

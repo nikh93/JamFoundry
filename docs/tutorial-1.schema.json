@@ -1,0 +1,3810 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jamfoundry.app/schema/tutorial-1.json",
+  "title": "JamFoundry-Tutorial, Format 1",
+  "description": "Erzeugt aus dem Katalog der App (--tutorial-schema). Spezifikation: docs/Tutorial-Format.md.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "const": 1
+    },
+    "catalog": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2
+    },
+    "author": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "difficulty": {
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "keepsProgressFrom": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "chapter": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "intro": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "outro": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "after": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*\\.[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "offer": {
+      "enum": [
+        "never",
+        "afterSetup"
+      ]
+    },
+    "practice": {
+      "$ref": "#/$defs/practice"
+    },
+    "nudge": {
+      "$ref": "#/$defs/nudge"
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/requirement"
+      },
+      "minItems": 1
+    },
+    "prepare": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      },
+      "minItems": 1
+    },
+    "goals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/goal"
+      },
+      "minItems": 1,
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "format",
+    "catalog",
+    "author",
+    "id",
+    "description",
+    "minutes",
+    "difficulty",
+    "version",
+    "keepsProgressFrom",
+    "language",
+    "title",
+    "chapter",
+    "order",
+    "intro",
+    "outro",
+    "offer",
+    "practice",
+    "nudge",
+    "goals"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "trackSelection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "const": "index"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            }
+          },
+          "required": [
+            "by",
+            "index"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "const": "selected"
+            }
+          },
+          "required": [
+            "by"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "const": "firstOfKind"
+            },
+            "kind": {
+              "enum": [
+                "audio",
+                "drum",
+                "midi"
+              ]
+            }
+          },
+          "required": [
+            "by",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "const": "returnSlot"
+            },
+            "slot": {
+              "enum": [
+                "A",
+                "B",
+                "C",
+                "D"
+              ]
+            }
+          },
+          "required": [
+            "by",
+            "slot"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "const": "added"
+            }
+          },
+          "required": [
+            "by"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "by": {
+              "const": "remembered"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
+            }
+          },
+          "required": [
+            "by",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "query:view": {
+      "type": "object",
+      "description": "Die Ansicht.",
+      "properties": {
+        "id": {
+          "const": "view"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.amp": {
+      "type": "object",
+      "description": "Id des gewählten Amps.",
+      "properties": {
+        "id": {
+          "const": "rig.amp"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.configuration": {
+      "type": "object",
+      "description": "Id der Amp-Konfiguration.",
+      "properties": {
+        "id": {
+          "const": "rig.configuration"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.model": {
+      "type": "object",
+      "description": "Id des NAM-Modells.",
+      "properties": {
+        "id": {
+          "const": "rig.model"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.ir": {
+      "type": "object",
+      "description": "Id der Box/IR.",
+      "properties": {
+        "id": {
+          "const": "rig.ir"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.block.on": {
+      "type": "object",
+      "description": "Der Block ist eingeschaltet.",
+      "properties": {
+        "id": {
+          "const": "rig.block.on"
+        },
+        "block": {
+          "enum": [
+            "pitch",
+            "compressor",
+            "wah",
+            "drive",
+            "pedal",
+            "amp",
+            "ir",
+            "geq",
+            "autoWah",
+            "chorus",
+            "delay",
+            "reverb"
+          ],
+          "description": "Welcher Block."
+        }
+      },
+      "required": [
+        "id",
+        "block"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.chain.order": {
+      "type": "object",
+      "description": "Die Blöcke der Kette in Reihenfolge, mit Komma getrennt (Ids).",
+      "properties": {
+        "id": {
+          "const": "rig.chain.order"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.chain.plugin": {
+      "type": "object",
+      "description": "Ein VST3-Block dieses Namens steht in der Kette.",
+      "properties": {
+        "id": {
+          "const": "rig.chain.plugin"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name des Plugins, genau wie angezeigt."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "query:transport.playing": {
+      "type": "object",
+      "description": "Wiedergabe oder Aufnahme läuft.",
+      "properties": {
+        "id": {
+          "const": "transport.playing"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:transport.recording": {
+      "type": "object",
+      "description": "Aufnahme läuft.",
+      "properties": {
+        "id": {
+          "const": "transport.recording"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:transport.freeRecording": {
+      "type": "object",
+      "description": "Freie Aufnahme (erster Loop im leeren Projekt) läuft.",
+      "properties": {
+        "id": {
+          "const": "transport.freeRecording"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:transport.bar": {
+      "type": "object",
+      "description": "Takt der Abspielposition (1 = erster Takt, mit Bruchteil).",
+      "properties": {
+        "id": {
+          "const": "transport.bar"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:transport.tempo": {
+      "type": "object",
+      "description": "Tempo in BPM.",
+      "properties": {
+        "id": {
+          "const": "transport.tempo"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:transport.loop": {
+      "type": "object",
+      "description": "Loop ist an und gesetzt.",
+      "properties": {
+        "id": {
+          "const": "transport.loop"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:project.hasFile": {
+      "type": "object",
+      "description": "Das Projekt ist als Datei gespeichert.",
+      "properties": {
+        "id": {
+          "const": "project.hasFile"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:project.unsaved": {
+      "type": "object",
+      "description": "Es gibt ungesicherte Änderungen.",
+      "properties": {
+        "id": {
+          "const": "project.unsaved"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:project.blank": {
+      "type": "object",
+      "description": "Nichts aufgenommen, importiert oder geschrieben (keine Clips, keine Akkorde).",
+      "properties": {
+        "id": {
+          "const": "project.blank"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:tracks.count": {
+      "type": "object",
+      "description": "Anzahl der Spuren dieser Art.",
+      "properties": {
+        "id": {
+          "const": "tracks.count"
+        },
+        "kind": {
+          "enum": [
+            "all",
+            "audio",
+            "drum",
+            "midi",
+            "return"
+          ],
+          "description": "Welche Spuren."
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.exists": {
+      "type": "object",
+      "description": "Die Spur gibt es.",
+      "properties": {
+        "id": {
+          "const": "track.exists"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "id",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.armed": {
+      "type": "object",
+      "description": "Die Spur ist scharf geschaltet.",
+      "properties": {
+        "id": {
+          "const": "track.armed"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "id",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.muted": {
+      "type": "object",
+      "description": "Die Spur ist stumm.",
+      "properties": {
+        "id": {
+          "const": "track.muted"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "id",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.clips": {
+      "type": "object",
+      "description": "Anzahl der Clips der Spur.",
+      "properties": {
+        "id": {
+          "const": "track.clips"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "id",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.maxTakes": {
+      "type": "object",
+      "description": "Die meisten Takes eines Clips der Spur (0 ohne Clips, 1 ohne Takes).",
+      "properties": {
+        "id": {
+          "const": "track.maxTakes"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "id",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.send": {
+      "type": "object",
+      "description": "SEND-Anteil der Spur zur Return-Spur (0 = aus, 1 = voll).",
+      "properties": {
+        "id": {
+          "const": "track.send"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        },
+        "return": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "description": "Welche Return-Spur."
+        }
+      },
+      "required": [
+        "id",
+        "track",
+        "return"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.frozen": {
+      "type": "object",
+      "description": "Die Spur ist eingefroren.",
+      "properties": {
+        "id": {
+          "const": "track.frozen"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "id",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.thawed": {
+      "type": "object",
+      "description": "Die Spur ist aufgetaut (spielt ihre trockenen Originale durch die Kette).",
+      "properties": {
+        "id": {
+          "const": "track.thawed"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "id",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "query:chords.count": {
+      "type": "object",
+      "description": "Anzahl der Akkorde in der AKKORDE-Zeile.",
+      "properties": {
+        "id": {
+          "const": "chords.count"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:sections.count": {
+      "type": "object",
+      "description": "Anzahl der Songteile.",
+      "properties": {
+        "id": {
+          "const": "sections.count"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:export.rangeSet": {
+      "type": "object",
+      "description": "Ein eigener Export-Bereich ist gesetzt.",
+      "properties": {
+        "id": {
+          "const": "export.rangeSet"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:reamp.active": {
+      "type": "object",
+      "description": "Re-Amping läuft (eine Spur speist das Live-Rig).",
+      "properties": {
+        "id": {
+          "const": "reamp.active"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:system.audioInput": {
+      "type": "object",
+      "description": "Ein Audiogerät ist offen und liefert Eingang.",
+      "properties": {
+        "id": {
+          "const": "system.audioInput"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:plugins.available": {
+      "type": "object",
+      "description": "Die Plugin-Suche kennt ein VST3-Plugin dieses Namens.",
+      "properties": {
+        "id": {
+          "const": "plugins.available"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name des Plugins."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "anchor": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Ein Reiter der Ansichten.",
+          "properties": {
+            "id": {
+              "const": "tabs.tab"
+            },
+            "tab": {
+              "enum": [
+                "rig",
+                "arrangement",
+                "library"
+              ],
+              "description": "Welcher Reiter."
+            }
+          },
+          "required": [
+            "id",
+            "tab"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf Einstellungen.",
+          "properties": {
+            "id": {
+              "const": "app.settings"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf Tutorial.",
+          "properties": {
+            "id": {
+              "const": "app.tutorial"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die Tutorial-Sidebar.",
+          "properties": {
+            "id": {
+              "const": "app.tutorialSidebar"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die ganze Signalkette (sichtbarer Teil).",
+          "properties": {
+            "id": {
+              "const": "chain.strip"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Block der Signalkette (Klick öffnet die Regler, die Leuchte schaltet).",
+          "properties": {
+            "id": {
+              "const": "chain.block"
+            },
+            "block": {
+              "enum": [
+                "pitch",
+                "compressor",
+                "wah",
+                "drive",
+                "pedal",
+                "amp",
+                "ir",
+                "ampEq",
+                "geq",
+                "autoWah",
+                "chorus",
+                "delay",
+                "reverb"
+              ],
+              "description": "Welcher eingebaute Block."
+            }
+          },
+          "required": [
+            "id",
+            "block"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die Leuchte eines Blocks: schaltet ihn ein und aus.",
+          "properties": {
+            "id": {
+              "const": "chain.blockSwitch"
+            },
+            "block": {
+              "enum": [
+                "pitch",
+                "compressor",
+                "wah",
+                "drive",
+                "pedal",
+                "amp",
+                "ir",
+                "geq",
+                "autoWah",
+                "chorus",
+                "delay",
+                "reverb"
+              ],
+              "description": "Welcher Block mit Leuchte."
+            }
+          },
+          "required": [
+            "id",
+            "block"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Auswahl des Amps.",
+          "properties": {
+            "id": {
+              "const": "rig.amp"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Auswahl der Amp-Konfiguration.",
+          "properties": {
+            "id": {
+              "const": "rig.configuration"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Auswahl der Box/IR.",
+          "properties": {
+            "id": {
+              "const": "rig.ir"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Sound-Leiste (Sounds laden, speichern, A/B).",
+          "properties": {
+            "id": {
+              "const": "rig.sound"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Regler des angeklickten Blocks.",
+          "properties": {
+            "id": {
+              "const": "rig.blockEditor"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „+ Spur“.",
+          "properties": {
+            "id": {
+              "const": "arrangement.addTrack"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Play.",
+          "properties": {
+            "id": {
+              "const": "arrangement.play"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Stop.",
+          "properties": {
+            "id": {
+              "const": "arrangement.stop"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "REC.",
+          "properties": {
+            "id": {
+              "const": "arrangement.record"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Loop an/aus.",
+          "properties": {
+            "id": {
+              "const": "arrangement.loop"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Metronom.",
+          "properties": {
+            "id": {
+              "const": "arrangement.metronome"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Vorzähler.",
+          "properties": {
+            "id": {
+              "const": "arrangement.countIn"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Tempo (BPM).",
+          "properties": {
+            "id": {
+              "const": "arrangement.tempo"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Taktart.",
+          "properties": {
+            "id": {
+              "const": "arrangement.signature"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Werkzeug Schere.",
+          "properties": {
+            "id": {
+              "const": "arrangement.split"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Werkzeug Stretch.",
+          "properties": {
+            "id": {
+              "const": "arrangement.stretch"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Rückgängig.",
+          "properties": {
+            "id": {
+              "const": "arrangement.undo"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Import.",
+          "properties": {
+            "id": {
+              "const": "arrangement.import"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Export.",
+          "properties": {
+            "id": {
+              "const": "arrangement.export"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Projekt-Knopf.",
+          "properties": {
+            "id": {
+              "const": "arrangement.project"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Spurfläche mit den Clips.",
+          "properties": {
+            "id": {
+              "const": "arrangement.timeline"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "AKKORDE-Zeile.",
+          "properties": {
+            "id": {
+              "const": "arrangement.chords"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Loop-Leiste über den Spuren.",
+          "properties": {
+            "id": {
+              "const": "arrangement.loopBar"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Export-Bereich unter den Spuren.",
+          "properties": {
+            "id": {
+              "const": "arrangement.exportRange"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Der ganze Spurkopf.",
+          "properties": {
+            "id": {
+              "const": "track.header"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Aufnahme scharf schalten.",
+          "properties": {
+            "id": {
+              "const": "track.arm"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "M (stumm).",
+          "properties": {
+            "id": {
+              "const": "track.mute"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "S (solo).",
+          "properties": {
+            "id": {
+              "const": "track.solo"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "FX: Effekte der Spur.",
+          "properties": {
+            "id": {
+              "const": "track.fx"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "SEND: Anteile zu den Return-Spuren.",
+          "properties": {
+            "id": {
+              "const": "track.send"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Quelle der Spur.",
+          "properties": {
+            "id": {
+              "const": "track.input"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Lautstärke.",
+          "properties": {
+            "id": {
+              "const": "track.volume"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Auswahl des Stils.",
+          "properties": {
+            "id": {
+              "const": "jamtrack.style"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Umfang: Nur Akkorde, Akkorde + Schlagzeug, Ganze Band.",
+          "properties": {
+            "id": {
+              "const": "jamtrack.scope"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Erzeugen“.",
+          "properties": {
+            "id": {
+              "const": "jamtrack.generate"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Abbrechen“.",
+          "properties": {
+            "id": {
+              "const": "jamtrack.cancel"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Jam-Track erstellen …“.",
+          "properties": {
+            "id": {
+              "const": "menu.addTrack.jamTrack"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Audiospur mit Live-Rig“.",
+          "properties": {
+            "id": {
+              "const": "menu.addTrack.audio"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Drum-Spur“.",
+          "properties": {
+            "id": {
+              "const": "menu.addTrack.drum"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „MIDI-Spur“.",
+          "properties": {
+            "id": {
+              "const": "menu.addTrack.midi"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Return-Spur“.",
+          "properties": {
+            "id": {
+              "const": "menu.addTrack.return"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Ganzer Song“.",
+          "properties": {
+            "id": {
+              "const": "menu.export.wholeSong"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Loop-Bereich“.",
+          "properties": {
+            "id": {
+              "const": "menu.export.loopRange"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Eigener Bereich“.",
+          "properties": {
+            "id": {
+              "const": "menu.export.customRange"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Mix exportieren …“.",
+          "properties": {
+            "id": {
+              "const": "menu.export.mix"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Alle Spuren einzeln (Stems) …“.",
+          "properties": {
+            "id": {
+              "const": "menu.export.stems"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „MIDI-Datei …“.",
+          "properties": {
+            "id": {
+              "const": "menu.export.midi"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Neues Projekt“.",
+          "properties": {
+            "id": {
+              "const": "menu.project.new"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Projekt öffnen …“.",
+          "properties": {
+            "id": {
+              "const": "menu.project.open"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Speichern“.",
+          "properties": {
+            "id": {
+              "const": "menu.project.save"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Speichern unter …“.",
+          "properties": {
+            "id": {
+              "const": "menu.project.saveAs"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Ansicht wechseln.",
+          "properties": {
+            "id": {
+              "const": "view"
+            },
+            "view": {
+              "enum": [
+                "rig",
+                "arrangement",
+                "library"
+              ],
+              "description": "Welche Ansicht."
+            }
+          },
+          "required": [
+            "id",
+            "view"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Fenster im Arrangement öffnen (Spur-FX: ausgewählte bzw. erste Audiospur).",
+          "properties": {
+            "id": {
+              "const": "openWindow"
+            },
+            "window": {
+              "enum": [
+                "jamTrack",
+                "progressionEditor",
+                "drumArrangement",
+                "drumMachine",
+                "trackFx"
+              ],
+              "description": "Welches Fenster."
+            }
+          },
+          "required": [
+            "id",
+            "window"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Fenster schließen.",
+          "properties": {
+            "id": {
+              "const": "closeWindow"
+            },
+            "window": {
+              "enum": [
+                "jamTrack",
+                "progressionEditor",
+                "drumArrangement"
+              ],
+              "description": "Welches Fenster."
+            }
+          },
+          "required": [
+            "id",
+            "window"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Regler eines Kettenblocks öffnen (wechselt ins RIG).",
+          "properties": {
+            "id": {
+              "const": "openBlock"
+            },
+            "block": {
+              "enum": [
+                "pitch",
+                "compressor",
+                "wah",
+                "drive",
+                "pedal",
+                "amp",
+                "ir",
+                "ampEq",
+                "geq",
+                "autoWah",
+                "chorus",
+                "delay",
+                "reverb"
+              ],
+              "description": "Welcher Block."
+            }
+          },
+          "required": [
+            "id",
+            "block"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Menü öffnen, wenn noch keines offen ist.",
+          "properties": {
+            "id": {
+              "const": "openMenu"
+            },
+            "menu": {
+              "enum": [
+                "addTrack",
+                "export",
+                "project"
+              ],
+              "description": "Welches Menü."
+            }
+          },
+          "required": [
+            "id",
+            "menu"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Sound unter neuem Namen gespeichert.",
+          "properties": {
+            "id": {
+              "const": "sound.savedAs"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "A/B gewechselt.",
+          "properties": {
+            "id": {
+              "const": "sound.ab"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler im Block-Editor wurde geändert.",
+          "properties": {
+            "id": {
+              "const": "rig.parameter"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die freie Aufnahme hat ihren Loop geschlossen.",
+          "properties": {
+            "id": {
+              "const": "freeLoop"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Fenster wurde geöffnet.",
+          "properties": {
+            "id": {
+              "const": "window.opened"
+            },
+            "window": {
+              "enum": [
+                "trackFx",
+                "pianoRoll",
+                "jamTrack",
+                "progressionEditor",
+                "drumArrangement",
+                "drumMachine"
+              ],
+              "description": "Welches Fenster."
+            }
+          },
+          "required": [
+            "id",
+            "window"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Export ist fertig geschrieben.",
+          "properties": {
+            "id": {
+              "const": "export.done"
+            },
+            "export": {
+              "enum": [
+                "mix",
+                "stems",
+                "track",
+                "midi"
+              ],
+              "description": "Was exportiert wurde."
+            }
+          },
+          "required": [
+            "id",
+            "export"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "query": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/query:view"
+        },
+        {
+          "$ref": "#/$defs/query:rig.amp"
+        },
+        {
+          "$ref": "#/$defs/query:rig.configuration"
+        },
+        {
+          "$ref": "#/$defs/query:rig.model"
+        },
+        {
+          "$ref": "#/$defs/query:rig.ir"
+        },
+        {
+          "$ref": "#/$defs/query:rig.block.on"
+        },
+        {
+          "$ref": "#/$defs/query:rig.chain.order"
+        },
+        {
+          "$ref": "#/$defs/query:rig.chain.plugin"
+        },
+        {
+          "$ref": "#/$defs/query:transport.playing"
+        },
+        {
+          "$ref": "#/$defs/query:transport.recording"
+        },
+        {
+          "$ref": "#/$defs/query:transport.freeRecording"
+        },
+        {
+          "$ref": "#/$defs/query:transport.bar"
+        },
+        {
+          "$ref": "#/$defs/query:transport.tempo"
+        },
+        {
+          "$ref": "#/$defs/query:transport.loop"
+        },
+        {
+          "$ref": "#/$defs/query:project.hasFile"
+        },
+        {
+          "$ref": "#/$defs/query:project.unsaved"
+        },
+        {
+          "$ref": "#/$defs/query:project.blank"
+        },
+        {
+          "$ref": "#/$defs/query:tracks.count"
+        },
+        {
+          "$ref": "#/$defs/query:track.exists"
+        },
+        {
+          "$ref": "#/$defs/query:track.armed"
+        },
+        {
+          "$ref": "#/$defs/query:track.muted"
+        },
+        {
+          "$ref": "#/$defs/query:track.clips"
+        },
+        {
+          "$ref": "#/$defs/query:track.maxTakes"
+        },
+        {
+          "$ref": "#/$defs/query:track.send"
+        },
+        {
+          "$ref": "#/$defs/query:track.frozen"
+        },
+        {
+          "$ref": "#/$defs/query:track.thawed"
+        },
+        {
+          "$ref": "#/$defs/query:chords.count"
+        },
+        {
+          "$ref": "#/$defs/query:sections.count"
+        },
+        {
+          "$ref": "#/$defs/query:export.rangeSet"
+        },
+        {
+          "$ref": "#/$defs/query:reamp.active"
+        },
+        {
+          "$ref": "#/$defs/query:system.audioInput"
+        },
+        {
+          "$ref": "#/$defs/query:plugins.available"
+        }
+      ]
+    },
+    "numericQuery": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/query:transport.bar"
+        },
+        {
+          "$ref": "#/$defs/query:transport.tempo"
+        },
+        {
+          "$ref": "#/$defs/query:tracks.count"
+        },
+        {
+          "$ref": "#/$defs/query:track.clips"
+        },
+        {
+          "$ref": "#/$defs/query:track.maxTakes"
+        },
+        {
+          "$ref": "#/$defs/query:track.send"
+        },
+        {
+          "$ref": "#/$defs/query:chords.count"
+        },
+        {
+          "$ref": "#/$defs/query:sections.count"
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:view"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "enum": [
+                "rig",
+                "arrangement",
+                "library"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.amp"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.configuration"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.model"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.ir"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.block.on"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.chain.order"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.chain.plugin"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:transport.playing"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:transport.recording"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:transport.freeRecording"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:transport.bar"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:transport.tempo"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:transport.loop"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:project.hasFile"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:project.unsaved"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:project.blank"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:tracks.count"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.exists"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.armed"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.muted"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.clips"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.maxTakes"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.send"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.frozen"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.thawed"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:chords.count"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:sections.count"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:export.rangeSet"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:reamp.active"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:system.audioInput"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:plugins.available"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "changed"
+            },
+            "query": {
+              "$ref": "#/$defs/query"
+            }
+          },
+          "required": [
+            "type",
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "increased"
+            },
+            "query": {
+              "$ref": "#/$defs/numericQuery"
+            },
+            "atLeast": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "atLeast"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "decreased"
+            },
+            "query": {
+              "$ref": "#/$defs/numericQuery"
+            },
+            "atLeast": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "atLeast"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "event"
+            },
+            "event": {
+              "$ref": "#/$defs/event"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "type",
+            "event",
+            "count"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "showing"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            }
+          },
+          "required": [
+            "type",
+            "anchor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "all"
+            },
+            "of": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "of"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "any"
+            },
+            "of": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "of"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "not"
+            },
+            "condition": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "required": [
+            "type",
+            "condition"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "never"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "doneCondition": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/condition"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "confirmed"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(png|jpg|jpeg|gif)$"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "file",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "video": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(mp4|webm)$"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "poster": {
+          "type": "string",
+          "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(png|jpg|jpeg)$"
+        }
+      },
+      "required": [
+        "file",
+        "alt",
+        "poster"
+      ],
+      "additionalProperties": false
+    },
+    "requirement": {
+      "type": "object",
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/condition"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "check",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "advance": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "on": {
+              "const": "click"
+            }
+          },
+          "required": [
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "on": {
+              "const": "next"
+            }
+          },
+          "required": [
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "on": {
+              "const": "goalDone"
+            }
+          },
+          "required": [
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "on": {
+              "const": "condition"
+            },
+            "until": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "required": [
+            "on",
+            "until"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "on": {
+              "const": "time"
+            },
+            "ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 600000
+            }
+          },
+          "required": [
+            "on",
+            "ms"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "key": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L",
+            "M",
+            "N",
+            "O",
+            "P",
+            "Q",
+            "R",
+            "S",
+            "T",
+            "U",
+            "V",
+            "W",
+            "X",
+            "Y",
+            "Z",
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "space",
+            "tab",
+            "enter",
+            "escape",
+            "delete",
+            "backspace",
+            "left",
+            "right",
+            "up",
+            "down",
+            "home",
+            "end",
+            "F1",
+            "F2",
+            "F3",
+            "F4",
+            "F5",
+            "F6",
+            "F7",
+            "F8",
+            "F9",
+            "F10",
+            "F11",
+            "F12",
+            "+",
+            "-",
+            "[",
+            "]"
+          ]
+        },
+        "ctrl": {
+          "type": "boolean"
+        },
+        "shift": {
+          "type": "boolean"
+        },
+        "alt": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "ctrl",
+        "shift",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "nudge": {
+      "type": "object",
+      "properties": {
+        "tipAfterSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600
+        },
+        "showMeAfterSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600
+        },
+        "missedClicks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "tipAfterSeconds",
+        "showMeAfterSeconds",
+        "missedClicks"
+      ],
+      "additionalProperties": false
+    },
+    "practice": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "current"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "blank"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "file"
+                },
+                "file": {
+                  "type": "string",
+                  "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(tonproj)$"
+                }
+              },
+              "required": [
+                "from",
+                "file"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "sound": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "current"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "cleanEffects"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "file"
+                },
+                "file": {
+                  "type": "string",
+                  "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(json)$"
+                }
+              },
+              "required": [
+                "from",
+                "file"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "project"
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "project",
+        "sound"
+      ],
+      "additionalProperties": false
+    },
+    "solutionStep": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "click"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            }
+          },
+          "required": [
+            "do",
+            "anchor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "doubleClick"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            }
+          },
+          "required": [
+            "do",
+            "anchor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "type"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "enter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "anchor",
+            "text",
+            "enter"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "key"
+            },
+            "key": {
+              "$ref": "#/$defs/key"
+            }
+          },
+          "required": [
+            "do",
+            "key"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "select"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            },
+            "item": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "do",
+            "anchor",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "set"
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "do",
+            "anchor",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "action"
+            },
+            "action": {
+              "$ref": "#/$defs/action"
+            }
+          },
+          "required": [
+            "do",
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "post"
+            },
+            "event": {
+              "$ref": "#/$defs/event"
+            }
+          },
+          "required": [
+            "do",
+            "event"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "playInput"
+            },
+            "file": {
+              "type": "string",
+              "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(wav|flac)$"
+            },
+            "ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 600000
+            }
+          },
+          "required": [
+            "do",
+            "file",
+            "ms"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "do": {
+              "const": "wait"
+            },
+            "ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 600000
+            }
+          },
+          "required": [
+            "do",
+            "ms"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "$ref": "#/$defs/anchor"
+        },
+        "say": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "advance": {
+          "$ref": "#/$defs/advance"
+        },
+        "before": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          },
+          "minItems": 1
+        },
+        "skipIf": {
+          "$ref": "#/$defs/condition"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/key"
+          },
+          "minItems": 1
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "video": {
+          "$ref": "#/$defs/video"
+        }
+      },
+      "required": [
+        "say",
+        "advance"
+      ],
+      "additionalProperties": false
+    },
+    "remember": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "name",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "goal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "baseline": {
+          "enum": [
+            "tutorialStart",
+            "goalCurrent"
+          ]
+        },
+        "tips": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "done": {
+          "$ref": "#/$defs/doneCondition"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          },
+          "minItems": 1
+        },
+        "remember": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/remember"
+          },
+          "minItems": 1
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "lostIf": {
+          "$ref": "#/$defs/condition"
+        },
+        "nudge": {
+          "$ref": "#/$defs/nudge"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/key"
+          },
+          "minItems": 1
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "video": {
+          "$ref": "#/$defs/video"
+        },
+        "reached": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "listen": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(wav|flac)$"
+              },
+              "play": {
+                "enum": [
+                  "throughRig",
+                  "asIs"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "file",
+              "play"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "manual": {
+          "type": "object",
+          "properties": {
+            "section": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "section"
+          ],
+          "additionalProperties": false
+        },
+        "solution": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/solutionStep"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "text",
+        "optional",
+        "baseline",
+        "done"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,6 +1,10 @@
+#include <cstdio>
+
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "ui/MainComponent.h"
+#include "ui/tutorial/TutorialFormat.h"
+#include "ui/tutorial/TutorialPackage.h"
 #include "audio/plugins/PluginInstrument.h"
 #include "audio/setup/SimulatedDevices.h"
 #include "../tests/PluginHostChecks.h"
@@ -25,6 +29,162 @@ public:
         if (args.size()==3 && args[0]=="--rig-audio-test")
         {
             setApplicationReturnValue(runRigAudioChecks(juce::File(args[1]),juce::File(args[2])));
+            quit(); return;
+        }
+        // Tutorial files without a window: the schema and the catalog reference (--tutorial-schema=folder),
+        // a check of a file or a folder of files (--tutorial-check=path [--tutorial-report=file]; exit 1 on errors).
+        const auto argument = [&args](const juce::String& name) -> juce::String
+        {
+            for (const auto& arg : args)
+                if (arg.startsWith(name + "="))
+                    return arg.fromFirstOccurrenceOf("=", false, false).unquoted();
+            return {};
+        };
+        // Every value of a switch given more than once (--tutorial-pack takes several files).
+        const auto arguments = [&args](const juce::String& name)
+        {
+            juce::StringArray values;
+            for (const auto& arg : args)
+                if (arg.startsWith(name + "="))
+                    values.add(arg.fromFirstOccurrenceOf("=", false, false).unquoted());
+            return values;
+        };
+        if (const auto folder = argument("--tutorial-schema"); folder.isNotEmpty())
+        {
+            const auto target = juce::File::getCurrentWorkingDirectory().getChildFile(folder);
+            target.createDirectory();
+            const auto schemaOk = target.getChildFile("tutorial-" + juce::String(tutorial::formatVersion) + ".schema.json").replaceWithText(tutorial::tutorialSchema());
+            const auto referenceOk = target.getChildFile("Tutorial-Katalog.md").replaceWithText(tutorial::tutorialReference());
+            setApplicationReturnValue(schemaOk && referenceOk ? 0 : 1);
+            quit(); return;
+        }
+        // The language of --tutorial-check, --tutorial-preview, --tutorial-verify and --tutorial (a translation must exist).
+        const auto tutorialLanguage = argument("--tutorial-language");
+        if (const auto path = argument("--tutorial-check"); path.isNotEmpty())
+        {
+            // "manual" sections are checked against the handbook (run from the project folder or beside resources/).
+            const auto here = juce::File::getCurrentWorkingDirectory();
+            for (const auto& handbook : { here.getChildFile("resources/Handbuch.md"), here.getChildFile("docs/Arrangement.md") })
+                if (handbook.existsAsFile())
+                {
+                    tutorial::setHandbook(handbook);
+                    break;
+                }
+            const auto target = juce::File::getCurrentWorkingDirectory().getChildFile(path);
+            juce::Array<juce::File> files;
+            if (target.isDirectory())
+            {
+                files = target.findChildFiles(juce::File::findFiles, false, juce::String("*") + tutorial::fileSuffix);
+                files.addArray(target.findChildFiles(juce::File::findFiles, false, juce::String("*") + tutorial::packageSuffix));
+            }
+            else
+                files.add(target);
+            files.sort();
+            juce::Array<juce::var> reports;
+            auto errors = 0;
+            const juce::TemporaryFile scratch;
+            for (const auto& file : files)
+            {
+                if (tutorial::isTutorialPackage(file))
+                {
+                    // A package: unpacked and every tutorial in it checked with everything it names (translations included).
+                    const auto set = tutorial::readPackages(file, scratch.getFile());
+                    errors += juce::jmax(set.errors(), set.ok() ? 0 : 1);
+                    reports.add(tutorial::packageSetReport(file, set));
+                    continue;
+                }
+                const auto loaded = tutorial::loadTutorial(file, tutorial::Catalog::instance(), tutorialLanguage);
+                errors += loaded.errors();
+                reports.add(tutorial::checkReport(file, loaded));
+            }
+            scratch.getFile().deleteRecursively();
+            auto* result = new juce::DynamicObject();
+            result->setProperty("format", tutorial::formatVersion);
+            result->setProperty("valid", errors == 0 && ! files.isEmpty());
+            result->setProperty("files", reports);
+            const auto json = juce::JSON::toString(juce::var(result));
+            if (const auto report = argument("--tutorial-report"); report.isNotEmpty())
+                juce::File::getCurrentWorkingDirectory().getChildFile(report).replaceWithText(json);
+            std::fputs(json.toRawUTF8(), stdout);
+            std::fputs("\n", stdout);
+            std::fflush(stdout);
+            setApplicationReturnValue(errors == 0 && ! files.isEmpty() ? 0 : 1);
+            quit(); return;
+        }
+        // Sharing tutorials: a checked file packed with everything it names (--tutorial-pack=file [--tutorial-out=folder]),
+        // and a file or package imported into the user's tutorial folder, as the menu does (--tutorial-import=path).
+        // Both print a report like --tutorial-check (and write it with --tutorial-report=file); exit 1 on errors.
+        const auto packOrImport = [&](const juce::StringArray& paths, bool install)
+        {
+            const auto here = juce::File::getCurrentWorkingDirectory();
+            for (const auto& handbook : { here.getChildFile("resources/Handbuch.md"), here.getChildFile("docs/Arrangement.md") })
+                if (handbook.existsAsFile())
+                {
+                    tutorial::setHandbook(handbook);
+                    break;
+                }
+            juce::Array<juce::File> sources;
+            for (const auto& path : paths)
+                sources.add(here.getChildFile(path));
+            const juce::TemporaryFile scratch;
+            const auto set = tutorial::readPackages(sources, scratch.getFile());
+            auto report = tutorial::packageSetReport(sources.getFirst(), set);
+            auto result = juce::Result::fail(tutorial::text("Das Paket hat Fehler."));
+            if (set.ok())
+            {
+                // Per tutorial: a single one reports at the top, several in "tutorials".
+                const auto each = [&report, &set](const std::function<void(juce::DynamicObject&, const tutorial::Package&)>& add)
+                {
+                    if (auto* list = report.getProperty("tutorials", {}).getArray())
+                    {
+                        for (int index = 0; index < list->size() && index < static_cast<int>(set.tutorials.size()); ++index)
+                            add(*(*list)[index].getDynamicObject(), set.tutorials[static_cast<size_t>(index)]);
+                    }
+                    else
+                        add(*report.getDynamicObject(), set.tutorials.front());
+                };
+                if (install)
+                {
+                    auto options = AppSettings::defaultOptions();
+                    const auto folder = options.getDefaultFile().getParentDirectory().getChildFile("tutorials");
+                    result = tutorial::installPackages(set, folder);
+                    each([&folder](juce::DynamicObject& object, const tutorial::Package& package)
+                         { object.setProperty("installed", tutorial::installedFolder(folder, package.id).getFullPathName()); });
+                }
+                else
+                {
+                    const auto out = argument("--tutorial-out").isNotEmpty() ? here.getChildFile(argument("--tutorial-out"))
+                                                                            : sources.getFirst().getParentDirectory();
+                    // One tutorial: named by its id. Several: by the folder they came from, else "<author>.bundle".
+                    juce::String name = set.tutorials.front().id;
+                    if (set.tutorials.size() > 1 || set.title.isNotEmpty())
+                        name = sources.size() == 1 && sources.getFirst().isDirectory() ? sources.getFirst().getFileName()
+                                                                                       : set.tutorials.front().id.upToFirstOccurrenceOf(".", false, false) + ".bundle";
+                    const auto archive = out.getChildFile(name + tutorial::packageSuffix);
+                    result = tutorial::writePackages(set, archive);
+                    report.getDynamicObject()->setProperty("package", archive.getFullPathName());
+                }
+            }
+            scratch.getFile().deleteRecursively();
+            if (result.failed())
+                report.getDynamicObject()->setProperty("error", result.getErrorMessage());
+            report.getDynamicObject()->setProperty("valid", result.wasOk());
+            const auto json = juce::JSON::toString(report);
+            if (const auto file = argument("--tutorial-report"); file.isNotEmpty())
+                here.getChildFile(file).replaceWithText(json);
+            std::fputs(json.toRawUTF8(), stdout);
+            std::fputs("\n", stdout);
+            std::fflush(stdout);
+            return result.wasOk() ? 0 : 1;
+        };
+        if (const auto paths = arguments("--tutorial-pack"); ! paths.isEmpty())
+        {
+            setApplicationReturnValue(packOrImport(paths, false));
+            quit(); return;
+        }
+        if (const auto paths = arguments("--tutorial-import"); ! paths.isEmpty())
+        {
+            setApplicationReturnValue(packOrImport(paths, true));
             quit(); return;
         }
         if (args.size()==3 && args[0]=="--rig-test")
@@ -63,10 +223,16 @@ public:
         }
         // The setup assistant on simulated devices: to try it (--setup-demo), for pictures of its steps
         // (--setup-preview=folder) or of the closing animation after "Einrichtung überspringen" (--intro-preview=folder).
-        const auto setupPreview = commandLine.startsWith("--setup-preview=");
-        const auto introPreview = commandLine.startsWith("--intro-preview=");
+        const auto setupPreview = argument("--setup-preview").isNotEmpty();
+        const auto introPreview = argument("--intro-preview").isNotEmpty();
         const auto setupDemo = args.size() == 1 && args[0] == "--setup-demo";
-        if (setupPreview || introPreview || setupDemo)
+        // A tutorial: started directly (--tutorial=id or file), or its walkthroughs as pictures (--tutorial-preview=folder [--tutorial-file=file]).
+        // Checks in the real app on simulated devices: every catalog anchor through its route (--tutorial-anchors=folder),
+        // every goal's solution with synthetic input (--tutorial-verify=folder [--tutorial-file=file]); exit 1 on failures.
+        const auto tutorialPreview = argument("--tutorial-preview").isNotEmpty();
+        const auto tutorialAnchors = argument("--tutorial-anchors");
+        const auto tutorialVerify = argument("--tutorial-verify");
+        if (setupPreview || introPreview || setupDemo || tutorialPreview || tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty())
             setup::simulation::enable();
         mainWindow = std::make_unique<MainWindow>(getApplicationName());
        #if JUCE_MAC
@@ -92,9 +258,44 @@ public:
                     quit();
             });
         }
+        if (tutorialLanguage.isNotEmpty())
+            if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
+                c->setTutorialLanguage(tutorialLanguage);
+        if (tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty())
+        {
+            const auto here = juce::File::getCurrentWorkingDirectory();
+            const auto file = argument("--tutorial-file").isNotEmpty() ? here.getChildFile(argument("--tutorial-file")) : juce::File();
+            juce::Timer::callAfterDelay(1800, [this, here, file, tutorialAnchors, tutorialVerify] {
+                auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent());
+                if (c == nullptr)
+                {
+                    setApplicationReturnValue(1);
+                    quit();
+                    return;
+                }
+                const auto finish = [this](bool ok) { setApplicationReturnValue(ok ? 0 : 1); quit(); };
+                if (tutorialAnchors.isNotEmpty())
+                    c->auditTutorialAnchors(here.getChildFile(tutorialAnchors), finish);
+                else
+                    c->verifyTutorial(here.getChildFile(tutorialVerify), file, finish);
+            });
+            return;
+        }
+        if (tutorialPreview)
+        {
+            const auto folder = juce::File::getCurrentWorkingDirectory().getChildFile(argument("--tutorial-preview"));
+            const auto file = argument("--tutorial-file").isNotEmpty() ? juce::File::getCurrentWorkingDirectory().getChildFile(argument("--tutorial-file")) : juce::File();
+            juce::Timer::callAfterDelay(1800, [this, folder, file] {
+                if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
+                    c->exportTutorialPreviews(folder, file, [] { quit(); });
+                else
+                    quit();
+            });
+            return;
+        }
         if (setupPreview || introPreview)
         {
-            auto folder = juce::File(commandLine.fromFirstOccurrenceOf("=", false, false).unquoted());
+            auto folder = juce::File(introPreview ? argument("--intro-preview") : argument("--setup-preview"));
             juce::Timer::callAfterDelay(1800, [this, folder, introPreview] {
                 if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
                 {
@@ -118,9 +319,30 @@ public:
             else if (plainStart)
                 c->playStartIntro();
         }
-        if (commandLine.startsWith("--design-preview="))
+        if (const auto which = argument("--tutorial"); which.isNotEmpty())
         {
-            auto folder = juce::File(commandLine.fromFirstOccurrenceOf("=", false, false).unquoted());
+            // An id of the tutorial manager, or a tutorial file.
+            juce::Timer::callAfterDelay(800, [this, which] {
+                if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
+                {
+                    if (which.endsWithIgnoreCase(tutorial::fileSuffix))
+                        c->startTutorialFile(juce::File::getCurrentWorkingDirectory().getChildFile(which));
+                    else
+                        c->startTutorial(which);
+                }
+            });
+        }
+        // A tutorial file or package given as the only argument (opened with the app): imported as from the menu.
+        if (args.size() == 1 && ! args[0].startsWith("--"))
+            if (const auto file = juce::File::getCurrentWorkingDirectory().getChildFile(args[0]);
+                tutorial::isTutorialFile(file) || tutorial::isTutorialPackage(file))
+                juce::Timer::callAfterDelay(800, [this, file] {
+                    if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
+                        c->importTutorials({ file });
+                });
+        if (argument("--design-preview").isNotEmpty())
+        {
+            auto folder = juce::File(argument("--design-preview"));
             juce::Timer::callAfterDelay(1800, [this, folder] {
                 if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
                     c->exportDesignPreviews(folder, [] { quit(); });
@@ -142,10 +364,18 @@ public:
     /** macOS hands a project opened in the Finder (double click, "Open With") to the running app. */
     void anotherInstanceStarted(const juce::String& commandLine) override
     {
-        const auto file = commandLine.unquoted().trim();
-        if (file.endsWithIgnoreCase(".tonproj") && juce::File::isAbsolutePath(file))
-            if (auto* c = mainWindow != nullptr ? dynamic_cast<MainComponent*>(mainWindow->getContentComponent()) : nullptr)
-                c->openProject(juce::File(file));
+        // Also how macOS delivers files opened in the Finder while the app runs.
+        const auto path = commandLine.unquoted().trim();
+        if (! juce::File::isAbsolutePath(path))
+            return;
+        const juce::File file(path);
+        if (auto* c = mainWindow != nullptr ? dynamic_cast<MainComponent*>(mainWindow->getContentComponent()) : nullptr)
+        {
+            if (file.hasFileExtension(".tonproj"))
+                c->openProject(file);
+            else if (tutorial::isTutorialFile(file) || tutorial::isTutorialPackage(file))
+                c->importTutorials({ file });
+        }
     }
 
 private:

@@ -56,6 +56,10 @@ const std::vector<CommandDefinition>& commandDefinitions()
         { follow, "Mitlaufen an/aus", "Die Ansicht folgt der Abspielposition", "Ansicht", { key('F') } },
         { toggleView, "Rig / Arrangement wechseln", "Wechselt zwischen Live-Rig und Mehrspur-Arrangement", "Ansicht", { key(juce::KeyPress::tabKey) }, false },
         { showShortcuts, "Tastenkürzel …", "Zeigt diese Übersicht", "Ansicht", { key(juce::KeyPress::F1Key) }, false },
+        // Tutorial
+        { tutorialTip, "Tutorial: Tipp", "Zeigt im laufenden Tutorial den nächsten Tipp", "Tutorial", { key(juce::KeyPress::F2Key) }, false },
+        { tutorialShowMe, "Tutorial: Zeig es mir", "Startet die Vorführung des aktuellen Ziels oder hält sie an", "Tutorial", { key(juce::KeyPress::F3Key) }, false },
+        { tutorialNext, "Tutorial: Weiter", "Geht in der Vorführung zum nächsten Schritt, wo „Weiter“ angeboten wird", "Tutorial", { key(juce::KeyPress::F4Key) }, false },
         // Live-Rig
         { wahMouse, "Wah-Pedal per Maus an/aus", "Die vertikale Mausposition steuert das Wah-Pedal (oben Toe, unten Heel)", "Live-Rig", { key('W') }, false },
         // Spuren
