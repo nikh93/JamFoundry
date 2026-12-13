@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **2** (Feld `catalog` einer Datei).
+Katalog-Revision: **3** (Feld `catalog` einer Datei).
 
 ## Anker
 
@@ -113,6 +113,7 @@ Katalog-Revision: **2** (Feld `catalog` einer Datei).
 | `closeWindow` | `window`: jamTrack, progressionEditor, drumArrangement | Fenster schließen. |
 | `openBlock` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, ampEq, geq, autoWah, chorus, delay, reverb | Regler eines Kettenblocks öffnen (wechselt ins RIG). |
 | `openMenu` | `menu`: addTrack, export, project | Menü öffnen, wenn noch keines offen ist. |
+| `showExtras` | – | Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt. |
 
 ## Ereignisse
 

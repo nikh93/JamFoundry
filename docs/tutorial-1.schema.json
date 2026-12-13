@@ -14,7 +14,7 @@
     "catalog": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 2
+      "maximum": 3
     },
     "author": {
       "type": "object",
@@ -134,6 +134,30 @@
       },
       "minItems": 1,
       "maxItems": 100
+    },
+    "extras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(nam|wav|flac|aif|aiff|ogg)$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "file",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 20
     }
   },
   "required": [
@@ -1719,6 +1743,19 @@
           "required": [
             "id",
             "menu"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt.",
+          "properties": {
+            "id": {
+              "const": "showExtras"
+            }
+          },
+          "required": [
+            "id"
           ],
           "additionalProperties": false
         }
@@ -3787,6 +3824,15 @@
             "section"
           ],
           "additionalProperties": false
+        },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(nam|wav|flac|aif|aiff|ogg)$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
         },
         "solution": {
           "type": "array",

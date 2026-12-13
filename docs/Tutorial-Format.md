@@ -20,7 +20,7 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
 2. `format` ist `1`, `catalog` höchstens die Revision der App (3, `docs/Tutorial-Katalog.md`).
 3. Alle Pflichtfelder da, keine unbekannten Felder, jeder Wert im richtigen Typ (2, 3–15).
 4. Jedes Ziel hat eine `done`-Bedingung; Anker, Abfragen, Aktionen und Ereignisse stehen im Katalog (4–10).
-5. Jede genannte Datei (Bild, Hörbeispiel, Übung) liegt im Ordner der Tutorial-Datei oder darunter;
+5. Jede genannte Datei (Bild, Hörbeispiel, Übung, Beigabe) liegt im Ordner der Tutorial-Datei oder darunter;
    ein Übungsprojekt ist mit allen Dateien gespeichert (1, 12, 13).
 6. Jede Übersetzung neben der Datei deckt jeden Text ab und hat dieselbe `version` (15).
 7. `--tutorial-check` meldet `"valid": true` (18). Was dort gültig ist, startet in der App.
@@ -45,7 +45,7 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
 - „Tutorial-Datei nur für diese Sitzung öffnen …“ im Tutorial-Menü oder `--tutorial=<Datei>` lädt
   jede Datei, ohne sie zu kopieren (zum Schreiben und Testen); nur sie ersetzt ein Tutorial mit
   derselben Kennung (Warnung `replacesTutorial`). Für Nutzer ist der Import da (16).
-- Bilder, Hörbeispiele und Übungsdateien liegen neben der Datei oder in Unterordnern (siehe 12, 13).
+- Bilder, Hörbeispiele, Übungsdateien und Beigaben liegen neben der Datei oder in Unterordnern (siehe 12, 13, 13a).
   Pfade sind relativ, mit `/` getrennt; kein Teil beginnt mit `.`, kein Pfad mit `/`, `\` oder
   einem Laufwerk (`invalidValue`). Fehlt die Datei: `mediaNotFound`.
 - Ändert sich die Datei eines laufenden Tutorials (oder ihre Übersetzung), lädt die App sie binnen
@@ -64,7 +64,7 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
 | Listen sind nie leer. Optionale Listen lässt man weg, statt `[]` zu schreiben. | `emptyList` |
 | Texte sind nie leer oder nur Leerzeichen. | `emptyText` |
 | Ids: Buchstabe am Anfang, dann Buchstaben, Ziffern und einzelne Bindestriche (`^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$`). | `invalidValue` |
-| Grenzen des Inhalts: höchstens 100 Ziele, 50 Schritte je Ziel, 20 Tipps je Ziel, 4000 Zeichen je Text; Bilder bis 4096 × 4096 Pixel und 10 MB, GIFs, Videos und Hörbeispiele (`listen`, `playInput`) bis 50 MB je Datei. | `invalidValue` |
+| Grenzen des Inhalts: höchstens 100 Ziele, 50 Schritte je Ziel, 20 Tipps je Ziel, 4000 Zeichen je Text; Bilder bis 4096 × 4096 Pixel und 10 MB, GIFs, Videos, Hörbeispiele (`listen`, `playInput`) und Beigaben bis 50 MB je Datei; höchstens 20 Beigaben. | `invalidValue` |
 | Auswahlwerte (`enum`) nur aus der angegebenen Liste. | `invalidValue` |
 | Ziel-Ids und Merker-Namen sind je Datei eindeutig. | `duplicateId` |
 
@@ -118,6 +118,7 @@ Auszeichnung ist (Fenstertitel, Rückfragen), zeigt die App den Text ohne ihre Z
 | `requires` | Liste von Voraussetzungen | nein | Nicht erfüllt: Das Tutorial startet nicht; die `reason`-Texte werden gezeigt. |
 | `prepare` | Liste von Aktionen | nein | Laufen beim Start, in dieser Reihenfolge. |
 | `goals` | Liste von Zielen | ja | Die Zwischenziele, in der Reihenfolge der Sidebar. |
+| `extras` | Liste von Beigaben `{"file": Pfad, "label": Text}` | nein | Dateien, die der Nutzer selbst importieren soll (NAM-Modell, IR, Musikstück); ab Katalog 3 (siehe 13a). |
 
 ## 4. Ziel
 
@@ -142,6 +143,7 @@ Auszeichnung ist (Fenstertitel, Rückfragen), zeigt die App den Text ohne ihre Z
 | `listen` | Liste von `{"label": Text, "file": Pfad .wav/.flac, "play": "throughRig" oder "asIs"}` | nein | Hörbeispiele; `play` ist Pflicht: `throughRig` lässt die DI-Aufnahme statt der Gitarre durch das Live-Rig laufen, `asIs` spielt die Datei unverändert („so soll es klingen“), das Rig schweigt solange. |
 | `manual` | `{"section": Text}` | nein | Knopf „Im Handbuch: …“: zeigt diesen Abschnitt des Handbuchs: bevorzugt die feste Abschnitts-Id (siehe 13), auch die Überschrift (`##` oder `###`) wörtlich. Kennt das Handbuch den Abschnitt nicht, ist das nur eine Warnung (`unknownManualSection`); der Knopf entfällt dann. |
 | `solution` | Liste von Lösungsschritten | nein | Was ein Nutzer tut, um das Ziel zu erreichen; `--tutorial-verify` führt es aus (siehe 14). |
+| `extras` | Liste von Pfaden | nein | Die Beigaben, um die es in diesem Ziel geht: je ein `file` aus `extras` der Wurzel, genau so geschrieben. Die Sidebar zeigt je Beigabe einen Knopf, der sie im Dateimanager zeigt (siehe 13a). Ab Katalog 3. |
 
 Ein Ziel ohne `tips` und ohne `steps` ist gültig, ergibt aber die Warnung `noHelp`; eines ohne
 `solution` die Warnung `noSolution`. Beides gilt nicht für ein Ziel mit `{"type": "confirmed"}`:
@@ -435,6 +437,48 @@ und bleibt, auch wenn die Überschrift umformuliert wird; `manual` nennt sie sta
 Id wird nie entfernt oder anderswohin gelegt; neue Abschnitte bekommen neue Ids. Ein Tutorial, das
 eine Id oder Überschrift nennt, die ein App-Update nicht mehr kennt, läuft weiter, nur ohne den Knopf.
 
+### 13a. Beigaben
+
+Beigaben sind Dateien, die der Nutzer im Tutorial **selbst importieren** soll: ein NAM-Modell, eine
+IR, ein Musikstück. So braucht das Tutorial weder Internet noch eigene Dateien. Sie stehen im
+Wurzelobjekt unter `extras` (ab Katalog 3, sonst `invalidValue`), das Ziel nennt die, um die es geht:
+
+```json
+"extras": [
+  { "file": "beigaben/clean-amp.nam", "label": "Amp-Modell zum Üben" },
+  { "file": "beigaben/box-4x12.wav", "label": "Box (IR) zum Üben" } ],
+"goals": [ { "id": "nam-import", "extras": ["beigaben/clean-amp.nam"], … } ]
+```
+
+| Feld | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| `file` | Pfad `.nam`, `.wav`, `.flac`, `.aif`, `.aiff` oder `.ogg` | ja | Die Datei, relativ wie jeder Pfad (siehe 1). |
+| `label` | Text | ja | Was es ist; Beschriftung des Knopfs in der Sidebar. Übersetzbar, ohne Auszeichnung. |
+
+- Höchstens 20 Beigaben, je bis 50 MB (`invalidValue`). Alle landen in einem Ordner, deshalb
+  müssen sich ihre Dateinamen (ohne Ordner, ohne Rücksicht auf Groß- und Kleinschreibung)
+  unterscheiden (`duplicateId`).
+- Die App prüft den Inhalt: Ein `.nam` ist eine JSON-Datei mit einem Objekt, eine Audiodatei liest
+  die App ohne FFmpeg (sonst `invalidMedia`). MP3 und andere Formate fehlen deshalb absichtlich.
+  Die Bibliothek nimmt als IR nur `.wav`; ins Arrangement gehen alle Audioformate der Liste.
+- **Bereitstellen.** Beim Start des Tutorials kopiert die App die Beigaben nach
+  `Dokumente/JamFoundry/Tutorial-Dateien/<autor>.<id>/`, jede nur unter ihrem Dateinamen. Eine Datei
+  mit gleichem Inhalt bleibt liegen, eine geänderte oder fehlende wird neu kopiert (bei jedem
+  Knopfdruck und jeder Aktion wieder). Den Ordner löscht die App nie: Projekte des Nutzers können
+  auf die Dateien verweisen. Schlägt das Kopieren fehl, sagt es die Sidebar (und das Log); das
+  Tutorial läuft weiter.
+- **Am Ziel** nennt `extras` Beigaben über ihren `file`-Pfad, genau wie in der Wurzel geschrieben
+  (sonst `unknownExtra`; zweimal dieselbe: `duplicateId`). Die Sidebar zeigt je Beigabe einen Knopf
+  mit ihrem `label`. Ein Klick öffnet den Ordner im Dateimanager und markiert die Datei; von dort
+  zieht der Nutzer sie ins Programm oder wählt sie im Dateidialog (Dokumente → JamFoundry →
+  Tutorial-Dateien).
+- **Aktion** `showExtras` (ohne Schlüssel) öffnet den Ordner im Dateimanager, z. B. in `before`
+  eines Schritts der Vorführung. Nur in einer Datei mit `extras` (sonst `invalidValue`).
+  `--tutorial-verify` und `--tutorial-preview` öffnen nichts: Sie legen die Beigaben in
+  `<Ausgabeordner>/Tutorial-Dateien/<autor>.<id>/`, die Aktion gilt als ausgeführt.
+- Der Dateimanager und Dateidialoge sind keine Fenster der App: kein Spotlight, keine Vorführung
+  darin. Ein Ziel, das einen Import verlangt, prüft deshalb das Ergebnis, nicht den Weg.
+
 Tastatur in der App, während ein Tutorial läuft: **F2** Tipp, **F3** Zeig es mir / Vorführung
 anhalten, **F4** Weiter. Die Textgröße der Sidebar (100–150 %) steht im Tutorial-Menü.
 
@@ -495,7 +539,8 @@ Ein Tutorial, das man weitergibt, ist ein **Paket**: die Tutorial-Datei mit alle
 - die Tutorial-Datei;
 - ihre Übersetzungen daneben (`<name>.<sprache>.texts.json`, siehe 15);
 - jede Datei, die sie nennt: `practice.project.file` samt dem Ordner `Audio` daneben,
-  `practice.sound.file`, `image.file` (auch an Schritten), `video.file` und `video.poster`, `listen[].file`, `solution[].file` (Schritt `playInput`).
+  `practice.sound.file`, `image.file` (auch an Schritten), `video.file` und `video.poster`, `listen[].file`, `solution[].file` (Schritt `playInput`)
+  und `extras[].file` (Beigaben, siehe 13a).
 
 **Paket als Archiv** `<autor>.<id>.tutorial.zip` (ZIP; der Name ist die vollständige Kennung):
 - Die Tutorial-Datei liegt oben im Archiv. Liegt oben nur ein einziger Ordner, gilt dessen oberste
@@ -571,7 +616,7 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `emptyText` | error | Leerer Text. |
 | `emptyList` | error | Leere Liste. |
 | `duplicateKey` | error | Schlüssel doppelt im selben Objekt. |
-| `duplicateId` | error | Ziel-Id oder Merker-Name doppelt; in einem Paket auch dieselbe Kennung in zwei Tutorials. |
+| `duplicateId` | error | Ziel-Id oder Merker-Name doppelt; zwei Beigaben mit demselben Dateinamen oder eine Beigabe zweimal am Ziel; in einem Paket auch dieselbe Kennung in zwei Tutorials. |
 | `invalidValue` | error | Wert außerhalb der erlaubten Werte oder Grenzen, ungültige Id. |
 | `unknownAnchor`, `unknownQuery`, `unknownAction`, `unknownEvent` | error | Id nicht im Katalog. |
 | `missingKey` | error | Schlüssel einer Referenz fehlt. |
@@ -582,12 +627,13 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `clickWithoutAnchor` | error | `click` ohne Anker. |
 | `unknownMemory` | error | Verweis auf einen Merker, den kein früheres Ziel setzt. |
 | `catalogTooNew` | error | `catalog` ist größer als die Revision der App; sonst wird nichts geprüft. |
-| `mediaNotFound` | error | Bild, Video, Vorschaubild, Hörbeispiel oder Übungsdatei fehlt neben der Datei, oder eine Audiodatei des Übungsprojekts fehlt. |
+| `mediaNotFound` | error | Bild, Video, Vorschaubild, Hörbeispiel, Übungsdatei oder Beigabe fehlt neben der Datei, oder eine Audiodatei des Übungsprojekts fehlt. |
 | `projectNotSelfContained` | error | Das Übungsprojekt spielt eine Datei außerhalb seines Ordners. |
 | `projectWithoutSound` | error | `sound` `project`, aber das Projekt wurde ohne Sound gespeichert. |
 | `unknownManualSection` | warning | Das Handbuch hat keinen solchen Abschnitt (Id oder Überschrift); der Knopf „Im Handbuch“ entfällt. |
 | `invalidMarkup` | error | Auszeichnung nicht geschlossen oder Link ohne `https` (2a). |
-| `invalidMedia` | error | Ein GIF lässt sich nicht lesen oder ist zu groß (Grenzen in 13). |
+| `invalidMedia` | error | Ein GIF lässt sich nicht lesen oder ist zu groß (Grenzen in 13); eine Beigabe ist kein lesbares NAM-Modell bzw. keine Audiodatei, die die App ohne FFmpeg liest (13a). |
+| `unknownExtra` | error | `extras` eines Ziels nennt einen Pfad, der nicht in `extras` der Wurzel steht (13a). |
 | `linkMismatch` | error | Die Übersetzung enthält andere Links als das Original. |
 | `missingTranslation` | error | Übersetzung oder ein Text darin fehlt. |
 | `unknownTranslation` | error | Übersetzter Text für eine Stelle, die kein Text ist. |
@@ -615,8 +661,8 @@ Alle Schalter am Programm (`JamFoundry.exe`, Arbeitsverzeichnis = Projektordner)
 |---|---|
 | `--tutorial-schema="<Ordner>"` | Schreibt `tutorial-1.schema.json` und `Tutorial-Katalog.md`, beendet sich (Exit 0). Dieselben Dateien liegen in `docs/`. |
 | `--tutorial-check="<Datei oder Ordner>"` | Prüft die Datei, das Paket (jedes Tutorial darin, Bericht je Tutorial) bzw. alle `*.tutorial.json` und `*.tutorial.zip` des Ordners, schreibt den Bericht nach stdout, beendet sich mit Exit 0 (alles gültig) oder 1. Mit `--tutorial-report="<Datei>"` zusätzlich als Datei (unter Windows sicherer, weil die App keine Konsole hat). Öffnet kein Fenster und ändert keine Einstellungen. |
-| `--tutorial-preview="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) auf simuliertem Interface aus: je Ziel ein Bild mit dem ersten Tipp, je Schritt ein Bild des Fensters, in dem der Anker liegt (App, eigenes Fenster oder Menü), dazu `report.json`; beendet sich. Schreibt die **echten Einstellungen** neu: vorher sichern. |
-| `--tutorial-verify="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) mit seiner Übung aus und spielt je Ziel dessen `solution` mit künstlicher Maus und Tastatur. Schreibt `verify.json` und je Ziel ein Bild (`verify-NN-<ziel>.png`), beendet sich mit Exit 0 (jedes Ziel mit Lösungsweg erreicht) oder 1. Bewegt dabei den echten Mauszeiger: währenddessen Maus und Tastatur nicht benutzen. Schreibt die **echten Einstellungen** neu. |
+| `--tutorial-preview="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) auf simuliertem Interface aus: je Ziel ein Bild mit dem ersten Tipp, je Schritt ein Bild des Fensters, in dem der Anker liegt (App, eigenes Fenster oder Menü), dazu `report.json`; Beigaben kommen nach `<Ordner>/Tutorial-Dateien/`; beendet sich. Schreibt die **echten Einstellungen** neu: vorher sichern. |
+| `--tutorial-verify="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) mit seiner Übung aus und spielt je Ziel dessen `solution` mit künstlicher Maus und Tastatur. Schreibt `verify.json` und je Ziel ein Bild (`verify-NN-<ziel>.png`), beendet sich mit Exit 0 (jedes Ziel mit Lösungsweg erreicht) oder 1. Bewegt dabei den echten Mauszeiger: währenddessen Maus und Tastatur nicht benutzen. Beigaben kommen nach `<Ordner>/Tutorial-Dateien/`. Schreibt die **echten Einstellungen** neu. |
 | `--tutorial-anchors="<Ordner>"` | Prüft den Katalog gegen die App: legt ein Projekt mit Audio-, Drum-, MIDI- und Return-Spur an und öffnet jeden Anker mit jedem Wert über seinen Weg. Schreibt `anchors.json` (und je fehlendem Anker ein Bild), Exit 0 oder 1. Schreibt die **echten Einstellungen** neu. |
 | `--tutorial-pack="<Datei oder Ordner>"` | Prüft die Tutorial-Datei samt Übersetzungen und schreibt das Paket `<autor>.<id>.tutorial.zip` neben sie oder nach `--tutorial-out="<Ordner>"`. Mehrere Tutorials: den Schalter mehrmals angeben (`--tutorial-pack=a --tutorial-pack=b`) oder einen Ordner nennen (seine `*.tutorial.json`, sonst je eine aus seinen Unterordnern; ein `package.json` darin wird übernommen). Das Paket heißt dann wie der Ordner, sonst `<autor>.bundle.tutorial.zip`. Jedes Tutorial wird geprüft; hat eines Fehler, entsteht nichts. Bericht wie unten (mit `files`/`tutorials` und `package`), Exit 0 oder 1. Ändert keine Einstellungen. |
 | `--tutorial-import="<Paket oder Datei>"` | Importiert wie das Menü, ohne Fenster und ohne Rückfrage (ersetzt ein importiertes gleicher Kennung). Bei einem Paket mit mehreren Tutorials alle oder keines. Bericht mit `installed` (Ordner, je Tutorial), Exit 0 oder 1. Schreibt in den **echten** Tutorial-Ordner. |
@@ -678,12 +724,16 @@ Empfohlener Ablauf für einen Agenten:
 Katalog-Revisionen:
 - **1:** erste Fassung.
 - **2:** `practice.sound` `{"from": "project"}`.
+- **3:** Beigaben (13a): die Felder `extras` im Wurzelobjekt und am Ziel, die Aktion `showExtras`.
 
 Format 1 ist unveröffentlicht und wurde um Autor (`author`, vollständige Kennung), Angaben
 (`description`, `minutes`, `difficulty`), beliebige Sprachkürzel und Inhaltsgrenzen ergänzt, ohne
 `format` zu erhöhen.
 Dazu kamen vor der Veröffentlichung `reached`, die Bedingung `confirmed`, die Auszeichnung (2a), `image` an
-Schritten, GIF-Bilder, `video` und das Pflichtfeld `listen[].play`.
+Schritten, GIF-Bilder, `video` und das Pflichtfeld `listen[].play`. Die Beigaben (`extras`) sind
+ebenfalls eine Ergänzung von Format 1; wie `practice.sound` `project` sind sie erst ab Katalog 3
+erlaubt, sodass eine ältere App eine Datei mit Beigaben als `catalogTooNew` ablehnt, statt sie
+halb zu verstehen.
 
 - **Zusage:** Katalogeinträge (Anker, Abfragen, Aktionen, Ereignisse, Schlüssel und Auswahlwerte)
   werden nie entfernt oder umgedeutet, nur ergänzt. Ebenso werden Abschnitts-Ids des Handbuchs

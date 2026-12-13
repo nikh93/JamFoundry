@@ -235,6 +235,8 @@ namespace
             for (const auto& step : goal.solution)
                 add(step.file);
         }
+        for (const auto& extra : tutorial.extras)
+            add(extra.file);
         return result;
     }
 } // namespace
@@ -310,6 +312,26 @@ Package checkTutorial(const juce::File& tutorialFile, bool inArchive)
                 problem(package, Diagnostic::Severity::warning, relative, "unusedFile",
                         text("Das Tutorial nennt diese Datei nicht; sie wird nicht übernommen."));
     return package;
+}
+
+juce::Result provideExtras(const Tutorial& tutorial, const juce::File& folder, juce::Array<juce::File>* provided)
+{
+    if (tutorial.extras.empty())
+        return juce::Result::ok();
+    if (! folder.createDirectory())
+        return juce::Result::fail(text("Der Ordner für die Übungsdateien ließ sich nicht anlegen: ") + folder.getFullPathName());
+    for (const auto& extra : tutorial.extras)
+    {
+        const auto target = folder.getChildFile(extra.file.getFileName());
+        if (provided != nullptr)
+            provided->add(target);
+        // The same file again (a restart, the button pressed twice) is not copied anew: the user may use it already.
+        if (target.existsAsFile() && target.hasIdenticalContentTo(extra.file))
+            continue;
+        if (! extra.file.copyFileTo(target))
+            return juce::Result::fail(text("Die Übungsdatei ließ sich nicht kopieren: ") + target.getFullPathName());
+    }
+    return juce::Result::ok();
 }
 
 int PackageSet::errors() const noexcept

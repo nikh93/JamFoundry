@@ -26,7 +26,7 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
 | `Markup.h`, `RichText.h`, `GifDecoder.h` | Auszeichnung der Texte (Prüfung ohne Oberfläche), ihr Satz für Sidebar und Sprechblase, GIF-Dekoder |
 | `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
-| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`; ohne Oberfläche |
+| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`, `provideExtras` (Beigaben in einen Ordner kopieren); ohne Oberfläche |
 | `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
 | `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
 
@@ -128,6 +128,21 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 - `enterPractice` merkt sich den Sound des Nutzers immer, sobald sich Projekt oder Sound ändern, und
   setzt ihn beim Verlassen zurück.
 
+## Beigaben
+
+Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/Tutorial-Format.md`, 13a):
+- Modell: `Tutorial::extras` (`Extra`: Datei, Beschriftung), `Goal::extras` (Indizes darauf). Der Loader
+  liest `extras` vor `prepare` und den Zielen, damit diese sie nennen können; `showExtras` ohne Beigaben
+  ist ein Fehler.
+- `provideExtras` (`TutorialPackage.h`) kopiert flach nach Dateinamen; gleicher Inhalt bleibt liegen.
+  `namedFiles` zählt die Beigaben mit, also nehmen Pakete sie mit.
+- `MainComponent::tutorialExtrasFolder` (`Dokumente/JamFoundry/Tutorial-Dateien/<autor>.<id>`, bei
+  `--tutorial-verify` und `--tutorial-preview` über `tutorialExtrasRoot` im Ausgabeordner),
+  `provideTutorialExtras` (in `launchTutorial` und vor Vorschau und Prüfung), `showTutorialExtra`
+  (kopiert erneut, dann `revealToUser` bzw. den Ordner öffnen; bei `tutorialPreviewRunning` nur kopieren).
+- Die Aktion `show:extras` registriert `MainComponent`; die Knöpfe der Sidebar (`onExtra`) gehen über
+  `TutorialHost::showExtra`.
+
 ## Fortsetzen, Neu beginnen, Rücksprung
 
 - `Progress` trägt den ganzen Durchgang (`skipped`, `added`, `currentGoal`, `tips`, `projectPath`);
@@ -219,6 +234,8 @@ Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprac
   `asIs` schaltet im Audiothread (`AudioEngine::setFilePassesRig`) nur das Rig aus: Das Mono-Signal
   des Players geht unverändert auf beide Kanäle; ein atomarer Schalter, ohne Zuteilung.
 - Videos öffnet die Sidebar nur mit `File::startAsProcess()` im Systemprogramm; eingebettet wird nichts.
+- Beigaben zeigt die App im Dateimanager des Systems; dort gibt es kein Spotlight, und
+  `--tutorial-verify` kann keine Datei von dort ins Programm ziehen.
 - GIFs liest `GifDecoder` (alle Bilder voll komponiert, Grenzen in `GifDecoder.h`); die Sidebar spielt
   sie mit einem eigenen Takt (30 Hz) und hält ihn an, wenn pausiert, eingeklappt oder nicht sichtbar.
 - Auszeichnung: `Markup` zerlegt und prüft Texte (reine Daten, mit Tests), `RichText` setzt sie für

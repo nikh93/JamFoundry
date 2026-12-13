@@ -14,7 +14,7 @@ bool SidebarContent::operator==(const SidebarContent& other) const
                                       { return a.title == b.title && a.state == b.state && a.optional == b.optional && a.justReached == b.justReached && a.note == b.note; });
     return sameGoals && title == other.title && intro == other.intro && reached == other.reached && goalText == other.goalText
         && keys == other.keys && media == other.media && stepMedia == other.stepMedia && confirmable == other.confirmable && listen == other.listen && listening == other.listening
-        && manualSection == other.manualSection && tips == other.tips && moreTips == other.moreTips && canShow == other.canShow
+        && manualSection == other.manualSection && extras == other.extras && extraFiles == other.extraFiles && tips == other.tips && moreTips == other.moreTips && canShow == other.canShow
         && nudgeTip == other.nudgeTip && nudgeShowMe == other.nudgeShowMe && notice == other.notice && paused == other.paused
         && showing == other.showing && step == other.step && steps == other.steps && stepCaption == other.stepCaption
         && stepKeys == other.stepKeys && stepNeedsNext == other.stepNeedsNext && stepOffScreen == other.stepOffScreen
@@ -319,6 +319,26 @@ int TutorialSidebar::keyRow(const std::vector<juce::StringArray>& combos, int x,
     return juce::roundToInt(top + height) - y;
 }
 
+void TutorialSidebar::buttonRow(juce::OwnedArray<juce::TextButton>& buttons, const juce::StringArray& labels, int x, int& y, int width, int height)
+{
+    auto left = x;
+    for (int index = 0; index < labels.size(); ++index)
+    {
+        auto* button = buttons[index];
+        button->setButtonText(labels[index]);
+        const auto buttonWidth = juce::jmin(width, button->getBestWidthForHeight(height) + px(16.0f));
+        if (left + buttonWidth > x + width && left > x)
+        {
+            left = x;
+            y += height + px(6.0f);
+        }
+        button->setBounds(left, y, buttonWidth, height);
+        button->setVisible(true);
+        left += buttonWidth + px(6.0f);
+    }
+    y += height + px(10.0f);
+}
+
 void TutorialSidebar::layoutContent()
 {
     texts.clear();
@@ -330,6 +350,8 @@ void TutorialSidebar::layoutContent()
     for (auto* button : { &tipButton, &showButton, &skipButton, &nextButton, &stopButton, &doneButton, &manualButton, &nextTutorialButton, &confirmButton, &pauseButton, &restartButton, &backButton })
         button->setVisible(false);
     for (auto* button : listenButtons)
+        button->setVisible(false);
+    for (auto* button : extraButtons)
         button->setVisible(false);
     closeButton.setVisible(! folded);
     foldButton.setVisible(! folded);
@@ -424,22 +446,25 @@ void TutorialSidebar::layoutContent()
                 button->setTooltip(text("Spielt das Beispiel durch dein Rig, statt der Gitarre. Noch ein Klick hält an."));
                 addChildComponent(*button);
             }
-            auto left = cardX;
+            juce::StringArray labels;
             for (int index = 0; index < shown.listen.size(); ++index)
+                labels.add((index == shown.listening ? text("■ ") : text("▶ ")) + shown.listen[index]);
+            buttonRow(listenButtons, labels, cardX, y, cardWidth, buttonHeight);
+        }
+        if (! shown.extras.isEmpty())
+        {
+            while (extraButtons.size() < shown.extras.size())
             {
-                auto* button = listenButtons[index];
-                button->setButtonText((index == shown.listening ? text("■ ") : text("▶ ")) + shown.listen[index]);
-                const auto buttonWidth = juce::jmin(cardWidth, button->getBestWidthForHeight(buttonHeight) + px(16.0f));
-                if (left + buttonWidth > cardX + cardWidth && left > cardX)
-                {
-                    left = cardX;
-                    y += buttonHeight + px(6.0f);
-                }
-                button->setBounds(left, y, buttonWidth, buttonHeight);
-                button->setVisible(true);
-                left += buttonWidth + px(6.0f);
+                auto* button = extraButtons.add(new juce::TextButton());
+                prepare(*button);
+                const auto index = extraButtons.size() - 1;
+                button->onClick = [this, index] { if (onExtra) onExtra(index); };
+                addChildComponent(*button);
             }
-            y += buttonHeight + px(10.0f);
+            for (int index = 0; index < shown.extras.size(); ++index)
+                extraButtons[index]->setTooltip(text("Öffnet den Ordner mit den Übungsdateien und zeigt darin „") + shown.extraFiles[index]
+                                                + text("“. Zieh die Datei von dort ins Programm oder wähle sie im Dateidialog."));
+            buttonRow(extraButtons, shown.extras, cardX, y, cardWidth, buttonHeight);
         }
         for (int index = 0; index < shown.tips.size(); ++index)
         {

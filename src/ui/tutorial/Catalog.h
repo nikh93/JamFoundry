@@ -64,7 +64,7 @@ class Catalog
 {
 public:
     /** Grows by one with every addition (files name the revision they need, "catalog"). */
-    static constexpr int revision = 2;
+    static constexpr int revision = 3;
 
     static const Catalog& instance();
 

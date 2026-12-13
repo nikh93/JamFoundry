@@ -213,6 +213,14 @@ private:
     void setTutorialTextScale(float);
     /** Where imported tutorials live: <settings folder>/tutorials. */
     [[nodiscard]] juce::File tutorialUserFolder();
+    /** Where a tutorial's extras are put for the user: Documents/JamFoundry/Tutorial-Dateien/<author.id>.<id>
+        (with --tutorial-verify and --tutorial-preview in their output folder). */
+    [[nodiscard]] juce::File tutorialExtrasFolder(const juce::String& tutorialId);
+    /** Copies a tutorial's extras into their folder; a failure is logged and returned. */
+    juce::Result provideTutorialExtras(const tutorial::Tutorial&);
+    /** Copies the running tutorial's extras and shows one (an index into its extras) or, with -1,
+        their folder in the file manager; with --tutorial-verify and --tutorial-preview it only copies. */
+    bool showTutorialExtra(int extra);
     /** Removes an imported tutorial after asking. */
     void removeImportedTutorial(const juce::String& id);
     // The project keeps the live sound and the view (ArrangementController's session hooks).
@@ -421,6 +429,8 @@ private:
     // Last: the tutorial reads everything above and goes first.
     std::unique_ptr<tutorial::TutorialManager> tutorialManager;
     bool tutorialPreviewRunning = false;
+    /** Set by --tutorial-verify and --tutorial-preview: extras go there instead of the documents folder. */
+    juce::File tutorialExtrasRoot;
     std::shared_ptr<juce::FileChooser> tutorialChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;
     std::unique_ptr<tutorial::TutorialHost> tutorialHost;

@@ -3,6 +3,8 @@
 #include "Markup.h"
 #include "config/AppPaths.h"
 
+#include <juce_audio_formats/juce_audio_formats.h>
+
 #include <cmath>
 #include <limits>
 #include <set>
@@ -30,11 +32,15 @@ const juce::StringArray posterExtensions { ".png", ".jpg", ".jpeg" };
 const juce::StringArray videoExtensions { ".mp4", ".webm" };
 const juce::StringArray playModes { "throughRig", "asIs" };
 const juce::StringArray audioExtensions { ".wav", ".flac" };
+/** Extras: NAM models and what the library (IRs: .wav) and the arrangement import without FFmpeg. */
+const juce::StringArray extraExtensions { ".nam", ".wav", ".flac", ".aif", ".aiff", ".ogg" };
+/** The first catalog revision with extras (the field and the action showExtras). */
+constexpr int extrasRevision = 3;
 /** Fields whose strings are texts for people (translated per language). */
 const juce::StringArray textFields { "title", "chapter", "intro", "outro", "description", "text", "say", "reason", "label", "alt", "reached" };
 constexpr int minimumHoldMs = 100, maximumHoldMs = 600000;
 // Limits of a tutorial's content (invalidValue beyond them).
-constexpr int maximumGoals = 100, maximumSteps = 50, maximumTips = 20, maximumTextLength = 4000;
+constexpr int maximumGoals = 100, maximumSteps = 50, maximumTips = 20, maximumTextLength = 4000, maximumExtras = 20;
 constexpr int maximumMinutes = 600;
 constexpr int maximumImageSide = 4096;
 constexpr juce::int64 maximumImageBytes = 10 * 1024 * 1024, maximumAudioBytes = 50 * 1024 * 1024;
@@ -246,7 +252,7 @@ public:
             return std::nullopt;
         }
         onlyFields(*object, "", { "$schema", "format", "catalog", "author", "id", "description", "minutes", "difficulty", "version", "keepsProgressFrom", "language",
-                                  "title", "chapter", "order", "intro", "outro", "after", "offer", "practice", "nudge", "requires", "prepare", "goals" });
+                                  "title", "chapter", "order", "intro", "outro", "after", "offer", "practice", "nudge", "requires", "prepare", "goals", "extras" });
         if (object->hasProperty("$schema") && ! object->getProperty("$schema").isString())
             error("/$schema", "wrongType", text("„$schema“ muss Text sein."));
 
@@ -301,6 +307,8 @@ public:
             for (int index = 0; index < list->size(); ++index)
                 if (auto need = requirement((*list)[index], "/requires/" + juce::String(index)))
                     tutorial.needs.push_back(std::move(*need));
+        // Before prepare and the goals: they may name the extras.
+        extras(*object, tutorial.extras);
         if (const auto* list = optionalList(*object, "", "prepare"))
             for (int index = 0; index < list->size(); ++index)
                 tutorial.prepare.push_back(action((*list)[index], "/prepare/" + juce::String(index)));
@@ -496,11 +504,11 @@ private:
         return file;
     }
 
-    /** Pictures up to 4096 x 4096 pixels and 10 MB; animations (GIF), videos and recordings up to 50 MB. */
+    /** Pictures up to 4096 x 4096 pixels and 10 MB; animations (GIF), videos, recordings and extras up to 50 MB. */
     void checkMediaSize(const juce::File& file, const juce::String& place)
     {
         const auto extension = file.getFileExtension().toLowerCase();
-        if (extension == ".gif" || videoExtensions.contains(extension) || audioExtensions.contains(extension))
+        if (extension == ".gif" || videoExtensions.contains(extension) || audioExtensions.contains(extension) || extraExtensions.contains(extension))
         {
             if (file.getSize() > maximumAudioBytes)
                 error(place, "invalidValue", text("Die Datei ist größer als 50 MB: ") + file.getFileName());
@@ -512,6 +520,55 @@ private:
             else if (const auto image = juce::ImageFileFormat::loadFrom(file); image.isValid() && (image.getWidth() > maximumImageSide || image.getHeight() > maximumImageSide))
                 error(place, "invalidValue", text("Das Bild ist größer als 4096 × 4096 Pixel: ") + file.getFileName());
         }
+    }
+
+    /** `extras` (from catalog 3): files the user imports himself. They are copied into one folder,
+        so their file names differ; a model must be JSON, a recording must decode without FFmpeg. */
+    void extras(const Object& root, std::vector<Extra>& result)
+    {
+        const auto* list = optionalList(root, "", "extras");
+        if (list == nullptr)
+            return;
+        if (catalogRevision < extrasRevision)
+            error("/extras", "invalidValue", text("„extras“ gibt es ab Katalog 3: „catalog“ auf 3 setzen."));
+        limit(list->size(), maximumExtras, "/extras", text("Beigaben"));
+        for (int index = 0; index < list->size(); ++index)
+        {
+            const auto entryPath = "/extras/" + juce::String(index);
+            const auto& value = (*list)[index];
+            const auto named = value.getProperty("file", {});
+            extraNames.add(named.isString() ? named.toString() : juce::String());
+            Extra extra;
+            if (const auto* entry = asObject(value, entryPath))
+            {
+                onlyFields(*entry, entryPath, { "file", "label" });
+                extra.file = relativeFile(*entry, entryPath, "file", extraExtensions);
+                extra.label = string(*entry, entryPath, "label");
+                const auto name = extra.file.getFileName();
+                if (name.isNotEmpty() && std::any_of(result.begin(), result.end(), [&name](const Extra& other) { return other.file.getFileName().equalsIgnoreCase(name); }))
+                    error(entryPath + "/file", "duplicateId", text("Eine andere Beigabe heißt schon „") + name + text("“: Beigaben landen in einem Ordner, ihre Dateinamen müssen sich unterscheiden."));
+                if (options.folder != juce::File() && extra.file.existsAsFile())
+                    checkExtra(extra.file, entryPath + "/file");
+            }
+            result.push_back(std::move(extra));
+        }
+    }
+
+    /** What the app can do with an extra: a model is a JSON object, a recording decodes without FFmpeg. */
+    void checkExtra(const juce::File& file, const juce::String& place)
+    {
+        if (file.getSize() > maximumAudioBytes)
+            return; // reported by checkMediaSize
+        if (file.hasFileExtension("nam"))
+        {
+            if (juce::JSON::parse(file).getDynamicObject() == nullptr)
+                error(place, "invalidMedia", text("Das NAM-Modell ist keine lesbare Modelldatei (JSON): ") + file.getFileName());
+            return;
+        }
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        if (std::unique_ptr<juce::AudioFormatReader>(formats.createReaderFor(file)) == nullptr)
+            error(place, "invalidMedia", text("Die Audiodatei lässt sich nicht lesen: ") + file.getFileName());
     }
 
     void practice(const juce::var& value, const juce::String& path, Practice& result)
@@ -759,6 +816,8 @@ private:
                 error(path + "/id", "unknownAction", text("Unbekannte Aktion „") + id + text("“."));
             return {};
         }
+        if (id == "showExtras" && extraNames.isEmpty())
+            error(path + "/id", "invalidValue", text("„showExtras“ zeigt die Beigaben: Die Datei hat keine („extras“)."));
         const auto selection = keys(*object, path, spec->keys);
         return selection.has_value() ? Catalog::runtimeAction(*spec, *selection) : juce::String();
     }
@@ -1051,7 +1110,7 @@ private:
         if (object == nullptr)
             return result;
         onlyFields(*object, path, { "id", "title", "text", "optional", "baseline", "tips", "done", "requires", "remember", "steps",
-                                    "lostIf", "nudge", "keys", "image", "video", "listen", "manual", "solution", "reached" });
+                                    "lostIf", "nudge", "keys", "image", "video", "listen", "manual", "solution", "reached", "extras" });
         result.id = identifier(*object, path, "id");
         result.title = string(*object, path, "title");
         result.text = richString(*object, path, "text");
@@ -1162,6 +1221,25 @@ private:
                     }
                 }
             }
+        if (const auto* list = optionalList(*object, path, "extras"))
+        {
+            if (catalogRevision < extrasRevision)
+                error(path + "/extras", "invalidValue", text("„extras“ gibt es ab Katalog 3: „catalog“ auf 3 setzen."));
+            for (int index = 0; index < list->size(); ++index)
+            {
+                const auto entryPath = path + "/extras/" + juce::String(index);
+                const auto& entry = (*list)[index];
+                const auto found = entry.isString() && entry.toString().isNotEmpty() ? extraNames.indexOf(entry.toString()) : -1;
+                if (! entry.isString())
+                    error(entryPath, "wrongType", text("Ein Eintrag von „extras“ am Ziel ist der Pfad einer Beigabe (Text)."));
+                else if (found < 0)
+                    error(entryPath, "unknownExtra", text("„") + entry.toString() + text("“ ist keine Beigabe: Die Datei muss in „extras“ der Datei stehen, mit genau diesem Pfad."));
+                else if (std::find(result.extras.begin(), result.extras.end(), found) != result.extras.end())
+                    error(entryPath, "duplicateId", text("„") + entry.toString() + text("“ steht schon in „extras“."));
+                else
+                    result.extras.push_back(found);
+            }
+        }
         if (const auto* list = optionalList(*object, path, "solution"))
             for (int index = 0; index < list->size(); ++index)
                 if (auto parsed = solutionStep((*list)[index], path + "/solution/" + juce::String(index)))
@@ -1305,6 +1383,8 @@ private:
     const Catalog& catalog;
     const LoadOptions& options;
     int catalogRevision = 1;
+    /** The `file` of each extra as written (goals name them so); empty where it is no text. */
+    juce::StringArray extraNames;
     std::vector<Diagnostic>& out;
     std::set<juce::String> rememberedNames;
     juce::String confirmedPlace;   // the one place "confirmed" is allowed: the goal's own "done"
@@ -1879,6 +1959,7 @@ juce::String tutorialSchema(const Catalog& catalog)
                                              { "listen", listOf(strictObject({ { "label", nonEmptyText() }, { "file", fileSchema(audioExtensions) },
                                                                                { "play", object({ { "enum", array(playModes) } }) } }, { "label", "file", "play" })) },
                                              { "manual", strictObject({ { "section", nonEmptyText() } }, { "section" }) },
+                                             { "extras", object({ { "type", "array" }, { "items", fileSchema(extraExtensions) }, { "minItems", 1 }, { "uniqueItems", true } }) },
                                              { "solution", listOf(ref("solutionStep")) } },
                                            { "id", "title", "text", "optional", "baseline", "done" }));
 
@@ -1900,7 +1981,8 @@ juce::String tutorialSchema(const Catalog& catalog)
                                { "offer", object({ { "enum", array(offers) } }) },
                                { "practice", ref("practice") }, { "nudge", ref("nudge") },
                                { "requires", listOf(ref("requirement")) }, { "prepare", listOf(ref("action")) },
-                               { "goals", listOf(ref("goal"), 1, maximumGoals) } },
+                               { "goals", listOf(ref("goal"), 1, maximumGoals) },
+                               { "extras", listOf(strictObject({ { "file", fileSchema(extraExtensions) }, { "label", nonEmptyText() } }, { "file", "label" }), 1, maximumExtras) } },
                              { "format", "catalog", "author", "id", "description", "minutes", "difficulty", "version", "keepsProgressFrom", "language", "title", "chapter", "order", "intro", "outro",
                                "offer", "practice", "nudge", "goals" });
     auto* rootObject = root.getDynamicObject();

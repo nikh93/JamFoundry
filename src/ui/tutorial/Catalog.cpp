@@ -269,6 +269,8 @@ Catalog::Catalog()
                             { choiceKey("block", blocks(), text("Welcher Block.")) }, "open", "block:" });
     actionSpecs.push_back({ "openMenu", text("Menü öffnen, wenn noch keines offen ist."),
                             { choiceKey("menu", { "addTrack", "export", "project" }, text("Welches Menü.")) }, "menu", {} });
+    actionSpecs.push_back({ "showExtras", text("Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. "
+                                               "Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt."), {}, "show", "extras" });
 
     // Events --------------------------------------------------------------------
     eventSpecs.push_back({ "sound.savedAs", text("Sound unter neuem Namen gespeichert."), {} });

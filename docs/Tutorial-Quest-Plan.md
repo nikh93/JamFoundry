@@ -404,9 +404,8 @@ Zoom und Navigation, PITCH, Stretch-Werkzeug.
 | Mit PITCH die eigene Gitarre an die Tonart des Stücks anpassen | Umstimmen ohne umzustimmen |
 | Extra: das Tempo des Projekts an das Stück angleichen | Raster und Metronom passen dann zum Lied |
 
-**Hinweise:** Ein kurzes, freies Musikstück soll als Übungsdatei beiliegen, damit niemand erst
-eine Datei suchen muss. Das Format kennt solche Beigaben noch nicht (siehe „Was die App dafür noch
-braucht“); bis dahin nimmt der Nutzer eine eigene Datei.
+**Hinweise:** Ein kurzes, freies Musikstück liegt als Beigabe bei (`extras`, Katalog 3,
+`docs/Tutorial-Format.md` 13a), damit niemand erst eine Datei suchen muss.
 
 ### A9 – Tasten und MIDI (Kapitel „Vertiefung“)
 
@@ -449,9 +448,8 @@ verknüpfen, Verwendung im RIG.
 | Extra: einen ganzen Ordner auf einmal importieren | Für heruntergeladene Pakete |
 
 **Hinweise:**
-- Ein freies Modell und eine freie IR sollen als Übungsdateien beiliegen, damit das Tutorial
-  ohne Internet funktioniert. Das Format kennt solche Beigaben noch nicht (siehe „Was die App
-  dafür noch braucht“); bis dahin lädt der Nutzer beide selbst über die Suchbegriffe. Die Ziele
+- Ein freies Modell und eine freie IR liegen als Beigaben bei (`extras`, Katalog 3,
+  `docs/Tutorial-Format.md` 13a), damit das Tutorial ohne Internet funktioniert. Die Ziele
   gelten für jede importierte Datei.
 - Beginnt mit einem Ziel zum Lesen und Hören: was ein Modell ist und was eine Box (`asIs`:
   derselbe Riff ohne Box, mit Box).
@@ -486,11 +484,12 @@ aktuellen Seiten (TONE3000, Neural Amp Modeler), nennt keine Preise und verlinkt
 
 ## Was die App dafür noch braucht
 
-**Format.** Zwei Stellen des Plans kann Format 1 noch nicht ausdrücken:
+**Format.** Zwei Stellen des Plans konnte Format 1 nicht ausdrücken; die Beigaben gibt es inzwischen
+(Katalog 3, `docs/Tutorial-Format.md` 13a):
 
 | Für | Was fehlt |
 |---|---|
-| B1, A8 | **Beigaben:** Dateien, die der Nutzer selbst importieren soll (Modell, IR, Musikstück). Ein Tutorial darf nur Dateien mitbringen, die es als Bild, Video, Hörbeispiel oder Übungsprojekt nennt; alles andere bleibt beim Import zurück (`unusedFile`). Nötig: ein Feld für Beigaben und eine Aktion „Ordner der Beigaben zeigen“. |
+| B1, A8 | **Beigaben** (erledigt): Dateien, die der Nutzer selbst importieren soll (Modell, IR, Musikstück). Feld `extras` in der Wurzel und am Ziel (Knopf je Beigabe in der Sidebar), Aktion `showExtras` zeigt ihren Ordner. |
 | R3, B1, A6, A8 | **Dateidialoge** bleiben ohne Vorführung. Kein Formatfehler, aber jeder dieser Wege braucht einen zweiten ohne Dialog (Drag & Drop) oder ein Bild. |
 
 **Katalog.** Der Katalog (Revision 2) deckt RIG und Arrangement in Grundzügen ab. Bevor ein Tutorial

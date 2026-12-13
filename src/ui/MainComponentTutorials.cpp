@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "config/AppPaths.h"
 #include "tutorial/Markup.h"
 #include "tutorial/TutorialPackage.h"
 
@@ -201,6 +202,7 @@ void MainComponent::configureTutorials()
             audioEngine.setSourceMode(*std::exchange(sourceBeforeListening, std::nullopt));
     };
     tutorialHost->openManual = [this](const juce::String& section) { showHandbookSection(section); };
+    tutorialHost->showExtra = [this](int extra) { return showTutorialExtra(extra); };
     tutorialHost->openLink = [this](const juce::String& url)
     {
         // Never straight to the browser: the person sees where it goes first.
@@ -271,6 +273,10 @@ void MainComponent::configureTutorials()
         else if (target == "library") setView(View::library);
         else return false;
         return true;
+    });
+    actions.add("show", *this, [this](const juce::String& target)
+    {
+        return target == "extras" && showTutorialExtra(-1);
     });
     actions.add("open", *this, [this](const juce::String& target)
     {
@@ -522,6 +528,7 @@ bool MainComponent::launchTutorial(tutorial::Tutorial running, const tutorial::P
     const auto inPractice = running.practice.project != tutorial::Practice::Project::current;
     if (! enterPractice(running, begun))
         return false;
+    const auto extras = provideTutorialExtras(running);
     tutorialHost->start(std::move(running), resume);
     if (! tutorialPreviewRunning)
     {
@@ -537,8 +544,51 @@ bool MainComponent::launchTutorial(tutorial::Tutorial running, const tutorial::P
             }
         }
     }
-    if (practiceReturn.has_value() && ! tutorialHost->sidebarComponent().content().notice.isNotEmpty())
+    if (extras.failed())
+        tutorialHost->showNotice(extras.getErrorMessage());
+    else if (practiceReturn.has_value() && ! tutorialHost->sidebarComponent().content().notice.isNotEmpty())
         tutorialHost->showNotice(uiText("Du übst in einem eigenen Projekt. Dein Projekt und dein Sound sind gesichert und kommen danach zurück."));
+    return true;
+}
+
+juce::File MainComponent::tutorialExtrasFolder(const juce::String& tutorialId)
+{
+    const auto root = tutorialExtrasRoot != juce::File() ? tutorialExtrasRoot : apppaths::documentsFolder().getChildFile(uiText("Tutorial-Dateien"));
+    return root.getChildFile(tutorialId);
+}
+
+juce::Result MainComponent::provideTutorialExtras(const tutorial::Tutorial& running)
+{
+    const auto result = tutorial::provideExtras(running, tutorialExtrasFolder(running.id));
+    if (result.failed())
+        audioEngine.diagnosticLog().log(Logger::Level::warning, "Tutorial " + running.id + ": " + result.getErrorMessage());
+    return result;
+}
+
+bool MainComponent::showTutorialExtra(int extra)
+{
+    if (tutorialHost == nullptr || ! tutorialHost->isActive())
+        return false;
+    const auto& running = tutorialHost->tutorialGuide().tutorial();
+    if (running.extras.empty() || extra >= static_cast<int>(running.extras.size()))
+        return false;
+    // Again each time: the user may have moved or deleted a file meanwhile.
+    juce::Array<juce::File> provided;
+    const auto folder = tutorialExtrasFolder(running.id);
+    if (const auto result = tutorial::provideExtras(running, folder, &provided); result.failed())
+    {
+        audioEngine.diagnosticLog().log(Logger::Level::warning, "Tutorial " + running.id + ": " + result.getErrorMessage());
+        return false;
+    }
+    // Checks and previews open nothing that would stay on the screen.
+    if (tutorialPreviewRunning)
+    {
+        audioEngine.diagnosticLog().log(Logger::Level::info, "Tutorial " + running.id + ": extras provided in " + folder.getFullPathName());
+        return true;
+    }
+    if (extra < 0)
+        return folder.startAsProcess();
+    provided[extra].revealToUser();
     return true;
 }
 
@@ -1151,8 +1201,10 @@ void MainComponent::exportTutorialPreviews(const juce::File& folder, const juce:
     if (auto* window = getTopLevelComponent())
         window->setSize(1440, 900);
     setView(View::rig);
-    // As the user would start it: with its practice project and sound.
+    // As the user would start it: with its practice project and sound (extras in the output folder).
     enterPractice(*loaded.tutorial, false);
+    tutorialExtrasRoot = folder.getChildFile(uiText("Tutorial-Dateien"));
+    provideTutorialExtras(*loaded.tutorial);
     const auto tutorialId = loaded.tutorial->id;
     tutorialHost->start(std::move(*loaded.tutorial));
 
@@ -1527,6 +1579,9 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
             done(false);
         return;
     }
+    // Extras in the output folder, not in the user's documents.
+    tutorialExtrasRoot = folder.getChildFile(uiText("Tutorial-Dateien"));
+    provideTutorialExtras(*loaded.tutorial);
     const auto tutorialId = loaded.tutorial->id;
     tutorialHost->start(std::move(*loaded.tutorial));
 

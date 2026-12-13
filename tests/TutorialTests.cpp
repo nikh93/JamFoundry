@@ -1,3 +1,4 @@
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_core/juce_core.h>
 
 #include "ui/tutorial/Checkpoints.h"
@@ -102,6 +103,7 @@ public:
         legacyProgress();
         resuming();
         checkpoints();
+        extras();
     }
 
 private:
@@ -1412,6 +1414,151 @@ private:
             restarted.setResumeOffer("x.t");
             restarted.resetRun("x.t");
             expectEquals(restarted.resumeOffer(), juce::String(), "so does beginning anew");
+        }
+        root.deleteRecursively();
+    }
+
+    static void writeSilentWav(const juce::File& file)
+    {
+        file.getParentDirectory().createDirectory();
+        file.deleteFile();
+        juce::WavAudioFormat format;
+        std::unique_ptr<juce::OutputStream> stream(file.createOutputStream());
+        auto writer = format.createWriterFor(stream, juce::AudioFormatWriterOptions {}.withSampleRate(48000.0).withNumChannels(1).withBitsPerSample(16));
+        juce::AudioBuffer<float> buffer(1, 480);
+        buffer.clear();
+        if (writer != nullptr)
+            writer->writeFromAudioSampleBuffer(buffer, 0, buffer.getNumSamples());
+    }
+
+    void extras()
+    {
+        const auto root = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialExtras");
+        root.deleteRecursively();
+        const auto source = root.getChildFile("quelle");
+        source.getChildFile("beigaben").createDirectory();
+        source.getChildFile("beigaben/clean.nam").replaceWithText(R"({"version":"0.5.4","architecture":"WaveNet","config":{},"weights":[0.1]})");
+        writeSilentWav(source.getChildFile("beigaben/box.wav"));
+        writeSilentWav(source.getChildFile("song/box.wav"));
+        source.getChildFile("beigaben/kaputt.nam").replaceWithText("kein JSON");
+        source.getChildFile("beigaben/kaputt.wav").replaceWithText("kein WAV");
+        const auto never = juce::String(R"({"type":"never"})");
+        const auto withExtras = [&](const juce::String& extrasJson, const juce::String& goalMore = R"(,"extras":["beigaben/clean.nam"])")
+        {
+            return tutorialJson(goalJson("a", never, goalMore), R"("extras":)" + extrasJson + ",").replace(R"("catalog":1)", R"("catalog":3)");
+        };
+        const auto both = juce::String(R"([{"file":"beigaben/clean.nam","label":"Ein Amp"},{"file":"beigaben/box.wav","label":"Eine Box"}])");
+        LoadOptions options;
+        options.folder = source;
+
+        beginTest("Extras: files the user imports himself, named by goals and shown by an action");
+        {
+            const auto json = withExtras(both, R"(,"extras":["beigaben/box.wav","beigaben/clean.nam"])")
+                                  .replace(R"("goals":[)", R"("prepare":[{"id":"showExtras"}],"goals":[)");
+            const auto loaded = parseTutorial(json, Catalog::instance(), options);
+            juce::StringArray found;
+            for (const auto& d : loaded.diagnostics)
+                found.add(d.code + "@" + d.path);
+            expect(loaded.ok(), found.joinIntoString(", "));
+            if (loaded.ok())
+            {
+                const auto& t = *loaded.tutorial;
+                expect(t.extras.size() == 2 && t.extras[0].file == source.getChildFile("beigaben/clean.nam") && t.extras[1].label == "Eine Box");
+                expect(t.goals[0].extras == std::vector<int> { 1, 0 }, "a goal names extras in its own order");
+                expect(t.prepare == std::vector<juce::String> { "show:extras" });
+            }
+            expect(parseTutorial(withExtras(both, {})).ok(), "a goal need not name any; without a folder files are not checked");
+        }
+
+        beginTest("Extras: every problem with its code and place");
+        {
+            const auto problem = [&](const juce::String& json, const juce::String& code, const juce::String& path) { expectProblemIn(json, options, code, path); };
+            problem(withExtras(both).replace(R"("catalog":3)", R"("catalog":2)"), "invalidValue", "/extras");
+            problem(withExtras(both).replace(R"("catalog":3)", R"("catalog":2)"), "invalidValue", "/goals/0/extras");
+            problem(withExtras(both, R"(,"extras":["beigaben/fehlt.nam"])"), "unknownExtra", "/goals/0/extras/0");
+            problem(withExtras(both, R"(,"extras":["clean.nam"])"), "unknownExtra", "/goals/0/extras/0");
+            problem(withExtras(both, R"(,"extras":["beigaben/box.wav","beigaben/box.wav"])"), "duplicateId", "/goals/0/extras/1");
+            problem(withExtras(both, R"(,"extras":[1])"), "wrongType", "/goals/0/extras/0");
+            problem(withExtras(both, R"(,"extras":[])"), "emptyList", "/goals/0/extras");
+            problem(withExtras("[]", {}), "emptyList", "/extras");
+            problem(withExtras(R"([{"file":"beigaben/song.mp3","label":"Lied"}])", {}), "invalidValue", "/extras/0/file");
+            problem(withExtras(R"([{"file":"../clean.nam","label":"Amp"}])", {}), "invalidValue", "/extras/0/file");
+            problem(withExtras(R"([{"file":"beigaben/fehlt.nam","label":"Amp"}])", {}), "mediaNotFound", "/extras/0/file");
+            problem(withExtras(R"([{"file":"beigaben/clean.nam"}])", {}), "missingField", "/extras/0/label");
+            problem(withExtras(R"([{"file":"beigaben/clean.nam","label":" "}])", {}), "emptyText", "/extras/0/label");
+            problem(withExtras(R"([{"file":"beigaben/clean.nam","label":"Amp","alt":"x"}])", {}), "unknownField", "/extras/0/alt");
+            problem(withExtras(R"(["beigaben/clean.nam"])", {}), "wrongType", "/extras/0");
+            problem(withExtras(R"([{"file":"beigaben/box.wav","label":"Box"},{"file":"song/box.wav","label":"Noch eine"}])", {}), "duplicateId", "/extras/1/file");
+            problem(withExtras(R"([{"file":"beigaben/kaputt.nam","label":"Amp"}])", {}), "invalidMedia", "/extras/0/file");
+            problem(withExtras(R"([{"file":"beigaben/kaputt.wav","label":"Box"}])", {}), "invalidMedia", "/extras/0/file");
+            problem(tutorialJson(goalJson("a", never), R"("prepare":[{"id":"showExtras"}],)").replace(R"("catalog":1)", R"("catalog":3)"),
+                    "invalidValue", "/prepare/0/id");
+            problem(withExtras(both, R"(,"steps":[{"say":"s","advance":{"on":"next"},"before":[{"id":"showExtras","folder":"x"}]}])"),
+                    "unknownField", "/goals/0/steps/0/before/0/folder");
+            juce::String many = "[";
+            for (int index = 0; index < 21; ++index)
+                many << (index > 0 ? "," : "") << R"({"file":"x)" << index << R"(.nam","label":"L"})";
+            expectProblem(withExtras(many + "]", {}), "invalidValue", "/extras");
+        }
+
+        beginTest("Extras: labels are translated, files are not");
+        {
+            const auto pointers = textPointers(juce::JSON::parse(withExtras(both)));
+            expect(pointers.contains("/extras/0/label") && pointers.contains("/extras/1/label"), pointers.joinIntoString(" "));
+            expect(! pointers.contains("/extras/0/file") && ! pointers.contains("/goals/0/extras/0"), "paths are no texts");
+            const auto file = source.getChildFile("b.tutorial.json");
+            file.replaceWithText(withExtras(both));
+            juce::DynamicObject::Ptr texts(new juce::DynamicObject());
+            for (const auto& pointer : pointers)
+                texts->setProperty(pointer, "EN " + pointer);
+            juce::DynamicObject::Ptr translation(new juce::DynamicObject());
+            translation->setProperty("format", 1);
+            translation->setProperty("translates", "x.t");
+            translation->setProperty("version", 1);
+            translation->setProperty("language", "en");
+            translation->setProperty("texts", juce::var(texts.get()));
+            translationFile(file, "en").replaceWithText(juce::JSON::toString(juce::var(translation.get())));
+            const auto english = loadTutorial(file, Catalog::instance(), "en");
+            expect(english.ok() && english.tutorial->extras[1].label == "EN /extras/1/label"
+                   && english.tutorial->extras[1].file == source.getChildFile("beigaben/box.wav"));
+            texts->removeProperty("/extras/0/label");
+            translationFile(file, "en").replaceWithText(juce::JSON::toString(juce::var(translation.get())));
+            expect(has(loadTutorial(file, Catalog::instance(), "en"), "missingTranslation", "/texts/~1extras~10~1label"));
+            file.deleteFile();
+            translationFile(file, "en").deleteFile();
+        }
+
+        beginTest("Extras: a package takes them along; the app copies them into one folder");
+        {
+            const auto file = source.getChildFile("b.tutorial.json");
+            file.replaceWithText(withExtras(both));
+            const auto scratch = root.getChildFile("scratch");
+            const auto bare = readPackage(file, scratch);
+            expect(bare.ok() && bare.files.contains("beigaben/clean.nam") && bare.files.contains("beigaben/box.wav") && ! bare.files.contains("song/box.wav"),
+                   bare.files.joinIntoString(", "));
+            const auto archive = root.getChildFile("b.tutorial.zip");
+            expect(writePackage(bare, archive).wasOk());
+            const auto packed = readPackage(archive, scratch);
+            expect(packed.ok() && ! hasCode(packed, "unusedFile"), "extras are no unused files");
+            const auto user = root.getChildFile("user");
+            expect(installPackage(packed, user).wasOk());
+            expect(user.getChildFile("x.t/beigaben/clean.nam").existsAsFile() && user.getChildFile("x.t/beigaben/box.wav").existsAsFile());
+
+            const auto loaded = parseTutorial(withExtras(both), Catalog::instance(), options);
+            const auto shown = root.getChildFile("Tutorial-Dateien/x.t");
+            juce::Array<juce::File> provided;
+            expect(provideExtras(*loaded.tutorial, shown, &provided).wasOk());
+            expect(provided.size() == 2 && provided[0] == shown.getChildFile("clean.nam") && provided[1] == shown.getChildFile("box.wav"),
+                   "flat, by file name, in the order of extras");
+            expect(provided[0].hasIdenticalContentTo(source.getChildFile("beigaben/clean.nam")));
+            provided[1].deleteFile();
+            shown.getChildFile("clean.nam").replaceWithText("changed by the user");
+            expect(provideExtras(*loaded.tutorial, shown).wasOk() && provided[1].existsAsFile(), "a deleted file comes back");
+            expect(provided[0].hasIdenticalContentTo(source.getChildFile("beigaben/clean.nam")), "a changed one is copied anew");
+            Tutorial none;
+            const auto untouched = root.getChildFile("leer");
+            expect(provideExtras(none, untouched).wasOk() && ! untouched.exists(), "no extras: no folder");
+            file.deleteFile();
         }
         root.deleteRecursively();
     }

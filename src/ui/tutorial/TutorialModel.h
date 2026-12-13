@@ -287,6 +287,14 @@ struct Listen
     bool asIs = false;
 };
 
+/** A file the tutorial brings for the user to import himself (an NAM model, an IR, a
+    piece of music): the app copies it into a folder the user sees and shows it there. */
+struct Extra
+{
+    juce::File file;
+    juce::String label;  // what it is, for the user
+};
+
 /** When help offers itself while a goal stays open. */
 struct Nudge
 {
@@ -346,6 +354,8 @@ struct Goal
     Video video;
     std::vector<Listen> listen;
     juce::String manualSection;  // a heading of the handbook
+    /** The tutorial's extras this goal is about (indices into Tutorial::extras): a button each. */
+    std::vector<int> extras;
     /** For --tutorial-verify only. */
     std::vector<SolutionStep> solution;
 };
@@ -408,6 +418,8 @@ struct Tutorial
     /** Actions run when the tutorial starts (e.g. "view:rig"). */
     std::vector<juce::String> prepare;
     std::vector<Goal> goals;
+    /** Files for the user to import himself; their names differ (they share one folder). */
+    std::vector<Extra> extras;
 };
 
 /** Where an anchor is on screen, if it is (screen coordinates). */

@@ -40,6 +40,7 @@ struct SidebarContent
     juce::StringArray listen;              // labels of the examples to listen to
     int listening = -1;                    // the one playing
     juce::String manualSection;
+    juce::StringArray extras, extraFiles;  // labels and file names of the goal's extras (a button each)
     juce::StringArray tips;
     bool moreTips = false;
     bool canShow = false;          // it has a walkthrough
@@ -93,6 +94,7 @@ public:
     /** The poster of a video was clicked. */
     std::function<void(const juce::File&)> onVideo;
     std::function<void(int)> onListen;   // the example's index; again while it plays: stop
+    std::function<void(int)> onExtra;    // the index among the goal's extras: show it in the file manager
 
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -135,7 +137,9 @@ private:
     float scale = 1.0f;
     juce::TextButton tipButton, showButton, skipButton, nextButton, stopButton, closeButton, foldButton, doneButton, manualButton, nextTutorialButton,
         confirmButton, pauseButton, restartButton, backButton;
-    juce::OwnedArray<juce::TextButton> listenButtons;
+    juce::OwnedArray<juce::TextButton> listenButtons, extraButtons;
+    /** A row of buttons from y (wrapping), one per text; y moves below it. */
+    void buttonRow(juce::OwnedArray<juce::TextButton>&, const juce::StringArray& texts, int x, int& y, int width, int height);
     // Painted layout.
     juce::Rectangle<int> header, goalCard, stepCard, outroCard, noticeCard;
     std::vector<MediaSlot> slots;
