@@ -23,7 +23,8 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-14
+    # The current Apple Silicon image; fixed versions are retired by GitHub after a while.
+    runs-on: macos-latest
     timeout-minutes: 150
     env:
       TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || format('build-{0}', github.run_number) }}
