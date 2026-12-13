@@ -1,5 +1,8 @@
 #pragma once
 
+#include <functional>
+#include <optional>
+
 #include "TutorialFormat.h"
 
 namespace tutorial
@@ -33,7 +36,8 @@ public:
         [[nodiscard]] bool valid() const noexcept;
     };
 
-    explicit TutorialManager(juce::File progressFile);
+    /** warn: where problems with the progress file are reported (the log). */
+    explicit TutorialManager(juce::File progressFile, std::function<void(const juce::String&)> warn = {});
 
     /** The folders to scan, in order (later ones replace earlier ids). */
     void setFolders(juce::Array<juce::File>);
@@ -68,18 +72,42 @@ public:
     [[nodiscard]] juce::String offerAfterSetup() const;
 
     // Progress -----------------------------------------------------------------
+    /** The format of the progress file; a newer one is set aside, not read. */
+    static constexpr int progressFormat = 1;
+
+    /** A tutorial finished once: kept apart from the run in progress, so it
+        stays when a new run begins or a reached goal is lost again. */
+    struct Completion
+    {
+        int version = 0;
+        juce::Time when;
+    };
+
+    /** Finished once (and not by a version older than keepsProgressFrom), else
+        begun (a run is kept), else fresh. */
     [[nodiscard]] Status status(const juce::String& id) const;
-    /** What was kept of the tutorial; empty if it never ran or was kept by a
-        version older than the tutorial's keepsProgressFrom. */
+    /** When the tutorial was finished first; nothing if it never was. */
+    [[nodiscard]] std::optional<Completion> completion(const juce::String& id) const;
+    /** The run in progress; empty if there is none, it was kept by a version
+        older than the tutorial's keepsProgressFrom, or the tutorial finished. */
     [[nodiscard]] Progress savedProgress(const juce::String& id) const;
+    /** Keeps the run; a finished one (`finished`) becomes the completion and ends the run. */
     void saveProgress(const juce::String& id, int version, const Progress&);
+    /** Drops the run in progress; the completion stays. */
+    void resetRun(const juce::String& id);
+    /** Drops everything kept of the tutorial, the completion too. */
     void resetProgress(const juce::String& id);
+    /** Where an unreadable progress file was put aside. */
+    [[nodiscard]] juce::File brokenProgressFile() const { return progress.getSiblingFile("tutorial-progress.broken.json"); }
 
 private:
     Entry entryFor(const juce::File&, bool byHand) const;
     void sort();
     void readProgress();
     void writeProgress() const;
+    void putAsideBroken(const juce::String& why);
+    [[nodiscard]] juce::var tutorialData(const juce::String& id) const;
+    [[nodiscard]] juce::DynamicObject& tutorialsObject() const;
     void crossCheck();
     [[nodiscard]] std::map<juce::String, juce::Time> fileTimes() const;
 
@@ -88,6 +116,7 @@ private:
     std::vector<Entry> list;
     std::vector<juce::File> handFiles;
     juce::var progressData;
+    std::function<void(const juce::String&)> warning;
     juce::String lang = "de";
     std::map<juce::String, juce::Time> times;
 };

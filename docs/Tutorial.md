@@ -143,8 +143,17 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 - Fortschritt (`Progress`): `TutorialHost::onProgress` meldet erreichte Ziel-Ids, gemerkte Spuren
   und „fertig“; `MainComponent`
   speichert sie (nicht während `--tutorial-preview`). Ein begonnenes Tutorial setzt fort, ein
-  fertiges beginnt neu. „Fortschritt zurücksetzen“ im Tutorial-Menü löscht den Eintrag.
-  `savedProgress` und `status` verwerfen Fortschritt einer Version unter `keepsProgressFrom`.
+  fertiges beginnt neu. Datei: `{"format":1,"tutorials":{<id>:{"run":{…},"completed":{"version","date"}}}}`;
+  `run` ist der Durchgang (hier kommt später der volle Zustand hinein), `completed` bleibt davon
+  getrennt (`completion`, `status`). `saveProgress` mit `finished` macht aus dem Durchgang den
+  Abschluss; `resetRun` löscht nur den Durchgang, `resetProgress` beides („Fortschritt
+  zurücksetzen“). `savedProgress`, `completion` und `status` verwerfen Gespeichertes einer Version
+  unter `keepsProgressFrom`. Lesen: `readProgress` (nicht lesbar oder neueres `format` →
+  `tutorial-progress.broken.json`; Dateien ohne `format` gehen durch `upgradeLegacyProgress`, dort
+  hängen weitere Umschreibungen ein); Warnungen gehen an den Rückruf des Konstruktors (Log).
+- Projektidentität (`Probe::projectIdentity`): `ArrangementController::projectGeneration`, steigt
+  bei Neu und Öffnen, nicht bei Speichern unter.
+- `MainComponent::startTutorial` lädt und prüft `requires`, erst dann endet ein laufendes Tutorial.
 - `TutorialManager::poll` (jede Sekunde, solange ein Tutorial läuft) meldet geänderte Dateien;
   `MainComponent::reloadTutorialFiles` startet das laufende neu, mit seinem Fortschritt.
 - `recommendedAfter`, `missingBefore`, `offerAfterSetup` werten `after` und `offer` aus;

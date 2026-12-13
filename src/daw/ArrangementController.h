@@ -216,6 +216,10 @@ public:
     /** Files the project plays from outside its folder (imported, not copied). */
     [[nodiscard]] juce::Array<juce::File> filesOutsideProject() const;
     [[nodiscard]] juce::File projectFile() const noexcept { return project; }
+    /** Counts the projects opened or started anew in this session: rises on
+        newProject and a successful openProject, never on saveAs (the same
+        project under another name). */
+    [[nodiscard]] int projectGeneration() const noexcept { return generation; }
     [[nodiscard]] bool hasUnsavedChanges() const noexcept { return dirty; }
     /** For changes made directly on a TrackMixer (volume, pan, mute, solo). */
     void markDirty() noexcept { dirty = true; }
@@ -306,6 +310,7 @@ private:
     std::vector<char> undoMovesLoop, redoMovesLoop; // the step itself changed the loop: undoing it restores the loop too
     std::unique_ptr<ArrangementState> gestureOrigin;
     juce::File project;
+    int generation = 0;
     bool dirty = false;
     bool countIn = true;
     double latencyOffsetMs = 0.0;

@@ -252,16 +252,23 @@ Arrangement, Jam-Track-Fenster öffnen). Vor einem Schritt:
 
 ## 11. Fortschritt
 
-Die App speichert je Tutorial-`id` die erreichten Ziel-Ids, die gemerkten Spuren, die `version`
-und ob es fertig ist (`tutorial-progress.json` im Einstellungsordner). Ein begonnenes Tutorial setzt
-beim nächsten Start dort fort; diese Ziele zählen als erreicht. Ein fertiges beginnt von vorn.
+Die App speichert je Tutorial-`id` (`tutorial-progress.json` im Einstellungsordner, Feld `format`)
+zwei getrennte Dinge: den **Durchgang** (erreichte Ziel-Ids, gemerkte Spuren, die `version`) und
+„**einmal abgeschlossen**“ (`version` und Datum des ersten Abschlusses). Ein begonnenes Tutorial
+setzt beim nächsten Start dort fort; diese Ziele zählen als erreicht. Ein fertiges beginnt von vorn;
+sein Durchgang endet mit dem Abschluss, „einmal abgeschlossen“ bleibt bestehen, auch wenn ein neuer
+Durchgang beginnt oder `lostIf` ein Ziel wieder öffnet. Nur „Fortschritt zurücksetzen“ löscht es.
+Menü (Haken), `after`-Empfehlungen und das Angebot nach der Einrichtung lesen „einmal abgeschlossen“.
+Eine nicht lesbare oder von einer neueren App geschriebene Datei wird nicht überschrieben, sondern
+als `tutorial-progress.broken.json` beiseitegelegt; ein fehlgeschlagenes Schreiben steht im Log.
 Ändert sich eine Datei, bleiben erreichte Ziele erhalten, deren Id es noch gibt, außer der
 Fortschritt stammt von einer `version` kleiner als `keepsProgressFrom`: dann beginnt es neu.
 
 **Wieder offen.** Erreicht bleibt erreicht, mit zwei Ausnahmen:
 - `lostIf` des Ziels wird wahr (z. B. die angelegte Spur ist wieder gelöscht). Das Ziel ist wieder
   offen, seine Merker sind vergessen, und die Sidebar sagt es.
-- Der Nutzer öffnet ein anderes Projekt. Alle Merker und „hinzugekommene Spuren“ sind vergessen,
+- Der Nutzer öffnet ein anderes Projekt oder beginnt ein neues (Datei > Öffnen, Neu; nicht „Speichern
+  unter“, das ist dasselbe Projekt unter anderem Namen). Alle Merker und „hinzugekommene Spuren“ sind vergessen,
   offene Ziele messen ab dem neuen Projekt; erreichte bleiben erreicht.
 
 **Pause.** Solange ein Dialog offen ist (modale Fenster, der Einrichtungsassistent), hält die

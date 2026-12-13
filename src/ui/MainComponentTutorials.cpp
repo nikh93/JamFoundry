@@ -119,7 +119,7 @@ void MainComponent::configureTutorials()
                     return true;
             return false;
         },
-        [this] { return arrangementController.projectFile().getFullPathName(); } });
+        [this] { return juce::String(arrangementController.projectGeneration()); } });
     tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
     tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
 
@@ -134,7 +134,9 @@ void MainComponent::configureTutorials()
 
     // Tutorial files: the shipped ones (resources/tutorials), then the user's (settings folder/tutorials).
     const auto settingsFolder = audioEngine.appSettings().settingsFile().getParentDirectory();
-    tutorialManager = std::make_unique<tutorial::TutorialManager>(settingsFolder.getChildFile("tutorial-progress.json"));
+    tutorialManager = std::make_unique<tutorial::TutorialManager>(
+        settingsFolder.getChildFile("tutorial-progress.json"),
+        [this](const juce::String& line) { audioEngine.diagnosticLog().log(Logger::Level::warning, line); });
     tutorialManager->setFolders({ resources.getChildFile("tutorials"), tutorialUserFolder() });
     tutorialUsage = std::make_unique<tutorial::UsageLog>(settingsFolder.getChildFile("tutorial-log.jsonl"));
     tutorialHost->setUsageLog(tutorialUsage.get());
@@ -347,27 +349,23 @@ bool MainComponent::startTutorial(const juce::String& id)
         showTutorialProblems(uiText("Tutorial lässt sich nicht starten"), lines);
         return false;
     }
-    // Another tutorial ends first (its practice is left without asking).
-    if (tutorialHost->isActive())
-    {
-        const juce::ScopedValueSetter<bool> switching(switchingTutorial, true);
-        tutorialHost->stop();
-    }
     auto& running = *loaded.tutorial;
     const std::map<juce::String, int> noEvents;
     const auto unmet = tutorial::unmetRequirements(running.needs, tutorial::Context(*tutorialProbe, noEvents));
     if (! unmet.isEmpty())
     {
         showTutorialProblems(running.title + uiText(": noch nicht möglich"), unmet);
-        return false;
+        return false;   // the running tutorial goes on
     }
-    // A finished tutorial starts over; a begun one goes on where it was.
-    auto resume = tutorialManager->savedProgress(id);
-    if (resume.finished)
+    // Loaded and possible: now another tutorial ends (its practice is left without asking).
+    if (tutorialHost->isActive())
     {
-        tutorialManager->resetProgress(id);
-        resume = {};
+        const juce::ScopedValueSetter<bool> switching(switchingTutorial, true);
+        tutorialHost->stop();
     }
+    // A begun tutorial goes on where it was; a finished one starts over, and
+    // keeps its "done" mark (kept apart from the run).
+    const auto resume = tutorialManager->savedProgress(id);
     if (! enterPractice(running, ! resume.reached.isEmpty()))
         return false;
     tutorialHost->start(std::move(running), resume);

@@ -931,6 +931,75 @@ private:
             expect(manager.status("a") == TutorialManager::Status::fresh);
         }
 
+        beginTest("Finished once stays: a new run, a lost goal and a reset of the run keep it");
+        {
+            TutorialManager manager(progressFile);
+            manager.setFolders({ shipped, user });
+            manager.saveProgress("a", 1, { { "g" }, {}, true });
+            const auto done = manager.completion("a");
+            expect(done.has_value() && done->version == 1 && done->when.toMilliseconds() > 0, "with a date");
+            expect(manager.savedProgress("a").reached.isEmpty(), "a finished tutorial has no run to go on");
+            manager.saveProgress("a", 1, { { "g" }, {}, false });   // a new run, or a goal lost again
+            expect(manager.status("a") == TutorialManager::Status::finished, "the mark stays beside the run");
+            expect(manager.savedProgress("a").reached == juce::StringArray { "g" });
+            expect(manager.completion("a")->when == done->when, "the first date is kept");
+            manager.resetRun("a");
+            expect(manager.savedProgress("a").reached.isEmpty() && manager.status("a") == TutorialManager::Status::finished);
+            manager.saveProgress("b", 1, { { "g" }, {}, false });
+            manager.resetRun("b");
+            expect(manager.status("b") == TutorialManager::Status::fresh && ! manager.completion("b").has_value());
+            manager.resetProgress("a");
+            expect(manager.status("a") == TutorialManager::Status::fresh && ! manager.completion("a").has_value(), "a full reset drops the mark");
+        }
+
+        beginTest("The progress file has a format; unreadable ones are put aside and write errors are logged");
+        {
+            const auto file = root.getChildFile("progress-format/p.json");
+            const auto aside = file.getSiblingFile("tutorial-progress.broken.json");
+            file.getParentDirectory().createDirectory();
+            juce::StringArray warnings;
+            const auto warn = [&](const juce::String& line) { warnings.add(line); };
+            {
+                TutorialManager manager(file, warn);
+                manager.saveProgress("a", 1, { { "g" }, {}, false });
+            }
+            const auto written = juce::JSON::parse(file);
+            expectEquals(static_cast<int>(written.getProperty("format", 0)), TutorialManager::progressFormat);
+            expect(warnings.isEmpty() && ! aside.exists());
+
+            file.replaceWithText("{ not json");
+            {
+                TutorialManager manager(file, warn);
+                expect(manager.status("a") == TutorialManager::Status::fresh);
+                expect(! file.exists() && aside.loadFileAsString() == "{ not json", "the broken file is kept, not overwritten");
+                expectEquals(warnings.size(), 1);
+                manager.saveProgress("a", 1, { { "g" }, {}, false });
+            }
+            expect(aside.loadFileAsString() == "{ not json" && file.existsAsFile(), "the new file is written beside it");
+
+            file.replaceWithText(R"({"format":99,"tutorials":{}})");
+            TutorialManager newer(file, warn);
+            expect(aside.loadFileAsString().contains("99") && ! file.exists(), "a newer format is not read and not lost");
+
+            // Before the format field: ids at the top; a finished one becomes a completion.
+            file.replaceWithText(R"({"a":{"version":1,"reached":["g"],"remembered":{},"finished":false},"b":{"version":1,"reached":["g"],"remembered":{},"finished":true}})");
+            {
+                TutorialManager manager(file, warn);
+                expect(manager.savedProgress("a").reached == juce::StringArray { "g" } && manager.status("a") == TutorialManager::Status::begun);
+                expect(manager.status("b") == TutorialManager::Status::finished && manager.completion("b").has_value());
+                expectEquals(static_cast<int>(juce::JSON::parse(file).getProperty("format", 0)), TutorialManager::progressFormat, "rewritten at once");
+            }
+
+            // A write that fails is logged, not silent.
+            const auto blocked = root.getChildFile("progress-blocked");
+            blocked.replaceWithText("a file where the folder should be");
+            warnings.clear();
+            TutorialManager failing(blocked.getChildFile("p.json"), warn);
+            failing.saveProgress("a", 1, { { "g" }, {}, false });
+            expectEquals(warnings.size(), 1);
+            expect(warnings[0].contains("could not be written"));
+        }
+
         beginTest("Order between tutorials, offers, newer versions and hot reload");
         {
             const auto folder = root.getChildFile("order");

@@ -55,6 +55,25 @@ public:
             expect(controller.state().tracks.size() == fromValueTree(tree, old.getParentDirectory()).tracks.size(), "the arrangement reads as before");
         }
 
+        beginTest("The project generation rises on new and open, not on save as");
+        {
+            ArrangementController controller(engine, devices, [] { return 0; });
+            const auto first = controller.projectGeneration();
+            controller.newProject();
+            expectEquals(controller.projectGeneration(), first + 1);
+            const auto file = root.getChildFile("Gen/Gen.tonproj");
+            expect(controller.saveAs(file).wasOk());
+            expectEquals(controller.projectGeneration(), first + 1, "the same project under a name");
+            expect(controller.saveAs(root.getChildFile("Gen2/Gen2.tonproj")).wasOk());
+            expectEquals(controller.projectGeneration(), first + 1, "and under another name");
+            expect(controller.openProject(file).wasOk());
+            expectEquals(controller.projectGeneration(), first + 2);
+            expect(! controller.openProject(root.getChildFile("fehlt.tonproj")).wasOk());
+            expectEquals(controller.projectGeneration(), first + 2, "a failed open changes nothing");
+            controller.newProject();
+            expectEquals(controller.projectGeneration(), first + 3, "new from an unsaved project is another project too");
+        }
+
         beginTest("Saving with all files copies imported audio into the project");
         {
             ArrangementController controller(engine, devices, [] { return 0; });

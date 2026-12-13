@@ -7,7 +7,8 @@ bool TutorialManager::Entry::valid() const noexcept
     return id.isNotEmpty() && std::none_of(diagnostics.begin(), diagnostics.end(), [](const Diagnostic& d) { return d.isError(); });
 }
 
-TutorialManager::TutorialManager(juce::File progressFile) : progress(std::move(progressFile))
+TutorialManager::TutorialManager(juce::File progressFile, std::function<void(const juce::String&)> warn)
+    : progress(std::move(progressFile)), warning(std::move(warn))
 {
     readProgress();
 }
@@ -237,67 +238,186 @@ Loaded TutorialManager::load(const juce::String& id) const
 }
 
 //==============================================================================
+/** Progress files before the "format" field: the tutorial ids at the top, each
+    with version, reached, remembered and finished. Becomes format 1, where a
+    finished tutorial is a completion and any other a run. Later changes of the
+    layout (such as author-prefixed ids) hook in here as further steps. */
+static juce::var upgradeLegacyProgress(const juce::var& legacy)
+{
+    auto* tutorials = new juce::DynamicObject();
+    if (const auto* object = legacy.getDynamicObject())
+        for (const auto& [id, old] : object->getProperties())
+        {
+            const auto* oldEntry = old.getDynamicObject();
+            if (oldEntry == nullptr)
+                continue;
+            auto* entry = new juce::DynamicObject();
+            const auto version = oldEntry->getProperty("version");
+            if (static_cast<bool>(oldEntry->getProperty("finished")))
+            {
+                auto* completed = new juce::DynamicObject();
+                completed->setProperty("version", version);
+                completed->setProperty("date", juce::String());
+                entry->setProperty("completed", juce::var(completed));
+            }
+            else
+            {
+                auto* run = new juce::DynamicObject();
+                run->setProperty("version", version);
+                run->setProperty("reached", oldEntry->getProperty("reached"));
+                run->setProperty("remembered", oldEntry->getProperty("remembered"));
+                entry->setProperty("run", juce::var(run));
+            }
+            tutorials->setProperty(id, juce::var(entry));
+        }
+    auto* root = new juce::DynamicObject();
+    root->setProperty("format", TutorialManager::progressFormat);
+    root->setProperty("tutorials", juce::var(tutorials));
+    return juce::var(root);
+}
+
+void TutorialManager::putAsideBroken(const juce::String& why)
+{
+    const auto aside = brokenProgressFile();
+    const auto moved = progress.moveFileTo(aside);
+    if (warning)
+        warning("[Tutorial] progress file " + progress.getFileName() + " " + why + (moved ? "; put aside as " + aside.getFileName() : "; it could not be put aside"));
+}
+
 void TutorialManager::readProgress()
 {
-    progressData = progress.existsAsFile() ? juce::JSON::parse(progress) : juce::var();
+    progressData = juce::var();
+    if (progress != juce::File() && progress.existsAsFile() && progress.getSize() > 0)
+    {
+        juce::var parsed;
+        const auto result = juce::JSON::parse(progress.loadFileAsString(), parsed);
+        if (result.failed() || parsed.getDynamicObject() == nullptr)
+            putAsideBroken("is not readable");
+        else if (! parsed.hasProperty("format"))
+        {
+            progressData = upgradeLegacyProgress(parsed);
+            writeProgress();   // rewritten in the current layout
+        }
+        else if (const auto format = static_cast<int>(parsed.getProperty("format", 0));
+                 format < 1 || format > progressFormat || parsed.getProperty("tutorials", {}).getDynamicObject() == nullptr)
+            putAsideBroken("has format " + juce::String(format) + ", which this version does not read");
+        else
+            progressData = parsed;
+    }
     if (progressData.getDynamicObject() == nullptr)
-        progressData = juce::var(new juce::DynamicObject());
+    {
+        auto* root = new juce::DynamicObject();
+        root->setProperty("format", progressFormat);
+        root->setProperty("tutorials", juce::var(new juce::DynamicObject()));
+        progressData = juce::var(root);
+    }
 }
 
 void TutorialManager::writeProgress() const
 {
     if (progress == juce::File())
         return;
-    progress.getParentDirectory().createDirectory();
-    progress.replaceWithText(juce::JSON::toString(progressData));
+    if (! progress.getParentDirectory().createDirectory().wasOk() || ! progress.replaceWithText(juce::JSON::toString(progressData)))
+        if (warning)
+            warning("[Tutorial] progress could not be written to " + progress.getFullPathName());
+}
+
+juce::DynamicObject& TutorialManager::tutorialsObject() const
+{
+    return *progressData.getProperty("tutorials", {}).getDynamicObject();
+}
+
+juce::var TutorialManager::tutorialData(const juce::String& id) const
+{
+    return tutorialsObject().getProperty(id);
+}
+
+/** A kept run or completion counts only for the version that wrote it or a later one
+    that keeps its progress. */
+static bool stillMeaningful(const juce::var& kept, const TutorialManager::Entry* known)
+{
+    return kept.getDynamicObject() != nullptr && (known == nullptr || static_cast<int>(kept.getProperty("version", 0)) >= known->keepsProgressFrom);
+}
+
+std::optional<TutorialManager::Completion> TutorialManager::completion(const juce::String& id) const
+{
+    const auto completed = tutorialData(id).getProperty("completed", {});
+    if (! stillMeaningful(completed, find(id)))
+        return std::nullopt;
+    return Completion { static_cast<int>(completed.getProperty("version", 0)), juce::Time::fromISO8601(completed.getProperty("date", {}).toString()) };
 }
 
 TutorialManager::Status TutorialManager::status(const juce::String& id) const
 {
-    const auto entry = progressData.getProperty(id, {});
-    if (entry.getDynamicObject() == nullptr)
-        return Status::fresh;
-    if (const auto* known = find(id); known != nullptr && static_cast<int>(entry.getProperty("version", 0)) < known->keepsProgressFrom)
-        return Status::fresh;
-    return static_cast<bool>(entry.getProperty("finished", false)) ? Status::finished : Status::begun;
+    if (completion(id).has_value())
+        return Status::finished;
+    return stillMeaningful(tutorialData(id).getProperty("run", {}), find(id)) ? Status::begun : Status::fresh;
 }
 
 Progress TutorialManager::savedProgress(const juce::String& id) const
 {
     Progress saved;
-    const auto entry = progressData.getProperty(id, {});
-    if (const auto* known = find(id); known != nullptr && static_cast<int>(entry.getProperty("version", 0)) < known->keepsProgressFrom)
-        return saved;   // kept by a version whose goals mean something else now
-    if (const auto* goals = entry.getProperty("reached", {}).getArray())
+    const auto run = tutorialData(id).getProperty("run", {});
+    if (! stillMeaningful(run, find(id)))
+        return saved;   // none, or kept by a version whose goals mean something else now
+    if (const auto* goals = run.getProperty("reached", {}).getArray())
         for (const auto& goal : *goals)
             saved.reached.add(goal.toString());
-    if (const auto* tracks = entry.getProperty("remembered", {}).getDynamicObject())
+    if (const auto* tracks = run.getProperty("remembered", {}).getDynamicObject())
         for (const auto& [name, track] : tracks->getProperties())
             saved.remembered[name.toString()] = juce::Uuid(track.toString());
-    saved.finished = static_cast<bool>(entry.getProperty("finished", false));
     return saved;
 }
 
 void TutorialManager::saveProgress(const juce::String& id, int version, const Progress& now)
 {
     auto* entry = new juce::DynamicObject();
-    entry->setProperty("version", version);
-    juce::Array<juce::var> goals;
-    for (const auto& goal : now.reached)
-        goals.add(goal);
-    entry->setProperty("reached", goals);
-    auto* tracks = new juce::DynamicObject();
-    for (const auto& [name, track] : now.remembered)
-        tracks->setProperty(name, track.toString());
-    entry->setProperty("remembered", juce::var(tracks));
-    entry->setProperty("finished", now.finished);
-    progressData.getDynamicObject()->setProperty(id, juce::var(entry));
+    // The first completion stays (its date), unless a newer version's keepsProgressFrom dropped it.
+    const auto before = tutorialData(id).getProperty("completed", {});
+    if (before.getDynamicObject() != nullptr && stillMeaningful(before, find(id)))
+        entry->setProperty("completed", before);
+    if (now.finished)
+    {
+        if (! entry->hasProperty("completed"))
+        {
+            auto* completed = new juce::DynamicObject();
+            completed->setProperty("version", version);
+            completed->setProperty("date", juce::Time::getCurrentTime().toISO8601(true));
+            entry->setProperty("completed", juce::var(completed));
+        }
+    }
+    else
+    {
+        auto* run = new juce::DynamicObject();
+        run->setProperty("version", version);
+        juce::Array<juce::var> goals;
+        for (const auto& goal : now.reached)
+            goals.add(goal);
+        run->setProperty("reached", goals);
+        auto* tracks = new juce::DynamicObject();
+        for (const auto& [name, track] : now.remembered)
+            tracks->setProperty(name, track.toString());
+        run->setProperty("remembered", juce::var(tracks));
+        entry->setProperty("run", juce::var(run));
+    }
+    tutorialsObject().setProperty(id, juce::var(entry));
     writeProgress();
+}
+
+void TutorialManager::resetRun(const juce::String& id)
+{
+    if (auto* entry = tutorialData(id).getDynamicObject())
+    {
+        entry->removeProperty("run");
+        if (! entry->hasProperty("completed"))
+            tutorialsObject().removeProperty(id);
+        writeProgress();
+    }
 }
 
 void TutorialManager::resetProgress(const juce::String& id)
 {
-    progressData.getDynamicObject()->removeProperty(id);
+    tutorialsObject().removeProperty(id);
     writeProgress();
 }
 } // namespace tutorial

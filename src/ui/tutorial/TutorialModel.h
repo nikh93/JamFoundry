@@ -57,7 +57,8 @@ public:
     [[nodiscard]] virtual bool audioInput() const { return false; }
     /** A VST3 plugin of this name is known to the plugin catalog. */
     [[nodiscard]] virtual bool hasPlugin(const juce::String&) const { return false; }
-    /** Changes when another project is opened or a new one begun (its file). */
+    /** Changes when another project is opened or a new one begun, not when the
+        same project is saved under another name. */
     [[nodiscard]] virtual juce::String projectIdentity() const { return {}; }
 };
 

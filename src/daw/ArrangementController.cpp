@@ -1826,6 +1826,7 @@ void ArrangementController::newProject()
     undoStack.clear(); undoNames.clear(); redoStack.clear(); redoNames.clear(); undoMovesLoop.clear(); redoMovesLoop.clear();
     gestureOrigin.reset();
     project = defaultProjectFile();
+    ++generation;
     afterChange(true);
     dirty = false;
 }
@@ -1850,6 +1851,7 @@ juce::Result ArrangementController::openProject(const juce::File& file)
     undoStack.clear(); undoNames.clear(); redoStack.clear(); redoNames.clear(); undoMovesLoop.clear(); redoMovesLoop.clear();
     gestureOrigin.reset();
     project = file;
+    ++generation;
     if (const auto rate = audio.preparedSampleRate(); rate > 0.0)
         changeSampleRate(current, rate);
     for (auto& track : current.tracks)

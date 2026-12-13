@@ -208,3 +208,11 @@ Phase 75 abgeschlossen – Projekt mit Sound und Ansicht, Startzustände für Tu
 - Grenzen: Offene Fenster (Jam-Track, Editoren) gehören nicht zum gespeicherten Zustand; ein Tutorial öffnet sie mit `prepare`. Eigene Modelle und VST3-Plugins müssen auf dem Rechner vorhanden sein.
 - Geprüft unter Linux: Build und Tests (Sitzung im Projekt, ältere Projekte, Speichern mit allen Dateien, Prüfung der Übungsprojekte); in der App ein Startzustand mit Bibliotheks-Ansicht, eingeschaltetem Delay und einem Modell nur über den mitgelieferten Pfad, samt Gegenprobe; gespeicherte Übung enthält Sound und Ansicht; Rundgang-Lösungswege und Vorschau weiter fehlerfrei.
 - Nicht geprüft: Windows-Build, Öffnen und Speichern über die Dateidialoge von Hand.
+
+Phase 76 abgeschlossen – Tutorials: Fehler aus der Prüfung, Fortschrittsdatei
+- „Speichern unter“ gilt nicht mehr als Projektwechsel; „Neu“ und „Öffnen“ tun es immer, auch aus einem ungespeicherten Projekt.
+- Ein erledigtes Tutorial behält sein ✓ und die Empfehlung fürs nächste, auch wenn man es noch einmal öffnet; „einmal abgeschlossen“ (mit Datum) ist vom Durchgang getrennt.
+- Ein Tutorialwechsel beendet das laufende erst, wenn das neue geladen und startbar ist; sonst läuft das alte weiter.
+- Die Fortschrittsdatei hat ein Format-Feld; eine nicht lesbare oder neuere Datei wird als „tutorial-progress.broken.json“ beiseitegelegt, ein fehlgeschlagenes Schreiben steht im Log. Alte Dateien werden beim Lesen umgeschrieben.
+- Grenzen: Die Umschreibung der Schlüssel (Autor) und der volle Durchgangszustand folgen in späteren Phasen.
+- Geprüft unter Linux: Build und alle Tests (neue für Projektzähler, Abschluss und Fortschrittsdatei). Nicht geprüft: Tutorialwechsel von Hand in der Oberfläche, Windows-Build.
