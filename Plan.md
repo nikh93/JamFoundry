@@ -16,9 +16,9 @@ Entschieden und **nicht** Teil dieses Plans:
 - Keine Lizenzangabe.
 - Keine vom Autor geschriebenen Startzustände je Ziel (die App speichert sie selbst, siehe C2).
 
-Formatnummer: Format 1 ist noch nicht veröffentlicht (nur auf diesem Branch). Vorschlag: Die
-Änderungen fließen in Format 1 ein, statt ein Format 2 zu beginnen; `rundgang.tutorial.json`,
-Schema und Katalog-Doku werden nachgezogen. Siehe offene Punkte.
+Formatnummer (entschieden): Format 1 ist noch nicht veröffentlicht. Alle Änderungen fließen in
+Format 1 ein, es gibt kein Format 2; `rundgang.tutorial.json`, Schema und Katalog-Doku werden
+nachgezogen.
 
 ---
 
@@ -89,6 +89,11 @@ Rücksprungpunkt; der Autor schreibt dafür nichts.
   solange die Übung besteht; Dateien, die ein Rücksprungpunkt noch nennt, werden nicht gelöscht.
 - „Zurück zum letzten Ziel“ in der Sidebar stellt den Stand her, der beim Erreichen des letzten
   Ziels galt, also den Beginn des aktuellen Ziels. Nach Rückfrage, weil alles danach verloren geht.
+- Der Knopf lässt sich wiederholen: Jeder Druck geht ein Ziel weiter zurück, bis zum Start des
+  Tutorials.
+- Nur in einer Übung (`practice.project` = `blank` oder `file`). Im eigenen Projekt des Nutzers
+  (`current`) gibt es keine Rücksprungpunkte und keinen Knopf, weil ein Rücksprung seine Arbeit
+  verwerfen würde.
 - Die Rücksprungpunkte überleben das Schließen der App; sie werden gelöscht, wenn das Tutorial
   fertig ist, neu beginnt oder entfernt wird.
 - Format: kein neues Feld. Die Spezifikation beschreibt das Verhalten in Abschnitt 11.
@@ -156,7 +161,7 @@ der Zeile des Ziels, bis das nächste Ziel erreicht ist.
 
 **E2. Ziele ohne Aufgabe.** Neue Bedingung `{"type": "confirmed"}`: Das Ziel ist erreicht, wenn der
 Nutzer in der Sidebar „Weiter“ drückt. Für Erklärungen und „hör dir das an“. Nur in `done`
-erlaubt. (Annahme aus „alles unterstützen“, siehe offene Punkte.)
+erlaubt.
 
 **E3. Hervorhebung und Links.** Alle Texte für Menschen außer `title`, `chapter`, `label` und
 `alt` erlauben genau diese Auszeichnung:
@@ -169,10 +174,14 @@ Alles andere ist reiner Text; eine nicht geschlossene Auszeichnung ist `invalidM
 **E4. Bilder in Schritten.** Ein Schritt bekommt das optionale Feld `image` wie das Ziel
 (`{"file", "alt"}`); gezeigt in der Sidebar unter dem Text des Schritts.
 
-**E5. Animation und Video.** `image.file` darf zusätzlich `.gif` sein (animiert, in Schleife, mit
-Pause-Knopf; `alt` Pflicht). Ein Video ist ein eigenes Feld `video` am Ziel und am Schritt:
-`{"file": Pfad .mp4/.webm, "alt": Text, "poster": Pfad .png/.jpg}`. Technischer Vorbehalt siehe
-offene Punkte.
+**E5. Animation und Video.**
+- `image.file` darf zusätzlich `.gif` sein: animiert in der Sidebar, in Schleife, mit Pause-Knopf;
+  `alt` bleibt Pflicht. JUCE liest von GIF nur das erste Bild, darum bekommt die App einen eigenen
+  Dekoder.
+- Ein Video ist ein eigenes Feld `video` am Ziel und am Schritt:
+  `{"file": Pfad .mp4/.webm, "alt": Text, "poster": Pfad .png/.jpg}`. Die Sidebar zeigt das
+  Vorschaubild `poster` mit einem Abspielknopf; der öffnet die Datei im Abspielprogramm des
+  Systems. Eingebettetes Video gibt es nicht (JUCE spielt unter Linux keines ab).
 
 **E6. Klangbeispiele.** Ein Eintrag von `listen` bekommt das Pflichtfeld `play`:
 - `"throughRig"`: die DI-Aufnahme läuft statt der Gitarre durch das Live-Rig (wie bisher);
@@ -215,17 +224,6 @@ offene Punkte.
 
 ## Offene Punkte
 
-1. **Formatnummer.** Vorschlag oben: in Format 1 einarbeiten, weil noch keine Datei im Umlauf
-   ist. Falls doch schon Dateien weitergegeben wurden: Format 2, und Format 1 wird beim Laden
-   umgeschrieben.
-2. **Ziele mit „Weiter“ (E2).** In der Antwort nicht einzeln genannt; als Teil von „alles
-   unterstützen“ aufgenommen. Streichen, falls nicht gewünscht.
-3. **Rücksprung im eigenen Projekt.** Bei `practice.project` = `current` würde ein Rücksprung die
-   Arbeit des Nutzers seit dem letzten Ziel verwerfen. Vorschlag: Rücksprung nur in einer Übung
-   (`blank` oder `file`) anbieten.
-4. **Mehrfach zurückspringen.** Vorschlag: Der Knopf lässt sich wiederholen und geht jedes Mal ein
-   Ziel weiter zurück, bis zum Start.
-5. **Video (E5).** JUCE spielt Video unter Linux nicht ab und liest von GIF nur das erste Bild.
-   Vorschlag: animierte GIFs mit eigenem Dekoder in der Sidebar; `video` öffnet die Datei im
-   Abspielprogramm des Systems (Vorschaubild `poster` in der Sidebar). Eingebettetes Video wäre
-   ein eigenes, größeres Vorhaben.
+Keine. Die fünf Punkte der ersten Fassung (Formatnummer, Ziele mit „Weiter“, Rücksprung im
+eigenen Projekt, mehrfaches Zurückspringen, Video) sind am 13.12.2026 entschieden und oben
+eingearbeitet.
