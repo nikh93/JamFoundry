@@ -1518,8 +1518,8 @@ private:
 
     static juce::String bundleJson(const juce::String& id, const juce::String& extra = {}, int version = 1)
     {
-        return tutorialJson(goalJson("g", R"({"type":"never"})"), extra).replace(R"("id":"t")", R"("id":")" + id + """)
-                   .replace(R"("title":"T")", R"("title":")" + id + """).replace(R"("version":1)", R"("version":)" + juce::String(version));
+        return tutorialJson(goalJson("g", R"({"type":"never"})"), extra).replace(R"("id":"t")", R"("id":")" + id + "\"")
+                   .replace(R"("title":"T")", R"("title":")" + id + "\"").replace(R"("version":1)", R"("version":)" + juce::String(version));
     }
 
     void bundles()
@@ -1605,7 +1605,8 @@ private:
             const auto folder = root.getChildFile("quelle");
             folder.getChildFile("p").createDirectory();
             folder.getChildFile("p/p.tutorial.json").replaceWithText(bundleJson("p"));
-            folder.getChildFile("q.tutorial.json").replaceWithText(bundleJson("q"));
+            folder.getChildFile("q").createDirectory();
+            folder.getChildFile("q/q.tutorial.json").replaceWithText(bundleJson("q"));
             folder.getChildFile("package.json").replaceWithText(packageJson);
             const auto fromFolder = readPackages(folder, scratch);
             expect(fromFolder.ok() && fromFolder.tutorials.size() == 2 && fromFolder.title == "Kurs", "a folder");
@@ -1613,7 +1614,7 @@ private:
             expect(writePackages(fromFolder, packed).wasOk());
             const auto again = readPackages(packed, scratch);
             expect(again.ok() && again.tutorials.size() == 2 && again.bundle && again.title == "Kurs", "packed and read again");
-            const auto files = readPackages(juce::Array<juce::File> { folder.getChildFile("q.tutorial.json"), folder.getChildFile("p/p.tutorial.json") }, scratch);
+            const auto files = readPackages(juce::Array<juce::File> { folder.getChildFile("q/q.tutorial.json"), folder.getChildFile("p/p.tutorial.json") }, scratch);
             expect(files.ok() && files.tutorials.size() == 2 && files.title.isEmpty(), "several files");
             const auto packedFiles = root.getChildFile("out/lose.tutorial.zip");
             expect(writePackages(files, packedFiles).wasOk() && readPackages(packedFiles, scratch).tutorials.size() == 2);
@@ -1621,7 +1622,7 @@ private:
             expect(report.getProperty("tutorials", {}).size() == 2 && static_cast<bool>(report.getProperty("valid", false)), "a report per tutorial");
 
             // One tutorial still packs the old way: the file at the top, named by its id.
-            const auto single = readPackages(folder.getChildFile("q.tutorial.json"), scratch);
+            const auto single = readPackages(folder.getChildFile("q/q.tutorial.json"), scratch);
             const auto singleZip = root.getChildFile("out/x.q.tutorial.zip");
             expect(writePackages(single, singleZip).wasOk());
             juce::ZipFile zipFile(singleZip);
@@ -1651,9 +1652,11 @@ private:
             expect(! hasOlder());
             const auto& added = manager.addFile(second.getChildFile("a.tutorial.json"));
             expect(added.valid() && hasOlder(), "opened for the session, older than the one it replaces");
-            manager.setFolders({ second, first });
-            manager.rescan();
-            expect(manager.find("x.a")->version == 1 && hasOlder(), "the first folder's copy stays, and says a newer one lies elsewhere");
+            TutorialManager other(root.getChildFile("progress2.json"));
+            other.setFolders({ second, first });
+            const auto* kept = other.find("x.a");
+            expect(kept != nullptr && kept->version == 1 && std::any_of(kept->diagnostics.begin(), kept->diagnostics.end(), [](const Diagnostic& d) { return d.code == "olderVersion"; }),
+                   "the first folder's copy stays, and says a newer one lies elsewhere");
             root.deleteRecursively();
         }
 
@@ -1675,7 +1678,8 @@ private:
             // The shipped handbook: every heading has a unique id, and every shipped tutorial names sections by id.
             setHandbook(juce::File(JAMFOUNDRY_RESOURCES_DIR).getSiblingFile("docs").getChildFile("Arrangement.md"));
             expect(handbookIds().size() == handbookSections().size(), "every ## and ### heading has a unique id");
-            for (const auto& key : handbookIds().getAllKeys())
+            const auto ids = handbookIds();
+            for (const auto& key : ids.getAllKeys())
                 expect(key.containsOnly("abcdefghijklmnopqrstuvwxyz0123456789-"), key);
             const auto rundgang = loadTutorial(juce::File(JAMFOUNDRY_RESOURCES_DIR).getChildFile("tutorials/rundgang.tutorial.json"));
             expect(rundgang.ok() && ! has(rundgang, "unknownManualSection"));

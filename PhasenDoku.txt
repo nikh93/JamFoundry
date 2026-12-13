@@ -234,3 +234,12 @@ Phase 81 abgeschlossen – Tutorial Manager: Feinschliff
 - Neu laden einer geänderten Datei führt die Startaktionen („prepare“) nicht erneut aus.
 - Der Anstoß „Tipp“ zählt ab der letzten Maus- oder Tastatureingabe in der App.
 - Geprüft: Tests (Guide, Manager); nicht geprüft: Tastatur-Abfrage und Anstoß in der laufenden App, Sidebar-Bild „Fertig!“.
+
+Phase 79 abgeschlossen – Tutorial-Pakete mit mehreren Tutorials, Robustheit gegen Updates
+- Ein Paket (`*.tutorial.zip`) kann mehrere Tutorials enthalten, je Tutorial ein Ordner, dazu optional `package.json` (Titel, Beschreibung). Die App prüft alle vollständig; ist eines fehlerhaft, wird nichts importiert, und die Befunde stehen je Tutorial.
+- Eine Rückfrage für das ganze Paket nennt je Tutorial „neu“ oder „ersetzt“ mit den Versionen; der Austausch ist ganz oder gar nicht. `after` darf Tutorials desselben Pakets nennen.
+- `--tutorial-pack` nimmt mehrere Dateien (Schalter mehrfach) oder einen Ordner; `--tutorial-check` und `--tutorial-import` berichten je Tutorial. Die Grenzen (2000 Dateien, 1 GB) gelten je Paket; `reservedAuthor` je Tutorial.
+- Ein unbekannter Abschnitt bei „Im Handbuch“ ist nur noch eine Warnung, der Knopf entfällt. Das Handbuch hat feste Abschnitts-Ids (Kommentar am Ende der Überschrift); der Rundgang nennt sie statt der Überschriften.
+- Die Spezifikation sagt zu, dass Katalogeinträge und Abschnitts-Ids nur ergänzt werden; ein Test hält den Stand früherer Katalog-Revisionen fest (`tests/catalog-revisions`).
+- Der Manager warnt mit `olderVersion`, wenn eine für die Sitzung geöffnete Datei älter ist als die ersetzte oder eine neuere Kopie gleicher Kennung nicht gilt.
+- Geprüft: Tests (Pakete, Handbuch-Ids, Katalog-Revisionen, olderVersion), `--tutorial-check` für den Rundgang, Pack/Check/Import eines Zweierpakets unter Linux; nicht geprüft: Rückfrage und Handbuch-Fenster von Hand, Windows.
