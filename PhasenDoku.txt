@@ -234,3 +234,12 @@ Phase 81 abgeschlossen – Tutorial Manager: Feinschliff
 - Neu laden einer geänderten Datei führt die Startaktionen („prepare“) nicht erneut aus.
 - Der Anstoß „Tipp“ zählt ab der letzten Maus- oder Tastatureingabe in der App.
 - Geprüft: Tests (Guide, Manager); nicht geprüft: Tastatur-Abfrage und Anstoß in der laufenden App, Sidebar-Bild „Fertig!“.
+
+Phase 78 abgeschlossen – Tutorials fortsetzen, neu beginnen, zurückspringen
+- Wurde die App mit einem laufenden Tutorial beendet (oder die Übung mit „Später“ verlassen), fragt sie beim nächsten Start nach Intro und Einrichtung einmal „Tutorial fortsetzen?“; ausdrücklich geschlossene Tutorials werden nicht angeboten.
+- Der Durchgang kommt vollständig zurück: erreichte und übersprungene Ziele, hinzugekommene Spuren, aktuelles Ziel mit gezeigten Tipps. Messungen („geändert“, „Ereignis“ …) beginnen nach dem Fortsetzen neu.
+- Im eigenen Projekt fragt die App bei einem anderen offenen Projekt, ob sie das Projekt des Tutorials öffnen oder hier neu beginnen soll; fehlt die Übungsdatei, beginnt das Tutorial neu.
+- „Tutorial neu beginnen“ in Sidebar und Menü verwirft Durchgang, Rücksprungpunkte und Übung; das ✓ bleibt.
+- In Übungen legt die App je erreichtem Ziel einen Rücksprungpunkt an; „Zurück zum letzten Ziel“ stellt den Stand nach Rückfrage her, weitere Druckfolgen gehen ein Ziel weiter zurück, bis zum Start. Im eigenen Projekt gibt es keinen.
+- Grenzen: Gefrorene Spuren können nach dem Rücksprung neu berechnet werden müssen; übersprungene freiwillige Ziele hinter dem letzten erreichten sind nach dem Fortsetzen wieder offen.
+- Geprüft: Tests (Durchgang speichern und lesen, Messungen, Angebot, Rücksprungpunkte). Nicht geprüft: Dialoge, Knöpfe und Rücksprung in der laufenden App.
