@@ -1334,16 +1334,30 @@ bool MainComponent::startTutorialFile(const juce::File& file)
 
 void MainComponent::fitWindowForTutorialRun()
 {
-    // 1440 x 900 where the screen has room; never larger than its work area (synthetic clicks
-    // outside it would land on the taskbar or another program).
+    // Always the layout of a 1440 x 900 window (the tutorial sidebar docked beside the app), but
+    // never larger than the screen's work area: synthetic clicks outside it would land on the
+    // taskbar or another program. A smaller screen gets the same layout scaled down.
     auto* window = getTopLevelComponent();
     if (window == nullptr)
         return;
-    const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
-    auto area = display != nullptr ? display->userArea : juce::Rectangle<int>(0, 0, 1440, 900);
-    if (auto* peer = window->getPeer())
-        if (const auto frame = peer->getFrameSizeIfPresent())
-            area = frame->subtractedFrom(area);
+    auto workArea = [window]
+    {
+        const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+        auto area = display != nullptr ? display->userArea : juce::Rectangle<int>(0, 0, 1440, 900);
+        if (auto* peer = window->getPeer())
+            if (const auto frame = peer->getFrameSizeIfPresent())
+                area = frame->subtractedFrom(area);
+        return area;
+    };
+    auto area = workArea();
+    const auto scale = juce::jmin(1.0, area.getWidth() / 1440.0, area.getHeight() / 900.0);
+    if (scale < 1.0)
+    {
+        auto& desktop = juce::Desktop::getInstance();
+        desktop.setGlobalScaleFactor(desktop.getGlobalScaleFactor() * static_cast<float>(scale * 0.99));
+        area = workArea();
+        audioEngine.diagnosticLog().log(Logger::Level::info, "[Tutorial] screen smaller than 1440 x 900: the window is scaled by " + juce::String(scale * 0.99, 2));
+    }
     window->setBounds(area.withSizeKeepingCentre(juce::jmin(1440, area.getWidth()), juce::jmin(900, area.getHeight())));
 }
 
@@ -1555,6 +1569,13 @@ void writePng(const juce::File& file, const juce::Image& image)
     juce::PNGImageFormat().writeImageToStream(image, stream);
 }
 
+/** A position of the desktop (scaled by Desktop's global scale factor, like every component
+    position) in the window's own coordinates, which do not know that factor. */
+juce::Point<float> peerPosition(juce::ComponentPeer& peer, juce::Point<int> screen)
+{
+    return peer.globalToLocal(screen.toFloat() * juce::Desktop::getInstance().getGlobalScaleFactor());
+}
+
 /** Closes menus and every window but the main one (windows opened by a route). */
 void closeExtraWindows(juce::Component* mainWindow)
 {
@@ -1578,7 +1599,7 @@ bool clickAt(juce::Point<int> screen, bool twice)
         return false;
     juce::Desktop::setMousePosition(screen);
     auto* peer = target->getPeer();
-    const auto local = peer->globalToLocal(screen.toFloat());
+    const auto local = peerPosition(*peer, screen);
     const auto send = [&](juce::ModifierKeys buttons)
     {
         // What the platform code sets for a real button: menus read it to tell a press from a release.
@@ -1837,6 +1858,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
         int goal = -1, failures = 0;
         size_t step = 0;
         double since = 0.0, waitUntil = 0.0;
+        double lookingSince = 0.0; // since when the current step's anchor is looked for (0: not yet)
         juce::StringArray stepErrors;
         juce::Array<juce::var> goals;
     };
@@ -1888,6 +1910,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                 run->step = 0;
                 run->stepErrors.clear();
                 run->waitUntil = 0.0;
+                run->lookingSince = 0.0;
                 if (guide.tutorial().goals[static_cast<size_t>(run->goal)].confirmed)
                 {
                     // Reached by "Weiter": press it.
@@ -1931,19 +1954,21 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                     if (! found.has_value())
                     {
                         // Brought on screen by its route (once), then waited for.
-                        if (run->waitUntil == 0.0)
+                        if (run->lookingSince == 0.0)
                         {
                             if (const auto* spec = tutorial::Catalog::instance().anchor(step.anchor.id))
                                 for (const auto& action : spec->route)
                                     tutorial::actions().run(action);
-                            run->since = now;
-                            run->waitUntil = 1.0;
+                            run->lookingSince = now;
                         }
-                        if (now - run->since < tutorial::Walkthrough::anchorTimeoutMs)
+                        if (now - run->lookingSince < tutorial::Walkthrough::anchorTimeoutMs)
                             break;
                         run->stepErrors.add("step " + juce::String(static_cast<int>(run->step) + 1) + ": anchor not on screen: " + anchor);
+                        self->audioEngine.diagnosticLog().log(Logger::Level::debug, "[Verify] " + goal.id + ": not on screen: " + anchor
+                            + (tutorial::anchors().openMenu() != nullptr ? " (a menu is open)" : " (no menu open)"));
                         ++run->step;
                         run->waitUntil = 0.0;
+                        run->lookingSince = 0.0;
                         break;
                     }
                 }
@@ -1953,6 +1978,16 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                 {
                     case Kind::click:
                     case Kind::doubleClick:
+                        {
+                            // Which control the press reaches (in the log: an overlay in the way shows here).
+                            const auto point = found->screen.getCentre();
+                            auto* under = juce::Desktop::getInstance().findComponentAt(point);
+                            if (under != nullptr)
+                                if (auto* top = under->getTopLevelComponent())
+                                    under = top->getComponentAt(top->getLocalPoint(nullptr, point));
+                            self->audioEngine.diagnosticLog().log(Logger::Level::debug, "[Verify] " + goal.id + " step " + juce::String(static_cast<int>(run->step) + 1) + ": click "
+                                + anchor + " at " + point.toString() + " on " + (under != nullptr ? juce::String(typeid(*under).name()) + " \"" + under->getName() + "\"" : juce::String("nothing")));
+                        }
                         ok = clickAt(found->screen.getCentre(), step.kind == Kind::doubleClick);
                         if (! ok) // another window covers the point, or it is off the screen
                         {
@@ -2030,7 +2065,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                             {
                                 juce::ComponentPeer::DragInfo info;
                                 info.files.add(file.getFullPathName());
-                                info.position = peer->globalToLocal(point.toFloat()).roundToInt();
+                                info.position = peerPosition(*peer, point).roundToInt();
                                 peer->handleDragMove(info);
                                 ok = peer->handleDragDrop(info);
                             }
@@ -2042,6 +2077,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                 if (! ok)
                     run->stepErrors.add("step " + juce::String(static_cast<int>(run->step) + 1) + " did nothing" + (anchor.isNotEmpty() ? ": " + anchor : juce::String()));
                 ++run->step;
+                run->lookingSince = 0.0;
                 run->waitUntil = now + settle;
                 break;
             }

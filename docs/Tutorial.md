@@ -125,7 +125,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `window.opened:organ` | `MainComponent::openOrganEditor` |
 | `transport.started`, `transport.stopped` | Timer von `ArrangementView` (Wechsel von `isPlaying`) |
 | `loop.counted` | `LoopBar` („zählt als“, Tempo angepasst) |
-| `clip.edited:<move\|trim\|stretch\|fade>` | `TimelineComponent::mouseUp` (Ziehen beendet) |
+| `clip.edited:<move\|trim\|stretch\|fade>` | `TimelineComponent::mouseUp` (Ziehen beendet); `stretch` auch beim OK der Clip-Eigenschaften |
 | `track.solo` | SOLO im Spurkopf |
 | `pianoRoll.quantized` | `PianoRollComponent::quantizeSelected` |
 | `project.saved`, `project.savedAs` | `ArrangementView::saveProject` |
@@ -235,6 +235,21 @@ Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/
 | `--tutorial-build-projects=<Ordner> --tutorial-build-media=<Ordner> [--tutorial-report=<Datei>]` | Die Übungsprojekte A2–A9 neu bauen (siehe unten), Bericht, Exit 1 bei Problemen (schreibt die echten Einstellungen) |
 | `--tutorial-language=<sprache>` | Sprache für die Schalter oben |
 | `--tutorial=<Kennung oder Datei>` | Tutorial direkt starten (Kennung: `autor.id`, z. B. `jamfoundry.rundgang`) |
+
+Was Verify und Preview vorweg tun:
+- Einmal alle Plugins suchen (wie nach einer Installation), damit `requires` auf mitgelieferte Plugins
+  gilt. Entwickler-Builds legen dafür neben die Exe `plugins/` an: Ton Tuner, die Windows-Plugins aus
+  `packaging/plugins/windows` und den **JamFoundry Test Synth** (CMake-Schalter
+  `JAMFOUNDRY_DEV_PLUGINS`, Standard an; die Release-Workflows schalten ihn ab). Der Test Synth ist das
+  Instrument für Lösungswege, die ein VST3-Instrument laden.
+- Das Fenster hat immer die Aufteilung von 1440 × 900 (Sidebar angedockt); ist der Arbeitsbereich des
+  Bildschirms kleiner, wird alles verkleinert gezeichnet, nichts ragt über den Bildschirm. Vor jedem
+  Schritt mit einem Spuranker wird die Spur ins Bild gescrollt (Aktion `reveal`, nicht im Katalog).
+- Jeder Klick steht im Log (`[Verify] <Ziel> step N: click <Anker> at <Punkt> on <Komponente>`), ebenso
+  ein Anker, der nicht erschien: So sieht man, wenn etwas über dem Ziel liegt.
+- Neue Projekte (Prüfprojekt der Anker, verlassene Übung) landen im Ausgabeordner unter `Projekte`.
+- `system.midiInput` ist auf den simulierten Geräten immer falsch.
+- Ein `wait` als letzter Schritt wird abgewartet, danach höchstens 3 s auf das Ziel.
 
 Ein neuer Anker ist erst fertig, wenn `--tutorial-anchors` ihn findet. Ein Anker, der nur in einem
 Zustand erscheint, den der Nutzer herstellt, bekommt `shownWhen` statt eines Wegs.
