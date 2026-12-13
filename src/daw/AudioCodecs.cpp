@@ -1,6 +1,7 @@
 #include "AudioCodecs.h"
 
 #include "DawText.h"
+#include "config/AppPaths.h"
 
 namespace daw::codecs
 {
@@ -24,6 +25,9 @@ juce::String runFfmpeg(const juce::StringArray& arguments, juce::Result& result)
        #if JUCE_WINDOWS
         result = juce::Result::fail(text("Für dieses Format wird FFmpeg benötigt. Lege ffmpeg.exe neben \"JamFoundry.exe\", "
                                          "installiere es im PATH oder wähle es im Projektmenü unter \"FFmpeg auswählen\"."));
+       #elif JUCE_MAC
+        result = juce::Result::fail(text("Für dieses Format wird FFmpeg benötigt: installiere es (z. B. \"brew install ffmpeg\") "
+                                         "oder wähle es im Projektmenü unter \"FFmpeg auswählen\"."));
        #else
         result = juce::Result::fail(text("Für dieses Format wird FFmpeg benötigt: installiere es (z. B. \"sudo apt install ffmpeg\") "
                                          "oder wähle es im Projektmenü unter \"FFmpeg auswählen\"."));
@@ -109,11 +113,18 @@ juce::File findFfmpeg()
    #else
     const juce::String name = "ffmpeg";
    #endif
-    const auto appDirectory = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-    for (const auto& candidate : { appDirectory.getChildFile(name), appDirectory.getChildFile("ffmpeg").getChildFile(name),
-                                   appDirectory.getChildFile("ffmpeg").getChildFile("bin").getChildFile(name) })
-        if (candidate.existsAsFile())
+    // Next to the program, or in Contents/Resources of the macOS app bundle.
+    for (const auto& appDirectory : { apppaths::programFolder(), apppaths::packageFolder() })
+        for (const auto& candidate : { appDirectory.getChildFile(name), appDirectory.getChildFile("ffmpeg").getChildFile(name),
+                                       appDirectory.getChildFile("ffmpeg").getChildFile("bin").getChildFile(name) })
+            if (candidate.existsAsFile())
+                return candidate;
+   #if JUCE_MAC
+    // Homebrew (Apple Silicon, Intel) and MacPorts: an app started from the Finder has no shell PATH.
+    for (const auto* folder : { "/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin" })
+        if (const auto candidate = juce::File(folder).getChildFile(name); candidate.existsAsFile())
             return candidate;
+   #endif
     const auto path = juce::SystemStats::getEnvironmentVariable("PATH", {});
     for (const auto& directory : juce::StringArray::fromTokens(path, juce::String(juce::File::getSeparatorString()) == "\\" ? ";" : ":", "\""))
         if (juce::File::isAbsolutePath(directory)) // relative PATH entries are skipped
@@ -168,7 +179,13 @@ ExportWriter::ExportWriter(const juce::File& file, ExportFormat exportFormat, do
     const auto destination = info.needsFfmpeg ? (temporary = file.getSiblingFile(file.getFileNameWithoutExtension() + ".export-tmp.wav")) : file;
     if (info.needsFfmpeg && ! findFfmpeg().existsAsFile())
     {
+       #if JUCE_WINDOWS
         opened = juce::Result::fail(text("Für ") + info.name + text(" wird FFmpeg benötigt (ffmpeg.exe neben die Anwendung legen oder im Projektmenü auswählen)."));
+       #elif JUCE_MAC
+        opened = juce::Result::fail(text("Für ") + info.name + text(" wird FFmpeg benötigt (\"brew install ffmpeg\" oder im Projektmenü auswählen)."));
+       #else
+        opened = juce::Result::fail(text("Für ") + info.name + text(" wird FFmpeg benötigt (\"sudo apt install ffmpeg\" oder im Projektmenü auswählen)."));
+       #endif
         return;
     }
     destination.getParentDirectory().createDirectory();

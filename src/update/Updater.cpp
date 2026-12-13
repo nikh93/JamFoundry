@@ -2,6 +2,8 @@
 
 #include <juce_cryptography/juce_cryptography.h>
 
+#include "config/AppPaths.h"
+
 #if JUCE_WINDOWS
  #include <process.h>
 #else
@@ -32,11 +34,14 @@ int processId()
    #endif
 }
 
-/** Downloads and unpacked files: in the temp folder on Windows, in ~/.cache on Linux (/tmp is often small). */
+/** Downloads and unpacked files: in the temp folder on Windows, in ~/Library/Caches on macOS,
+    in ~/.cache on Linux (/tmp is often small). */
 juce::File stagingFolder()
 {
    #if JUCE_WINDOWS
     return juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundry-Update");
+   #elif JUCE_MAC
+    return juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Library/Caches/JamFoundry/Update");
    #else
     const auto cache = juce::SystemStats::getEnvironmentVariable("XDG_CACHE_HOME", {});
     const auto base = juce::File::isAbsolutePath(cache) ? juce::File(cache)
@@ -198,12 +203,24 @@ void Updater::check()
    #if JUCE_WINDOWS
     facts.windows = true;
     facts.hasUninstaller = ! appDirectory.findChildFiles(juce::File::findFiles, false, "unins*.exe").isEmpty();
+   #elif JUCE_MAC
+    facts.mac = true; // a bare executable outside a bundle (a build) stays unmanaged
    #else
     facts.appImage = juce::SystemStats::getEnvironmentVariable("APPIMAGE", {});
    #endif
-    facts.hasResources = appDirectory.getChildFile("resources").isDirectory();
-    if (! facts.hasUninstaller && (facts.hasResources || facts.appImage.isNotEmpty()))
-        facts.writable = canWrite(facts.appImage.isNotEmpty() ? juce::File(facts.appImage).getParentDirectory() : appDirectory);
+    if (facts.mac)
+    {
+        // The bundle is replaced as a whole: it and the folder it sits in (e.g. /Applications) must be writable.
+        const auto bundle = apppaths::appBundle();
+        facts.hasResources = bundle != juce::File() && apppaths::packageFolder().getChildFile("resources").isDirectory();
+        facts.writable = facts.hasResources && canWrite(bundle.getParentDirectory()) && canWrite(bundle.getChildFile("Contents"));
+    }
+    else
+    {
+        facts.hasResources = appDirectory.getChildFile("resources").isDirectory();
+        if (! facts.hasUninstaller && (facts.hasResources || facts.appImage.isNotEmpty()))
+            facts.writable = canWrite(facts.appImage.isNotEmpty() ? juce::File(facts.appImage).getParentDirectory() : appDirectory);
+    }
     kind = detectInstallKind(facts);
 
     job = Job::check;
@@ -374,7 +391,22 @@ void Updater::runDownload(Asset asset, InstallKind targetKind)
     // 3. Unpack archives and look at what came out before anything is replaced.
     Prepared prepared;
     prepared.download = download;
-    if (targetKind == InstallKind::windowsPortable || targetKind == InstallKind::linuxPortable)
+    if (targetKind == InstallKind::macApp)
+    {
+        post([](Updater& u) { u.statusMessage = utf8("Entpacke …"); u.sendChangeMessage(); });
+        const auto unpacked = folder.getChildFile("package");
+        unpacked.createDirectory();
+        // ditto keeps what a bundle needs: symbolic links, permissions and code signatures.
+        juce::ChildProcess ditto;
+        if (! ditto.start(juce::StringArray { "/usr/bin/ditto", "-x", "-k", download.getFullPathName(), unpacked.getFullPathName() }, 0)
+            || ! ditto.waitForProcessToFinish(300000) || ditto.getExitCode() != 0)
+            return fail(utf8("Das ZIP-Archiv ließ sich nicht entpacken."));
+        prepared.package = findAppBundle(unpacked);
+        if (prepared.package == juce::File())
+            return fail(utf8("Im Archiv fehlt das Programm. Das Update wurde nicht installiert."));
+        download.deleteFile();
+    }
+    else if (targetKind == InstallKind::windowsPortable || targetKind == InstallKind::linuxPortable)
     {
         post([](Updater& u) { u.statusMessage = utf8("Entpacke …"); u.sendChangeMessage(); });
         const auto unpacked = folder.getChildFile("package");
@@ -437,7 +469,9 @@ bool Updater::launchHelper(const Prepared& prepared)
    #else
     const auto script = folder.getChildFile("update.sh");
     juce::String text;
-    if (kind == InstallKind::linuxAppImage)
+    if (kind == InstallKind::macApp)
+        text = macAppScript(processId(), prepared.package, apppaths::appBundle(), log, result);
+    else if (kind == InstallKind::linuxAppImage)
         text = appImageScript(processId(), prepared.download, juce::File(juce::SystemStats::getEnvironmentVariable("APPIMAGE", {})), log, result);
     else if (kind == InstallKind::linuxPortable)
         text = linuxCopyScript(processId(), prepared.package, appDirectory, exeName, log, result);

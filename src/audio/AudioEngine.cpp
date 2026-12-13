@@ -12,7 +12,7 @@ AudioEngine::AudioEngine()
 {
     keyboardMidi.ensureSize(4096);
     machine.start();
-    const auto dataDirectory = apppaths::folderIn(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory));
+    const auto dataDirectory = apppaths::dataFolder();
     dataDirectory.createDirectory();
     logger.start(dataDirectory.getChildFile("JamFoundry.log"));
     crashlog::install(logger.file());

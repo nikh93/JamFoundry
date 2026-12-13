@@ -4,6 +4,8 @@ The release workflows take these files from here, so deleting an old GitHub rele
 
 - `windows/`: everything in it goes next to `JamFoundry.exe` in the Windows package (ZIP and installer). Today that is BYOD, Valhalla Supermassive and its factory presets (`Supermassive-Presets`, which the installer copies to ProgramData). To bundle another Windows VST3, drop it in this folder.
 - The Linux package takes `ValhallaSupermassive.vst3` and `Supermassive-Presets` from `windows/` and runs Supermassive through yabridge.
+- `macos/` (create it when needed): every `.vst3` in it goes into `JamFoundry.app/Contents/PlugIns` of the macOS package (`tools/mac/bundle.sh`). Only for Mac plugins the makers do not offer as a plain download and allow to redistribute - Valhalla Supermassive for the Mac is not in it until Valhalla agrees; the Mac read-me points to its download page instead.
+- The macOS package downloads the Mac builds of BYOD, Dragonfly Reverb and TONE3000 from their GitHub releases (`tools/mac/fetch-plugins.sh`, same versions as Linux). A plugin without a Mac download is reported as a warning in the workflow and left out.
 - Licence texts that cannot be downloaded at build time are in `packaging/licenses/`.
 
 Dragonfly Reverb, TONE3000 and FFmpeg are still downloaded from their own upstream releases at pinned versions.

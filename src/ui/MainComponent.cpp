@@ -8,6 +8,7 @@
 #include "ui/components/BrandLogo.h"
 #include "audio/setup/SimulatedDevices.h"
 #include "ui/settings/UpdatePage.h"
+#include "config/AppPaths.h"
 
 namespace
 {
@@ -610,6 +611,8 @@ MainComponent::MainComponent()
         else
             audioEngine.appSettings().clearLastPreset();
     pluginCatalog = PluginCatalog::fromUiState(audioEngine.appSettings().loadUiState());
+    // Presets and projects from another computer or system find their plugins here again.
+    PluginCatalog::setKnownPlugins([this] { return pluginCatalog.plugins; });
     if (savedRack.isValid())
     {
         // Settings from before the editable chain: the pedal, the known plugins
@@ -772,6 +775,7 @@ juce::String MainComponent::problemReportState()
 
 MainComponent::~MainComponent()
 {
+    PluginCatalog::setKnownPlugins({});
     intro.reset();
     setupWizard.reset();
     tone3000Prompt.reset();
@@ -1155,6 +1159,8 @@ juce::File MainComponent::defaultAssetsDirectory() const
 {
     juce::Array<juce::File> candidates;
     const auto executable = juce::File::getSpecialLocation(juce::File::currentExecutableFile);
+    // Next to the exe (Windows, Linux folder) or Contents/Resources in the macOS app bundle.
+    candidates.add(apppaths::packageFolder().getChildFile("resources").getChildFile("defaults"));
     candidates.add(executable.getSiblingFile("resources").getChildFile("defaults"));
     candidates.add(executable.getParentDirectory().getParentDirectory()
                        .getChildFile("share").getChildFile("JamFoundry")

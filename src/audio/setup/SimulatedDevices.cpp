@@ -216,6 +216,15 @@ std::unique_ptr<juce::AudioIODeviceType> createDeviceType(const juce::String& ty
 
 std::vector<std::unique_ptr<juce::AudioIODeviceType>> createDeviceTypes()
 {
+   #if JUCE_MAC
+    // macOS has one driver for everything: an interface, the built-in halves and wireless headphones.
+    std::vector<std::unique_ptr<juce::AudioIODeviceType>> macTypes;
+    macTypes.push_back(createDeviceType("CoreAudio", {
+        { "Scarlett 2i2 USB", "Scarlett 2i2 USB", { 32, 64, 128, 256, 512, 1024 }, 40, 46, 24, 64 },
+        { "MacBook Pro Speakers", "MacBook Pro Microphone", { 64, 128, 256, 512, 1024 }, 70, 90, 40, 128 },
+        { "AirPods Pro", {}, { 256, 512, 1024 }, 512, 7200, 0, 0 } }));
+    return macTypes;
+   #else
     const juce::String scarlettOut = "Lautsprecher (Scarlett 2i2 USB)", scarlettIn = "Analogue 1 + 2 (Scarlett 2i2 USB)";
     const juce::String onboardOut = "Lautsprecher (Realtek(R) Audio)", onboardIn = "Mikrofon (Realtek(R) Audio)";
     const juce::String headsetOut = juce::String::fromUTF8("Kopfh\xc3\xb6rer (WH-1000XM4)");
@@ -236,5 +245,6 @@ std::vector<std::unique_ptr<juce::AudioIODeviceType>> createDeviceTypes()
         { onboardOut, onboardIn, { 480 }, 480, 960, 90, 0 },
         { headsetOut, {}, { 480 }, 480, 7200, 0, 0 } }));
     return types;
+   #endif
 }
 } // namespace setup::simulation

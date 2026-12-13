@@ -1,4 +1,5 @@
 #include "PluginInstrument.h"
+#include "PluginCatalog.h"
 
 #include <array>
 
@@ -38,6 +39,8 @@ std::shared_ptr<PluginInstrument> PluginInstrument::fromSettings(const juce::Val
         error = "Instrument-Beschreibung fehlt.";
         return {};
     }
+    // A project from another computer or system names the plugin where it lay there.
+    description = PluginCatalog::locate(description);
     std::shared_ptr<PluginInstrument> instrument(new PluginInstrument());
    #if JUCE_PLUGINHOST_VST3
     instrument->formats.addFormat(std::make_unique<juce::VST3PluginFormat>());

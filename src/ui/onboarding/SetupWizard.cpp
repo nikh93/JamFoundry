@@ -1,5 +1,6 @@
 #include "SetupWizard.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "audio/AudioEngine.h"
@@ -678,7 +679,24 @@ void SetupWizard::buildTips()
 
     if (target->bluetooth)
         tips.push_back({ de("Bluetooth-Kopfhörer brauchen über 100 ms. Kopfhörer oder Boxen mit Kabel am Interface anschließen."), {}, {} });
-    if (! target->ownAsio && ! target->bluetooth)
+    // macOS: one driver for every device, no ASIO; most interfaces need no driver of their own.
+    const bool coreAudioOnly = ! target->candidates.empty()
+        && std::all_of(target->candidates.begin(), target->candidates.end(), [](const setup::Candidate& c) { return c.type == "CoreAudio"; });
+    if (coreAudioOnly && ! target->bluetooth)
+    {
+        if (setup::looksVirtual(target->name))
+            tips.push_back({ de("Das ist ein Software-Gerät eines anderen Programms oder ein Aggregat-Gerät. Das Interface selbst wählen, dann „Erneut messen“."), {}, {} });
+        else if (target->vendor.found())
+            tips.push_back({ de("Die meisten Interfaces laufen am Mac ohne Treiber. Bietet ") + target->vendor.vendor
+                                 + de(" einen eigenen Mac-Treiber oder ein Control-Programm an, die neueste Version installieren und erneut messen."),
+                             de("Seite von ") + target->vendor.vendor, open(target->vendor.url) });
+        tips.push_back({ de("In „Audio-MIDI-Setup“ (Programme › Dienstprogramme) das Interface auf 48 kHz stellen und kein Aggregat-Gerät verwenden, dann erneut messen."),
+                         de("Audio-MIDI-Setup"), []
+                         {
+                             juce::File("/System/Applications/Utilities/Audio MIDI Setup.app").startAsProcess();
+                         } });
+    }
+    if (! coreAudioOnly && ! target->ownAsio && ! target->bluetooth)
     {
         if (target->vendor.found())
             tips.push_back(target->vendor.driver.isNotEmpty()
@@ -701,7 +719,8 @@ void SetupWizard::buildTips()
                                  current->showControlPanel();
                          } });
     if (tips.size() < tipButtons.size())
-        tips.push_back({ de("Andere Audio-Programme schließen und den Laptop ans Netzteil hängen – im Akkubetrieb bremst Windows."), {}, {} });
+        tips.push_back({ coreAudioOnly ? de("Andere Audio-Programme schließen und den Laptop ans Netzteil hängen – der Stromsparmodus bremst macOS.")
+                                       : de("Andere Audio-Programme schließen und den Laptop ans Netzteil hängen – im Akkubetrieb bremst Windows."), {}, {} });
     if (tips.size() > tipButtons.size())
         tips.resize(tipButtons.size());
 }

@@ -175,6 +175,40 @@ public:
             bundle.getParentDirectory().deleteRecursively();
         }
 
+        beginTest("A plugin saved on another computer or system is found where it lies here");
+        {
+            const juce::TemporaryFile temp;
+            const auto root = temp.getFile();
+            const auto here = root.getChildFile("Library/Audio/Plug-Ins/VST3/BYOD.vst3");
+            const auto other = root.getChildFile("Elsewhere/Supermassive.vst3");
+            expect(here.createDirectory().wasOk() && other.createDirectory().wasOk());
+            const auto describe = [](const juce::String& name, const juce::String& maker, const juce::String& file, int id)
+            {
+                juce::PluginDescription description;
+                description.name = name;
+                description.manufacturerName = maker;
+                description.pluginFormatName = "VST3";
+                description.fileOrIdentifier = file;
+                description.uniqueId = id;
+                return description;
+            };
+            const juce::Array<juce::PluginDescription> known { describe("BYOD", "chowdsp", here.getFullPathName(), 4711),
+                                                               describe("ValhallaSupermassive", "Valhalla DSP, LLC", other.getFullPathName(), 99) };
+            const auto fromWindows = describe("BYOD", "chowdsp", "C:\\Program Files\\JamFoundry\\BYOD.vst3", 4711);
+            expectEquals(PluginCatalog::locate(fromWindows, known).fileOrIdentifier, here.getFullPathName(), "same VST3 class id");
+            auto renamed = describe("byod", "ChowDSP", "/opt/old/BYOD.vst3", 0);
+            expectEquals(PluginCatalog::locate(renamed, known).fileOrIdentifier, here.getFullPathName(), "no id: name and maker");
+            const auto unknown = describe("Vital", "Vital Audio", "/opt/old/Vital.vst3", 5);
+            expectEquals(PluginCatalog::locate(unknown, known).fileOrIdentifier, unknown.fileOrIdentifier, "nothing matches: as saved");
+            const auto present = describe("ValhallaSupermassive", "Valhalla DSP, LLC", other.getFullPathName(), 1);
+            expectEquals(PluginCatalog::locate(present, { known[0] }).fileOrIdentifier, other.getFullPathName(), "a file that is there stays");
+            expect(PluginCatalog::locate(fromWindows).fileOrIdentifier == fromWindows.fileOrIdentifier, "without known plugins: as saved");
+            PluginCatalog::setKnownPlugins([known] { return known; });
+            expectEquals(PluginCatalog::locate(fromWindows).fileOrIdentifier, here.getFullPathName());
+            PluginCatalog::setKnownPlugins({});
+            root.deleteRecursively();
+        }
+
         beginTest("Sounds saved with the fixed chain become a layout");
         auto old = SoundState().toValueTree();
         old.removeChild(old.getChildWithName("chainLayout"), nullptr);

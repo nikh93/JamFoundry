@@ -1,6 +1,7 @@
 #include "PluginCatalog.h"
 
 #include "WindowsPluginBridge.h"
+#include "config/AppPaths.h"
 
 namespace
 {
@@ -14,17 +15,21 @@ bool isInside(const juce::String& file, const juce::String& folder)
 
 juce::Array<juce::File> PluginCatalog::standardFolders()
 {
-    const auto appDirectory = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+    // The shipped plugins first: next to the exe, or Contents/PlugIns in the macOS app bundle.
+    auto folders = apppaths::bundledPluginFolders();
    #if JUCE_WINDOWS
-    return { appDirectory, appDirectory.getChildFile("plugins"),
-             juce::File("C:/Program Files/Common Files/VST3"),
-             juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("VST3") };
+    folders.addArray({ juce::File("C:/Program Files/Common Files/VST3"),
+                       juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("VST3") });
+   #elif JUCE_MAC
+    // The system-wide and the user's own VST3 folder.
+    folders.addArray({ juce::File("/Library/Audio/Plug-Ins/VST3"),
+                       juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Library/Audio/Plug-Ins/VST3") });
    #else
     // ~/.vst3 includes ~/.vst3/yabridge with the bridged Windows plugins.
-    return { appDirectory, appDirectory.getChildFile("plugins"),
-             juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile(".vst3"),
-             juce::File("/usr/lib/vst3"), juce::File("/usr/local/lib/vst3") };
+    folders.addArray({ juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile(".vst3"),
+                       juce::File("/usr/lib/vst3"), juce::File("/usr/local/lib/vst3") });
    #endif
+    return folders;
 }
 
 juce::StringArray PluginCatalog::filesToScan() const
@@ -49,6 +54,44 @@ juce::StringArray PluginCatalog::filesToScan() const
             if (juce::File(result[index]).isAChildOf(windowsbridge::bundledPluginFolder()))
                 result.remove(index);
     return result;
+}
+
+namespace
+{
+std::function<juce::Array<juce::PluginDescription>()>& knownPlugins()
+{
+    static std::function<juce::Array<juce::PluginDescription>()> source;
+    return source;
+}
+} // namespace
+
+juce::PluginDescription PluginCatalog::locate(const juce::PluginDescription& saved, const juce::Array<juce::PluginDescription>& known)
+{
+    // ".vst3" may be a folder (bundle) or a file; an absolute path of another system is never there.
+    if (juce::File::isAbsolutePath(saved.fileOrIdentifier) && juce::File(saved.fileOrIdentifier).exists())
+        return saved;
+    const auto available = [](const juce::PluginDescription& d) { return juce::File::isAbsolutePath(d.fileOrIdentifier) && juce::File(d.fileOrIdentifier).exists(); };
+    // The VST3 class id is the same on every system; the name may differ in case or edition.
+    if (saved.uniqueId != 0)
+        for (const auto& candidate : known)
+            if (candidate.pluginFormatName == saved.pluginFormatName && candidate.uniqueId == saved.uniqueId && available(candidate))
+                return candidate;
+    for (const auto& candidate : known)
+        if (candidate.pluginFormatName == saved.pluginFormatName && candidate.name.equalsIgnoreCase(saved.name)
+            && candidate.manufacturerName.equalsIgnoreCase(saved.manufacturerName) && available(candidate))
+            return candidate;
+    return saved;
+}
+
+juce::PluginDescription PluginCatalog::locate(const juce::PluginDescription& saved)
+{
+    const auto& source = knownPlugins();
+    return source ? locate(saved, source()) : saved;
+}
+
+void PluginCatalog::setKnownPlugins(std::function<juce::Array<juce::PluginDescription>()> source)
+{
+    knownPlugins() = std::move(source);
 }
 
 juce::File PluginCatalog::bundleOf(const juce::File& file)

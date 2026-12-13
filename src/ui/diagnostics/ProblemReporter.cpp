@@ -11,12 +11,13 @@ juce::String text(const char* utf8)
     return juce::String(juce::CharPointer_UTF8(utf8));
 }
 
-/** What only the system's own tools tell: power plan and graphics driver.
+/** What only the system's own tools tell: power plan and graphics driver (Windows), power
+    settings and audio devices (macOS).
     Background thread; each tool gets a few seconds. */
 juce::String machineDetails()
 {
     juce::String details;
-#if JUCE_WINDOWS
+#if JUCE_WINDOWS || JUCE_MAC
     const auto run = [&details](const juce::String& title, const juce::String& command)
     {
         juce::ChildProcess process;
@@ -42,8 +43,16 @@ juce::String machineDetails()
         if (output.trim().isNotEmpty())
             details << title << ":\n" << output.trim() << "\n\n";
     };
+   #if JUCE_WINDOWS
     run("Energiesparplan", "powercfg /getactivescheme");
     run("Grafik", "powershell -NoProfile -NonInteractive -Command \"Get-CimInstance Win32_VideoController | Format-List Name,DriverVersion,DriverDate\"");
+   #else
+    // macOS: version, model (no serial number), power settings and the audio devices with their rates.
+    run("System", "sw_vers");
+    run("Rechner", "sysctl -n hw.model machdep.cpu.brand_string hw.memsize");
+    run("Energie", "pmset -g");
+    run(juce::String::fromUTF8("Audio-Geräte"), "system_profiler -detailLevel mini SPAudioDataType");
+   #endif
 #endif
     return details;
 }

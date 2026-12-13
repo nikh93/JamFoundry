@@ -385,8 +385,13 @@ void PluginManagerComponent::importFiles()
 {
     chooser = std::make_shared<juce::FileChooser>(text("VST3-Plugin importieren"), juce::File(), "*.vst3");
     const juce::Component::SafePointer<PluginManagerComponent> self(this);
-    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
-                             | juce::FileBrowserComponent::canSelectMultipleItems,
+    auto flags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
+               | juce::FileBrowserComponent::canSelectMultipleItems;
+   #if JUCE_MAC
+    // A .vst3 on macOS is a bundle folder: the open panel has to let it be chosen as a whole.
+    flags |= juce::FileBrowserComponent::canSelectDirectories;
+   #endif
+    chooser->launchAsync(flags,
                          [self](const juce::FileChooser& fc)
     {
         if (self == nullptr || fc.getResults().isEmpty())

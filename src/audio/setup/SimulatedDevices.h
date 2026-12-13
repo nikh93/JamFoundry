@@ -37,7 +37,8 @@ Controls& controls();
 void enable();
 [[nodiscard]] bool enabled();
 
-/** The demo's driver types (ASIO and the WASAPI modes with an interface, onboard sound and a Bluetooth headset). */
+/** The demo's driver types (ASIO and the WASAPI modes with an interface, onboard sound and a Bluetooth headset;
+    on macOS Core Audio with the same three kinds of device). */
 std::vector<std::unique_ptr<juce::AudioIODeviceType>> createDeviceTypes();
 
 /** One driver type with the given devices (for tests). */

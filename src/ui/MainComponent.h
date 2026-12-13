@@ -56,6 +56,8 @@ public:
     void runDeviceSwitchTest(std::function<void(int failures)> done) { audioEngine.runDeviceSwitchTest(std::move(done)); }
     bool isInterestedInFileDrag(const juce::StringArray&) override;
     void filesDropped(const juce::StringArray&, int, int) override;
+    /** The settings window (macOS: "Einstellungen …" in the app menu). */
+    void openSettings() { showSettings(0); }
     /** Opens a .tonproj (e.g. passed on the command line) in the arrangement view. */
     void openProject(const juce::File&);
     /** True on the very first start, and after an assistant that was not finished. */

@@ -16,6 +16,12 @@
   #pragma comment(lib, "pdh.lib")
   #pragma comment(lib, "psapi.lib")
  #endif
+#elif defined(__APPLE__)
+ #include <sys/param.h>
+ #include <libproc.h>
+ #include <mach/mach.h>
+ #include <mach/mach_time.h>
+ #include <sys/resource.h>
 #elif defined(__linux__)
  #include <dirent.h>
  #include <fstream>
@@ -302,6 +308,100 @@ void SystemProbe::readCounters(float& speed, float&)
     }
     if (counted > 0 && maximum > 0.0)
         speed = static_cast<float>(100.0 * current / maximum);
+}
+
+//==============================================================================
+#elif defined(__APPLE__)
+
+struct SystemProbe::Platform {};
+
+namespace
+{
+/** Task times from proc_pidinfo are Mach ticks (not nanoseconds on Apple Silicon). */
+std::uint64_t machToNs(std::uint64_t ticks)
+{
+    static const auto base = []
+    {
+        mach_timebase_info_data_t info {};
+        mach_timebase_info(&info);
+        return info.denom == 0 ? mach_timebase_info_data_t { 1, 1 } : info;
+    }();
+    return static_cast<std::uint64_t>(static_cast<long double>(ticks) * base.numer / base.denom);
+}
+}
+
+std::vector<SystemProbe::CoreTimes> SystemProbe::readCores()
+{
+    std::vector<CoreTimes> cores;
+    natural_t count = 0;
+    processor_info_array_t info = nullptr;
+    mach_msg_type_number_t infoCount = 0;
+    if (host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &count, &info, &infoCount) != KERN_SUCCESS)
+        return cores;
+    const auto* load = reinterpret_cast<const processor_cpu_load_info_data_t*>(info);
+    for (natural_t core = 0; core < count; ++core)
+    {
+        const auto& ticks = load[core].cpu_ticks;
+        const std::uint64_t busy = static_cast<std::uint64_t>(ticks[CPU_STATE_USER]) + ticks[CPU_STATE_SYSTEM] + ticks[CPU_STATE_NICE];
+        cores.push_back({ busy, busy + ticks[CPU_STATE_IDLE] });
+    }
+    vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(info), static_cast<vm_size_t>(infoCount) * sizeof(integer_t));
+    return cores;
+}
+
+std::uint64_t SystemProbe::readProcessCpuNs()
+{
+    rusage usage {};
+    if (getrusage(RUSAGE_SELF, &usage) != 0)
+        return 0;
+    const auto ns = [](const timeval& t) { return static_cast<std::uint64_t>(t.tv_sec) * 1000000000ull + static_cast<std::uint64_t>(t.tv_usec) * 1000ull; };
+    return ns(usage.ru_utime) + ns(usage.ru_stime);
+}
+
+void SystemProbe::readMemory(float& freeMb, float& processMb)
+{
+    vm_statistics64_data_t vm {};
+    mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
+    vm_size_t pageSize = 0;
+    if (host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS
+        && host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&vm), &count) == KERN_SUCCESS)
+    {
+        // Free plus what the system hands out without swapping (inactive and speculative pages).
+        const auto pages = static_cast<double>(vm.free_count) + vm.inactive_count + vm.speculative_count;
+        freeMb = static_cast<float>(pages * static_cast<double>(pageSize) / 1048576.0);
+    }
+    mach_task_basic_info_data_t task {};
+    mach_msg_type_number_t taskCount = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&task), &taskCount) == KERN_SUCCESS)
+        processMb = static_cast<float>(static_cast<double>(task.resident_size) / 1048576.0);
+}
+
+std::vector<SystemProbe::Process> SystemProbe::readProcesses()
+{
+    std::vector<Process> processes;
+    const auto needed = proc_listallpids(nullptr, 0);
+    if (needed <= 0)
+        return processes;
+    std::vector<pid_t> ids(static_cast<size_t>(needed) + 64);
+    const auto found = proc_listallpids(ids.data(), static_cast<int>(ids.size() * sizeof(pid_t)));
+    for (int index = 0; index < found && index < static_cast<int>(ids.size()); ++index)
+    {
+        const auto id = ids[static_cast<size_t>(index)];
+        proc_taskinfo task {};
+        // Other users' processes refuse; what is left is what competes in this session.
+        if (id <= 0 || proc_pidinfo(id, PROC_PIDTASKINFO, 0, &task, sizeof(task)) != static_cast<int>(sizeof(task)))
+            continue;
+        char name[2 * MAXCOMLEN + 1] {};
+        proc_name(id, name, sizeof(name));
+        processes.push_back({ name[0] != 0 ? std::string(name) : std::to_string(id), static_cast<std::uint32_t>(id),
+                              machToNs(task.pti_total_user + task.pti_total_system) });
+    }
+    return processes;
+}
+
+void SystemProbe::readCounters(float&, float&)
+{
+    // macOS tells neither the current clock nor the graphics load without administrator rights.
 }
 
 //==============================================================================
