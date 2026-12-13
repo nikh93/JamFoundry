@@ -381,7 +381,8 @@ Die Prüfung verlangt von einem solchen Projekt:
 - Mit `sound` `project` muss es mit Sound gespeichert sein (`projectWithoutSound`).
 
 Der gespeicherte Sound nennt neben den Ids der Bibliothek auch die Datei jedes Modells, bei
-mitgelieferten den Pfad in `resources/`. So findet ihn jeder Rechner. Eigene Modelle und
+mitgelieferten den Pfad in `resources/`, ebenso die Modelle der Spur-Effekte und der Sounds von
+Aufnahmen. So findet ihn jeder Rechner. Eigene Modelle und
 VST3-Plugins muss der Nutzer haben; ein Tutorial nutzt mitgelieferte oder nennt das Plugin in `requires`.
 
 Ist etwas anderes als `current` gewählt:

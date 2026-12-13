@@ -97,6 +97,11 @@ public:
         on simulated devices and writes verify.json (and a picture per goal);
         done(true) if every goal was reached by its own solution. */
     void verifyTutorial(const juce::File& folder, const juce::File& tutorialFile, std::function<void(bool)> done);
+    /** --tutorial-build-projects: builds the practice projects of A2-A9 (the song "Abendlicht")
+        with the app's own logic and saves each with all its files to
+        <folder>/<tutorial>/uebung/Abendlicht.tonproj; the guitar recordings are made from the
+        dry takes in media. done gets whether all went well and a report. */
+    void buildTutorialProjects(const juce::File& folder, const juce::File& media, std::function<void(bool, juce::var)> done);
 
     // juce::ApplicationCommandTarget: every keyboard shortcut is a command (see ui/shortcuts).
     juce::ApplicationCommandTarget* getNextCommandTarget() override { return nullptr; }
@@ -227,6 +232,9 @@ private:
     /** "Session": the live sound with the files of its models, the view and the arrangement's view. */
     juce::ValueTree captureProjectSession();
     void restoreProjectSession(const juce::ValueTree&);
+    /** Before a project is read: the models of its track chains, named by the library ids of
+        the computer it was saved on, get the ids they have here (found by their files). */
+    void localiseProjectModels(juce::ValueTree& project);
     /** A saved sound with its models found on this computer: by library id,
         else by the shipped file, else by the file it was saved with; what
         cannot be found is named in `missing`. */
