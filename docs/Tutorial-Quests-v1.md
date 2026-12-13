@@ -1,6 +1,6 @@
 # Tutorial-Quests – Version 1 (Vorschlag)
 
-Vorschlag für die ersten Quests des Tutorials, noch nicht umgesetzt. Das Fundament, auf dem sie
+Älterer Vorschlag, ersetzt durch `docs/Tutorial-Quest-Plan.md`. Das Fundament, auf dem sie
 gebaut werden (Sidebar, Tipps, Vorführung, Zustandserkennung), beschreibt `docs/Tutorial.md`.
 
 Prinzip:
