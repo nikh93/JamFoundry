@@ -270,7 +270,12 @@ private:
     void updateChainStrip();
     void toggleChainBlock(const juce::String& id);
     void openChainBlock(const juce::String& id, bool openWindows = true);
-    [[nodiscard]] ModelFolder modelFolder() const { return ModelFolder(modelFolderRoot); }
+    /** In --tutorial-verify and --tutorial-preview imports go next to the extras in the output folder,
+        not into the user's model folder. */
+    [[nodiscard]] ModelFolder modelFolder() const
+    {
+        return ModelFolder(tutorialExtrasRoot != juce::File() ? tutorialExtrasRoot.getSiblingFile("Modelle") : modelFolderRoot);
+    }
     void importModels(const juce::Array<juce::File>& selection, bool nam, bool loadIntoRig = true);
     void importModelFiles(bool nam, std::function<void()> done = {});
     void fillModelSelectors();

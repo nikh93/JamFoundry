@@ -282,8 +282,20 @@ void MainComponent::configureTutorials()
         return tabs.tabArea(index);
     });
     anchors.add("chain.strip", chainViewport); // just the visible part
-    anchors.add("chain.block", chainStrip, [this](const juce::String& block) { return chainStrip.blockArea(block); });
-    anchors.add("chain.blockSwitch", chainStrip, [this](const juce::String& block) { return chainStrip.switchArea(block); });
+    // The strip scrolls sideways: a block or "+" out of view is scrolled into it, so the guide (and
+    // --tutorial-verify) points at what the user can see and click.
+    const auto inView = [this](std::optional<juce::Rectangle<int>> area)
+    {
+        if (area.has_value() && ! chainViewport.getViewArea().contains(*area))
+        {
+            const auto view = chainViewport.getViewArea();
+            const auto x = area->getRight() > view.getRight() ? area->getRight() + 12 - view.getWidth() : area->getX() - 12;
+            chainViewport.setViewPosition(juce::jmax(0, x), view.getY());
+        }
+        return area;
+    };
+    anchors.add("chain.block", chainStrip, [this, inView](const juce::String& block) { return inView(chainStrip.blockArea(block)); });
+    anchors.add("chain.blockSwitch", chainStrip, [this, inView](const juce::String& block) { return inView(chainStrip.switchArea(block)); });
     anchors.add("rig.amp", ampSelector);
     anchors.add("rig.configuration", configurationSelector);
     anchors.add("rig.ir", irSelector);
@@ -292,9 +304,9 @@ void MainComponent::configureTutorials()
     anchors.add("app.settings", settingsButton);
     anchors.add("app.tutorial", tutorialButton);
     // Revision 3: the rest of the rig, the sound bar and the library.
-    anchors.add("chain.add", chainStrip, [this](const juce::String&) { return chainStrip.addArea(false); });
-    anchors.add("chain.addSide", chainStrip, [this](const juce::String&) { return chainStrip.addArea(true); });
-    anchors.add("chain.plugin", chainStrip, [this](const juce::String& name) { return chainStrip.pluginArea(name); });
+    anchors.add("chain.add", chainStrip, [this, inView](const juce::String&) { return inView(chainStrip.addArea(false)); });
+    anchors.add("chain.addSide", chainStrip, [this, inView](const juce::String&) { return inView(chainStrip.addArea(true)); });
+    anchors.add("chain.plugin", chainStrip, [this, inView](const juce::String& name) { return inView(chainStrip.pluginArea(name)); });
     const std::pair<const char*, nam::ui::RotaryParameterControl*> ampKnobs[] {
         { "input", &inputGain }, { "bass", &bass }, { "mid", &mid }, { "treble", &treble }, { "output", &outputGain } };
     for (const auto& [name, knob] : ampKnobs)
@@ -1649,6 +1661,16 @@ void MainComponent::auditTutorialAnchors(const juce::File& folder, std::function
 void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& tutorialFile, std::function<void(bool)> done)
 {
     using Kind = tutorial::SolutionStep::Kind;
+    if (scanningPlugins)
+    {
+        // A first start searches the plugins: wait for it, a goal may need one (the Ton Tuner).
+        juce::Timer::callAfterDelay(500, [self = juce::Component::SafePointer<MainComponent>(this), folder, tutorialFile, done]
+        {
+            if (self != nullptr)
+                self->verifyTutorial(folder, tutorialFile, done);
+        });
+        return;
+    }
     folder.createDirectory();
     const auto source = tutorialFile != juce::File() ? tutorialFile : defaultAssetsDirectory().getParentDirectory().getChildFile("tutorials").getChildFile("rundgang.tutorial.json");
     auto loaded = tutorial::loadTutorialForApp(source, tutorial::Catalog::instance(), tutorialManager->language());
@@ -1766,7 +1788,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                     break;
                 const auto& step = goal.solution[run->step];
                 const auto context = guide.context(*self->tutorialProbe);
-                const auto anchor = step.anchor.isEmpty() ? juce::String() : context.concreteAnchor(step.anchor);
+                auto anchor = step.anchor.isEmpty() ? juce::String() : context.concreteAnchor(step.anchor);
                 auto& anchors = tutorial::anchors();
                 std::optional<tutorial::Anchors::Found> found;
                 if (anchor.isNotEmpty())
@@ -1798,6 +1820,8 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                     case Kind::click:
                     case Kind::doubleClick:
                         ok = clickAt(found->screen.getCentre(), step.kind == Kind::doubleClick);
+                        if (! ok) // another window covers the point, or it is off the screen
+                            anchor << " (no window of the app at " << found->screen.getCentre().toString() << ")";
                         settle = 400;
                         break;
                     case Kind::type:

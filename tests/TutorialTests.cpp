@@ -932,7 +932,7 @@ private:
         }
         beginTest("The shipped tutorials are valid and complete");
         const auto folder = juce::File(JAMFOUNDRY_RESOURCES_DIR).getChildFile("tutorials");
-        const auto shipped = folder.findChildFiles(juce::File::findFiles, false, juce::String("*") + fileSuffix);
+        const auto shipped = folder.findChildFiles(juce::File::findFiles, true, juce::String("*") + fileSuffix);
         expect(! shipped.isEmpty());
         for (const auto& file : shipped)
         {
