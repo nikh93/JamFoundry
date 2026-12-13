@@ -21,6 +21,7 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <numeric>
 #include <sstream>
 
 namespace
@@ -419,8 +420,8 @@ double firstSound(const Channels& audio)
     return static_cast<double>(first) / rate;
 }
 
-/** The power-weighted mean frequency: how bright the file is. */
-double brightness(const Mono& audio)
+/** How the energy spreads over the octaves 80 Hz ... 10 kHz (dB of the total): the tone of a file. */
+juce::String octaves(const Mono& audio)
 {
     constexpr int order = 12, size = 1 << order;
     juce::dsp::FFT fft(order);
@@ -436,16 +437,17 @@ double brightness(const Mono& audio)
         for (int bin = 0; bin < size / 2; ++bin)
             power[static_cast<size_t>(bin)] += static_cast<double>(data[static_cast<size_t>(bin)]) * data[static_cast<size_t>(bin)];
     }
-    double weighted = 0.0, total = 0.0;
-    for (int bin = 1; bin < size / 2; ++bin)
+    const auto total = std::accumulate(power.begin(), power.end(), 0.0);
+    juce::String text;
+    for (const auto centre : { 80.0, 160.0, 315.0, 630.0, 1250.0, 2500.0, 5000.0, 10000.0 })
     {
-        const auto frequency = bin * rate / size;
-        if (frequency < 20.0 || frequency > 20000.0)
-            continue;
-        weighted += frequency * power[static_cast<size_t>(bin)];
-        total += power[static_cast<size_t>(bin)];
+        double band = 0.0;
+        for (int bin = 1; bin < size / 2; ++bin)
+            if (const auto frequency = bin * rate / size; frequency >= centre / std::sqrt(2.0) && frequency < centre * std::sqrt(2.0))
+                band += power[static_cast<size_t>(bin)];
+        text << juce::String(10.0 * std::log10(std::max(band / total, 1.0e-12)), 1).paddedLeft(' ', 7);
     }
-    return total > 0.0 ? weighted / total : 0.0;
+    return text;
 }
 
 /** The first attack at each bar line (searched from 30 ms early to 60 ms late), in seconds from
@@ -676,7 +678,7 @@ void writeComparison(const std::vector<std::pair<juce::String, Mono>>& set, doub
     {
         scale(stereo[index], juce::Decibels::decibelsToGain(reduction));
         write(set[index].first, stereo[index]);
-        std::cout << "    brightness " << juce::roundToInt(brightness(stereo[index][0])) << " Hz\n";
+        std::cout << "    octaves 80 Hz-10 kHz (dB)" << octaves(stereo[index][0]) << '\n';
     }
 }
 
@@ -970,12 +972,13 @@ int main(int argc, char** argv)
             const juce::String twin = "Tim R Fender TwinVerb Norm Bright.nam", jcm = "Tim R JCM2000 Crunch.nam", evh = "Helga B 6505+ Red Ch - NoBoost rock.nam",
                                jsx = "Helga B JSX-Crunch-NoBoost-0,004.nam";
             const juce::String emerald = "Jester Emerald - Nacho Guacamole 48k.wav", cookie = "Jester Brutal - Cookie Monster 48k.wav",
-                               stabber = "Jester Brutal - Vertical Lip Stabber 48k.wav";
+                               stabber = "Jester Brutal - Vertical Lip Stabber 48k.wav", marshall = "T3K Marshall JCM900 1960 4x12 - SM57.wav";
             writeComparison({ { "r1-same-riff-amp-a.wav", throughLoop(riff, through(twin, emerald)) },
                               { "r1-same-riff-amp-b.wav", throughLoop(riff, through(jcm, emerald)) },
                               { "r1-same-riff-amp-c.wav", throughLoop(riff, through(evh, emerald)) } }, -20.0);
-            writeComparison({ { "r1-same-amp-box-a.wav", throughLoop(riff, through(jcm, emerald)) },
-                              { "r1-same-amp-box-b.wav", throughLoop(riff, through(jcm, cookie)) } }, -20.0);
+            // The boxes differ by up to 10 dB in the lows and the presence range (the Jester IRs are too much alike for this).
+            writeComparison({ { "r1-same-amp-box-a.wav", throughLoop(riff, through(jcm, cookie)) },
+                              { "r1-same-amp-box-b.wav", throughLoop(riff, through(jcm, marshall)) } }, -20.0);
             const DelaySettings echo { static_cast<float>(0.75 * lickBeat), 0.45f, 0.35f };
             auto before = throughLoop(lick, [&](Mono& audio) { delay(audio, echo); through(jsx, stabber)(audio); });
             auto after = throughLoop(lick, [&](Mono& audio) { through(jsx, stabber)(audio); delay(audio, echo); });
