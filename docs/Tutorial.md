@@ -28,7 +28,7 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
 | `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`; ohne Oberfläche |
 | `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
-| `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
+| `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify`, `--tutorial-build-projects` |
 
 Ablauf: `MainComponent::startTutorial(id)` → `TutorialManager::load` → bei Fehlern Dialog mit den
 Befunden; sonst Voraussetzungen prüfen → laufendes Tutorial beenden → `enterPractice` (Projekt und
@@ -123,6 +123,11 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
   `startup` nur die Arrangement-Ansicht (der Sound vom Beenden bleibt), `tutorial` zusätzlich die
   Ansicht (Rig, Arrangement, Bibliothek). `soundFromProject` findet Modelle über Id, mitgelieferte
   Datei oder gespeicherten Pfad.
+- Die Bibliotheks-Ids der Modelle sind je Rechner anders. `captureProjectSession` schreibt darum
+  `Models` (je Id der Spur-Effekte und der `RecordedSound`s: Datei, bei mitgelieferten `shipped`);
+  `ArrangementController::onOpening` ruft vor dem Lesen `localiseProjectModels`, das unbekannte
+  Ids durch die hiesigen derselben Datei ersetzt (und den `soundKey` der Aufnahmen mitführt, damit
+  sie sich unverändert wieder einfrieren lassen).
 - `checkProjectSound` (4 Hz und vor jedem Autosave) markiert das Projekt als ungespeichert, wenn
   sich der Sound geändert hat.
 - `enterPractice` merkt sich den Sound des Nutzers immer, sobald sich Projekt oder Sound ändern, und
@@ -193,6 +198,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `--tutorial-preview=<Ordner> [--tutorial-file=<Datei>]` | Tutorial auf simuliertem Interface vorführen, Bilder und `report.json` (schreibt die echten Einstellungen: vorher sichern) |
 | `--tutorial-verify=<Ordner> [--tutorial-file=<Datei>]` | Lösungswege mit künstlicher Maus und Tastatur ausführen, `verify.json`, Exit 1, wenn ein Ziel nicht erreicht wird |
 | `--tutorial-anchors=<Ordner>` | Jeden Katalog-Anker mit jedem Wert über seinen Weg öffnen, `anchors.json`, Exit 1, wenn einer fehlt |
+| `--tutorial-build-projects=<Ordner> --tutorial-build-media=<Ordner> [--tutorial-report=<Datei>]` | Die Übungsprojekte A2–A9 neu bauen (siehe unten), Bericht, Exit 1 bei Problemen (schreibt die echten Einstellungen) |
 | `--tutorial-language=<sprache>` | Sprache für die Schalter oben |
 | `--tutorial=<Kennung oder Datei>` | Tutorial direkt starten (Kennung: `autor.id`, z. B. `jamfoundry.rundgang`) |
 
@@ -206,6 +212,24 @@ Fenster Drücken und Loslassen über `ComponentPeer::handleMouseEvent`. Sie setz
 Tests: `tests/TutorialTests.cpp` (Logik, Rückfall und Projektwechsel, Protokoll, jeder Fehlercode
 mit Pfad, Übersetzungen, Katalog, Schema und Doku aktuell, Handbuch-Abschnitte, mitgelieferte
 Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprache).
+
+## Übungsprojekte des Lieds (A2–A9)
+
+A2 bis A9 spielen im selben Lied „Abendlicht“ (96 BPM, 4/4, G-Dur, Intro/Strophe/Refrain, 20 Takte).
+Ihre Startzustände liegen in `resources/tutorials/<id>/uebung/Abendlicht.tonproj` (mit `Audio/`) für
+`akkorde`, `band`, `takes`, `groove`, `midi`, `mischen`, `export` und `ueben`. Sie werden nicht
+von Hand gebaut, sondern von `MainComponent::buildTutorialProjects` (`--tutorial-build-projects`)
+mit der Logik der App: Akkordfolgen wie der Akkordfolgen-Editor (`harmony::setSections`),
+„Ganze Band“ wie der Jam-Track-Dialog (`JamTrackPanel::request`), Dynamik wie das Menü der
+Songteile, gespeichert mit `saveAs(…, collectAll)` samt Sound und Ansicht (Arrangement, Takt 1,
+ganzes Lied). Die Gitarre in `mischen` und `export` entsteht wie eine Aufnahme des Rigs: aus
+den trockenen Takes (`song-guitar-*.wav`, erzeugt von `TutorialMedia`) rechnet die Kette des
+Sounds den gehörten Klang, beide liegen nebeneinander (FLAC, 16 Bit), der Refrain als
+Loop-Aufnahme mit drei Takes, geteilt und gecomped. Eingefrorene Renders werden nicht
+mitgespeichert. Am Ende liest der Schalter jedes Projekt wieder ein, auch als „anderer
+Rechner“ mit fremden Bibliotheks-Ids. Neu bauen (aus dem Projektordner, über das Sperrskript):
+
+    JamFoundry.exe --tutorial-build-projects=resources/tutorials --tutorial-build-media=<Ordner mit song-guitar-*.wav>
 
 ## Grenzen
 

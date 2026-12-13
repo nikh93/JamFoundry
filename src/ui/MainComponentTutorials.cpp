@@ -1,6 +1,10 @@
 #include "MainComponent.h"
 #include "tutorial/Markup.h"
 #include "tutorial/TutorialPackage.h"
+#include "audio/RigChain.h"
+#include "daw/AudioData.h"
+#include "daw/Harmony.h"
+#include "ui/arrangement/JamTrackPanel.h"
 
 // The tutorials in the app: the anchors and actions of the main window, the
 // tutorial menu, practice projects, and the switches --tutorial-preview,
@@ -1745,4 +1749,436 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
         juce::Timer::callAfterDelay(100, [tick] { (*tick)(); });
     };
     juce::Timer::callAfterDelay(600, [tick] { (*tick)(); });
+}
+
+//==============================================================================
+// --tutorial-build-projects: the practice projects of A2-A9, built with the app's own
+// logic and saved with all their files (docs/Tutorial.md, "Übungsprojekte").
+namespace
+{
+/** The song the practice projects share: "Abendlicht", 96 BPM, 4/4, G major, 20 bars. */
+struct SongPart
+{
+    const char* name;
+    int firstBar, bars;
+    const char* chords;
+    float level; // dynamics after A3: the verse quieter, the chorus stronger
+};
+constexpr SongPart songParts[] {
+    { "Intro", 0, 4, "G | D | Em | C", 0.6f },
+    { "Strophe", 4, 8, "G | D | Em | C | G | D | Em | C", 0.42f },
+    { "Refrain", 12, 8, "C | D | G | Em | C | D | G | G", 0.85f },
+};
+constexpr double songTempo = 96.0;
+constexpr int songBars = 20, refrainBar = 12, compBar = 16;
+const char* const songProject = "Abendlicht.tonproj";
+/** The friendly sound saved with every project: a Vox AC15 at the edge of breakup. */
+const char* const songAmp = "vox-ac15";
+const char* const songAmpConfiguration = "jon-ar-2";
+/** The capture is quiet: turned up so that a guitar at the interface's usual level (peaks
+    around -8 dBFS) comes out about as loud as it goes in. */
+constexpr float songAmpOutputDb = 13.0f;
+
+/** A recording as the app writes it, but as FLAC (16 bit): the projects ship with the app. */
+bool writeRecording(const juce::File& file, const juce::AudioBuffer<float>& audio, double rate)
+{
+    file.deleteFile();
+    file.getParentDirectory().createDirectory();
+    juce::FlacAudioFormat flac;
+    std::unique_ptr<juce::OutputStream> stream(file.createOutputStream());
+    const auto options = juce::AudioFormatWriterOptions {}.withSampleRate(rate).withNumChannels(audio.getNumChannels()).withBitsPerSample(16);
+    auto writer = stream != nullptr ? flac.createWriterFor(stream, options) : nullptr;
+    return writer != nullptr && writer->writeFromAudioSampleBuffer(audio, 0, audio.getNumSamples());
+}
+
+/** samples long: cut or padded with silence, mono. */
+juce::AudioBuffer<float> monoOfLength(const daw::AudioData& data, int samples)
+{
+    juce::AudioBuffer<float> result(1, samples);
+    result.clear();
+    const auto count = std::min(samples, static_cast<int>(data.length()));
+    for (int channel = 0; channel < data.numChannels(); ++channel)
+        result.addFrom(0, 0, data.samples, channel, 0, count, 1.0f / static_cast<float>(data.numChannels()));
+    return result;
+}
+
+/** What the rig makes of a dry recording, sample for sample beside it (its latency taken out). */
+juce::AudioBuffer<float> throughChain(daw::TrackProcessor& chain, const juce::AudioBuffer<float>& dry, int block)
+{
+    const auto length = dry.getNumSamples();
+    juce::AudioBuffer<float> out(2, length);
+    out.clear();
+    std::vector<float> mono(static_cast<size_t>(block)), left(static_cast<size_t>(block)), right(static_cast<size_t>(block));
+    for (int read = 0, written = -std::max(0, chain.latencySamples()); written < length; read += block, written += block)
+    {
+        for (int i = 0; i < block; ++i)
+            mono[static_cast<size_t>(i)] = read + i < length ? dry.getSample(0, read + i) : 0.0f;
+        chain.process(mono.data(), left.data(), right.data(), block);
+        for (int i = 0; i < block; ++i)
+            if (const auto at = written + i; at >= 0 && at < length)
+            {
+                out.setSample(0, at, left[static_cast<size_t>(i)]);
+                out.setSample(1, at, right[static_cast<size_t>(i)]);
+            }
+    }
+    return out;
+}
+} // namespace
+
+void MainComponent::buildTutorialProjects(const juce::File& folder, const juce::File& media, std::function<void(bool, juce::var)> done)
+{
+    auto& controller = arrangementController;
+    auto problems = std::make_shared<juce::StringArray>();
+    const auto log = [this](const juce::String& line) { audioEngine.diagnosticLog().log(Logger::Level::info, "[TutorialBuild] " + line); };
+    const auto fail = [log, done](const juce::String& why)
+    {
+        log(why);
+        auto* report = new juce::DynamicObject();
+        report->setProperty("ok", false);
+        report->setProperty("error", why);
+        done(false, juce::var(report));
+    };
+    if (auto* window = getTopLevelComponent())
+        window->setSize(1440, 900);
+    setView(View::arrangement);
+
+    // The sound: the amp's defaults, effects off, the curated amp with its recommended cabinet.
+    const CuratedAmpModel* amp = nullptr;
+    for (const auto& model : curatedAmpLibrary.models())
+        if (model.ampId == songAmp && model.configurationId == songAmpConfiguration)
+            amp = &model;
+    if (amp == nullptr)
+        return fail("curated amp missing: " + juce::String(songAmp) + "/" + songAmpConfiguration);
+    applySoundState(SoundState::defaults());
+    applyCuratedModel(*amp);
+    auto friendly = captureSoundState();
+    friendly.outputGainDb = songAmpOutputDb;
+    applySoundState(friendly);
+    const auto sound = captureSoundState();
+    if (sound.namId.isEmpty() || sound.irId.isEmpty() || sound.irBypassed)
+        return fail("the song's sound has no amp model or cabinet");
+
+    const auto bar = [this](int index) { return static_cast<juce::int64>(std::llround(arrangementController.grid().samplesPerBar() * index)); };
+    // Saved as "Projekt mit allen Dateien speichern unter …" does, in <folder>/<tutorial>/uebung/,
+    // in the arrangement at bar 1, zoomed to the whole song.
+    const auto save = [this, folder, bar, log, problems](const juce::String& tutorialId)
+    {
+        auto& controller = arrangementController;
+        const auto target = folder.getChildFile(tutorialId).getChildFile("uebung").getChildFile(songProject);
+        target.getParentDirectory().deleteRecursively();
+        setView(View::arrangement);
+        controller.stop();
+        controller.locate(0);
+        arrangementView.performCommand(nam::ui::commands::zoomFit);
+        // zoomFit shows at least 8 bars over the whole timeline; a tutorial's sidebar takes part of it.
+        auto view = arrangementView.projectView();
+        const auto shown = static_cast<double>(std::max(controller.state().endSample(), bar(8)));
+        const auto wanted = static_cast<double>(std::max(controller.state().endSample(), bar(songBars + 1)));
+        const auto width = shown * 1.05 / static_cast<double>(view.getProperty("zoom"));
+        view.setProperty("zoom", wanted * 1.05 / std::max(200.0, width - tutorial::TutorialSidebar::baseWidth), nullptr);
+        view.setProperty("viewStart", 0.0, nullptr);
+        arrangementView.restoreProjectView(view);
+        if (const auto result = controller.saveAs(target, true); result.failed())
+            problems->add(tutorialId + ": " + result.getErrorMessage());
+        else
+            log("saved " + target.getFullPathName());
+    };
+
+    // akkorde (A2): an empty project, the tempo set.
+    controller.newProject();
+    controller.setTempo(songTempo, 4, 4);
+    save("akkorde");
+
+    // band (A3): the chords in their parts, as the chord progression editor writes them.
+    std::vector<daw::ChordSection> sections;
+    for (const auto& part : songParts)
+    {
+        daw::ChordSection section;
+        section.name = part.name;
+        section.firstBar = part.firstBar;
+        section.bars = part.bars;
+        section.text = part.chords;
+        section.key = daw::harmony::keyName({ 7, daw::harmony::Mode::ionian });
+        sections.push_back(section);
+    }
+    controller.perform(uiText("Akkordfolgen"), [&sections](daw::ArrangementState& state) { daw::harmony::setSections(state, sections); });
+    // The two empty tracks of a new project would only be in the way.
+    for (const auto& track : std::vector<daw::Track>(controller.state().tracks))
+        if (track.clips.empty() && ! track.hasInstrument() && ! track.isReturn())
+            controller.removeTrack(track.id);
+    save("band");
+
+    // takes (A4): the whole band from the jam track dialog, the verse quieter and the chorus
+    // stronger, the loop on the chorus.
+    {
+        nam::ui::JamTrackPanel panel(controller, arrangementView.createSpaceEffect, arrangementView.createGuitarSound);
+        panel.show(0, 2, -1);
+        auto wanted = panel.request();
+        if (wanted.bpm > 0.0)
+            log("the jam track dialog proposes " + juce::String(wanted.bpm) + " BPM; the song keeps its tempo");
+        wanted.bpm = 0.0;
+        wanted.chordSections.clear();
+        if (wanted.band && wanted.rock.guitars && arrangementView.createGuitarSound)
+        {
+            wanted.rock.guitarLeft = arrangementView.createGuitarSound(0);
+            wanted.rock.guitarRight = arrangementView.createGuitarSound(1);
+        }
+        if (controller.createJamTrack(wanted).empty())
+            return fail("the jam track made no tracks");
+    }
+    controller.perform(uiText("Dynamik des Songteils"), [](daw::ArrangementState& state)
+    {
+        for (auto& section : state.chordSections)
+            for (const auto& part : songParts)
+                if (section.name == part.name)
+                    section.level = section.levelEnd = part.level;
+    });
+    controller.setLoop(true, bar(refrainBar), bar(refrainBar + 8));
+    save("takes");
+    // groove (A7), midi (A9): the same without the loop.
+    controller.setLoop(false, 0, 0);
+    save("groove");
+    save("midi");
+
+    // mischen (A5): the guitar recorded over the band - the song once, the chorus three times
+    // in the loop (takes) and comped. Recordings of the rig keep their dry original beside
+    // what was heard, so the track can be thawed.
+    const auto work = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundry-tutorial-build");
+    work.deleteRecursively();
+    if (const auto result = controller.saveAs(work.getChildFile(songProject)); result.failed())
+        return fail(result.getErrorMessage());
+    const auto rate = controller.state().sampleRate;
+    const auto load = [rate, &fail](const juce::File& file) -> std::shared_ptr<daw::AudioData>
+    {
+        juce::String error;
+        auto data = daw::loadAudioFile(file, rate, error);
+        if (data == nullptr)
+            fail(file.getFullPathName() + ": " + (error.isNotEmpty() ? error : juce::String("missing")));
+        return data;
+    };
+    const auto full = load(media.getChildFile("song-guitar-full.wav"));
+    if (full == nullptr)
+        return;
+    const auto refrainLength = static_cast<int>(bar(8));
+    juce::AudioBuffer<float> refrainPasses(1, refrainLength * 3);
+    for (int take = 0; take < 3; ++take)
+    {
+        const auto pass = load(media.getChildFile("song-guitar-refrain-take" + juce::String(take + 1) + ".wav"));
+        if (pass == nullptr)
+            return;
+        refrainPasses.copyFrom(0, take * refrainLength, monoOfLength(*pass, refrainLength), 0, 0, refrainLength);
+    }
+    auto recordings = std::make_shared<std::vector<std::pair<juce::String, juce::AudioBuffer<float>>>>();
+    recordings->emplace_back("Gitarre 19-02-10", monoOfLength(*full, static_cast<int>(bar(refrainBar))));
+    recordings->emplace_back("Gitarre 19-06-45", refrainPasses);
+
+    // The rig's chain as a track's chain is made (MainComponent::applyTrackSound).
+    constexpr int block = 512;
+    auto chain = std::make_shared<RigChain>();
+    chain->prepare(rate, block);
+    chain->applyEffectState(sound);
+    chain->setNamPedal(sound.namPedalPath, sound.namPedalBypassed, sound.namPedalInputDb, sound.namPedalOutputDb);
+    if (const auto* item = namLibrary.find(juce::Uuid(sound.namId)); item != nullptr)
+        chain->loadNamAsync(item->linkedFile);
+    if (const auto* item = irLibrary.find(juce::Uuid(sound.irId)); item != nullptr)
+        chain->loadIr(item->linkedFile);
+    chain->setLayout(sound.layout);
+
+    juce::Component::SafePointer<MainComponent> self(this);
+    auto waited = std::make_shared<int>(0);
+    auto poll = std::make_shared<std::function<void()>>();
+    *poll = [self, poll, waited, chain, recordings, sound, rate, work, folder, bar, save, log, fail, problems, done]
+    {
+        if (self == nullptr)
+            return;
+        // Models and cabinets load in the background; silence keeps the chain going meanwhile.
+        std::vector<float> silence(block), left(block), right(block);
+        for (int i = 0; i < 20; ++i)
+        {
+            std::fill(silence.begin(), silence.end(), 0.0f);
+            chain->process(silence.data(), left.data(), right.data(), block);
+        }
+        const auto ready = ! chain->isLoading() && chain->activeNamName().isNotEmpty() && chain->activeIrName().isNotEmpty();
+        if (! ready && ++*waited < 200)
+        {
+            juce::Timer::callAfterDelay(50, [poll] { (*poll)(); });
+            return;
+        }
+        if (! ready)
+            return fail("the amp model or cabinet did not load");
+        auto& controller = self->arrangementController;
+        const auto soundTree = sound.toValueTree();
+        const auto key = daw::ArrangementController::soundKey(soundTree);
+        const auto audio = work.getChildFile("Audio");
+        const auto track = controller.addTrack("Gitarre", -1);
+        std::vector<juce::Uuid> clips;
+        for (size_t index = 0; index < recordings->size(); ++index)
+        {
+            const auto& [stem, dry] = (*recordings)[index];
+            const auto printed = audio.getChildFile(stem + ".flac"), original = audio.getChildFile(stem + " DI.flac");
+            if (! writeRecording(original, dry, rate) || ! writeRecording(printed, throughChain(*chain, dry, block), rate))
+                return fail("cannot write " + printed.getFullPathName());
+            juce::String error;
+            const auto data = daw::loadAudioFile(printed, rate, error);
+            if (data == nullptr)
+                return fail(printed.getFullPathName() + ": " + error);
+            // As a recording ends (ArrangementController::finishRecording): the chorus was played
+            // three times round the loop, so its clip has three takes.
+            const auto start = index == 0 ? juce::int64 { 0 } : bar(refrainBar);
+            const auto loopEnd = index == 0 ? juce::int64 { 0 } : bar(refrainBar + 8);
+            controller.perform(uiText("Aufnahme"), [&](daw::ArrangementState& state)
+            {
+                const auto trackIndex = state.trackIndex(track);
+                for (auto& clip : daw::edit::clipsFromLoopRecording(printed, data, data->length(), start, start, loopEnd, 0, "Gitarre Take"))
+                {
+                    clip.dryFile = original;
+                    clip.soundKey = key;
+                    clips.push_back(daw::edit::insert(state, std::move(clip), trackIndex));
+                }
+                state.tracks[static_cast<size_t>(trackIndex)].recordedSound = soundTree;
+            });
+        }
+        // Comped as in A4: the chorus cut in the middle, the second take before the cut (it goes
+        // wrong right after it), the third after it, the cut smoothed with short fades.
+        std::optional<juce::Uuid> second;
+        controller.perform(uiText("Clip teilen"), [&](daw::ArrangementState& state) { second = daw::edit::split(state, clips.back(), bar(compBar)); });
+        if (! second.has_value())
+            return fail("the chorus clip could not be split");
+        controller.selectTake(clips.back(), 1);
+        controller.selectTake(*second, 2);
+        const auto fade = static_cast<juce::int64>(rate * 0.03);
+        controller.perform(uiText("Fade"), [&](daw::ArrangementState& state)
+        {
+            daw::edit::setFades(state, clips.front(), 0, fade); // the chorus' first stroke comes a little early
+            daw::edit::setFades(state, clips.back(), 0, fade);
+            daw::edit::setFades(state, *second, fade, 0);
+        });
+        save("mischen");
+
+        // export (A6): balanced, a return track with a hall, the guitar sent into it.
+        for (const auto& each : controller.state().tracks)
+        {
+            auto volume = each.mixer->volumeDb.load();
+            if (each.accompaniment && each.accompaniment->style.layer == daw::AccompanimentStyle::Layer::guitar)
+                volume = -9.0f; // the rhythm guitars make room for the recorded one
+            else if (each.accompaniment && each.accompaniment->style.layer == daw::AccompanimentStyle::Layer::rockBass)
+                volume = -4.0f;
+            else if (each.drums)
+                volume = -5.0f;
+            else if (each.id == track)
+                volume = -1.0f;
+            each.mixer->volumeDb = volume;
+        }
+        controller.markDirty();
+        if (controller.addReturnTrack() == juce::Uuid::null())
+            return fail("no return track");
+        controller.setSend(track, 0, 0.3f);
+        save("export");
+
+        // ueben (A8): an empty project, the tempo set.
+        controller.newProject();
+        controller.setTempo(songTempo, 4, 4);
+        save("ueben");
+
+        // What was saved, read back as a practice opens it.
+        juce::Array<juce::var> stands;
+        for (const auto* id : { "akkorde", "band", "takes", "groove", "midi", "mischen", "export", "ueben" })
+        {
+            const auto file = folder.getChildFile(id).getChildFile("uebung").getChildFile(songProject);
+            const juce::ScopedValueSetter<SessionRestore> asSaved(self->sessionRestore, SessionRestore::tutorial);
+            if (const auto result = controller.openProject(file); result.failed())
+            {
+                problems->add(juce::String(id) + ": " + result.getErrorMessage());
+                continue;
+            }
+            const auto& state = controller.state();
+            auto* stand = new juce::DynamicObject();
+            stand->setProperty("tutorial", juce::String(id));
+            stand->setProperty("file", file.getRelativePathFrom(folder).replaceCharacter('\\', '/'));
+            stand->setProperty("bpm", state.bpm);
+            stand->setProperty("chords", static_cast<int>(state.chords.size()));
+            juce::StringArray parts;
+            for (const auto& section : state.chordSections)
+                parts.add(section.name + " " + juce::String(section.firstBar + 1) + "-" + juce::String(section.firstBar + section.bars)
+                          + (section.hasLevel() ? " level " + juce::String(section.level, 2) : juce::String()));
+            stand->setProperty("parts", parts.joinIntoString(", "));
+            const auto samplesPerBar = state.sampleRate * 60.0 / state.bpm * state.beatsPerBar * 4.0 / state.beatUnit;
+            stand->setProperty("loop", state.loopEnabled ? "bars " + juce::String(static_cast<int>(std::llround(state.loopStart / samplesPerBar)) + 1) + "-"
+                                                               + juce::String(static_cast<int>(std::llround(state.loopEnd / samplesPerBar)))
+                                                         : juce::String("off"));
+            juce::Array<juce::var> tracks;
+            for (const auto& each : state.tracks)
+            {
+                const auto kind = each.isReturn() ? "return " + daw::returnName(each.returnSlot) : each.drums ? juce::String("drum") : each.midi ? juce::String("midi") : juce::String("audio");
+                juce::String line = each.name + " (" + kind + ", " + juce::String(each.mixer->volumeDb.load(), 1) + " dB";
+                if (const auto send = each.mixer->sendGain[0].load(); send > 0.0f)
+                    line << ", send A " << juce::String(send, 2);
+                if (each.restsOnPrints())
+                    line << ", frozen recording";
+                for (const auto& clip : each.clips)
+                    if (! clip.isGenerated())
+                    {
+                        line << ", clip " << controller.grid().formatPosition(clip.start) << (clip.hasTakes() ? " take " + juce::String(clip.activeTake + 1) + "/" + juce::String(static_cast<int>(clip.takes.size())) : juce::String());
+                        for (const auto& audioFile : { clip.file, clip.dryFile })
+                            if (audioFile != juce::File() && ! (audioFile.existsAsFile() && audioFile.isAChildOf(file.getParentDirectory())))
+                                problems->add(juce::String(id) + ": " + audioFile.getFullPathName() + " missing or outside");
+                    }
+                tracks.add(line + ")");
+            }
+            stand->setProperty("tracks", tracks);
+            stand->setProperty("sound", self->projectHadSound);
+            stands.add(juce::var(stand));
+        }
+        // As on another computer, where the library has other ids: every model of the tracks'
+        // chains is found by its file, and the recordings keep their sound (thawing works).
+        for (const auto* id : { "takes", "mischen", "export" })
+        {
+            const auto file = folder.getChildFile(id).getChildFile("uebung").getChildFile(songProject);
+            auto text = file.loadFileAsString();
+            juce::StringArray ids;
+            std::function<void(const juce::ValueTree&)> collect = [&](const juce::ValueTree& node)
+            {
+                for (const auto* property : { "namId", "irId" })
+                    if (const auto value = node.getProperty(property).toString(); value.isNotEmpty())
+                        ids.addIfNotAlreadyThere(value);
+                for (const auto& child : node)
+                    collect(child);
+            };
+            if (const auto xml = juce::XmlDocument::parse(text))
+                collect(juce::ValueTree::fromXml(*xml));
+            for (const auto& each : ids)
+                text = text.replace(each, juce::Uuid().toString());
+            const auto copy = work.getChildFile("foreign").getChildFile(songProject);
+            copy.getParentDirectory().createDirectory();
+            copy.replaceWithText(text);
+            const juce::ScopedValueSetter<SessionRestore> asSaved(self->sessionRestore, SessionRestore::tutorial);
+            if (const auto result = controller.openProject(copy); result.failed())
+            {
+                problems->add(juce::String(id) + " (other computer): " + result.getErrorMessage());
+                continue;
+            }
+            for (const auto& each : controller.state().tracks)
+            {
+                for (const auto& tree : { each.fx->settings, each.recordedSound })
+                    if (tree.isValid())
+                        for (const auto& [property, library] : { std::pair<const char*, LibraryManager*> { "namId", &self->namLibrary }, { "irId", &self->irLibrary } })
+                            if (const auto value = tree.getProperty(property).toString(); value.isNotEmpty() && library->find(juce::Uuid(value)) == nullptr)
+                                problems->add(juce::String(id) + " (other computer): " + each.name + " lost its " + property);
+                if (each.recordedSound.isValid())
+                    for (const auto& clip : each.clips)
+                        if (clip.hasOriginal() && clip.soundKey != daw::ArrangementController::soundKey(each.recordedSound))
+                            problems->add(juce::String(id) + " (other computer): a recording of " + each.name + " lost its sound");
+            }
+        }
+        work.deleteRecursively();
+        controller.newProject();
+        for (const auto& problem : *problems)
+            log(problem);
+        auto* report = new juce::DynamicObject();
+        report->setProperty("ok", problems->isEmpty());
+        report->setProperty("problems", *problems);
+        report->setProperty("projects", stands);
+        done(problems->isEmpty(), juce::var(report));
+    };
+    juce::Timer::callAfterDelay(50, [poll] { (*poll)(); });
 }
