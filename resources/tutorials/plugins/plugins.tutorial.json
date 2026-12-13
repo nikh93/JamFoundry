@@ -91,6 +91,7 @@
         "Der Haken in der Spalte **Menü** blendet ein Plugin im **+** aus oder ein; ein Rechtsklick auf eine Zeile zeigt mehr.",
         "**+** → **Plugins verwalten / importieren …**"
       ],
+      "manual": { "section": "vst3-plugins" },
       "done": { "type": "showing", "anchor": { "id": "plugins.manager" } },
       "steps": [
         {
@@ -211,9 +212,10 @@
         }
       ],
       "solution": [
+        { "do": "action", "action": { "id": "closeWindow", "window": "settings" } },
         { "do": "click", "anchor": { "id": "chain.add" } },
         { "do": "click", "anchor": { "id": "menu.chainAdd.effect" } },
-        { "do": "click", "anchor": { "id": "menu.chainAdd.plugin", "name": "TONE3000" } }
+        { "do": "click", "anchor": { "id": "menu.chainAdd.plugin", "name": "BYOD" } }
       ]
     },
     {
@@ -241,6 +243,12 @@
           "say": "Instrumente stehen hier und kommen neben die Kette.",
           "advance": { "on": "goalDone" }
         }
+      ],
+      "solution": [
+        { "do": "action", "action": { "id": "closeWindow", "window": "settings" } },
+        { "do": "click", "anchor": { "id": "chain.add" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.instrument" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.plugin", "name": "JamFoundry Test Synth" } }
       ]
     }
   ]
