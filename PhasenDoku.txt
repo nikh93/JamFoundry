@@ -216,3 +216,12 @@ Phase 76 abgeschlossen – Tutorials: Fehler aus der Prüfung, Fortschrittsdatei
 - Die Fortschrittsdatei hat ein Format-Feld; eine nicht lesbare oder neuere Datei wird als „tutorial-progress.broken.json“ beiseitegelegt, ein fehlgeschlagenes Schreiben steht im Log. Alte Dateien werden beim Lesen umgeschrieben.
 - Grenzen: Die Umschreibung der Schlüssel (Autor) und der volle Durchgangszustand folgen in späteren Phasen.
 - Geprüft unter Linux: Build und alle Tests (neue für Projektzähler, Abschluss und Fortschrittsdatei). Nicht geprüft: Tutorialwechsel von Hand in der Oberfläche, Windows-Build.
+
+Phase 77 abgeschlossen – Fremde Tutorials: Autor, Angaben, Sprachen, Grenzen
+- Jedes Tutorial hat einen Autor und heißt `autor.id` (Rundgang: `jamfoundry.rundgang`). Diese Kennung gilt für Fortschritt, `--tutorial=`, Importordner und Übung; `after` und Übersetzungen nennen sie ebenfalls. Alter Fortschritt wird beim ersten Lesen auf `jamfoundry.<id>` umgeschrieben.
+- Der Autor `jamfoundry` ist den mitgelieferten Tutorials vorbehalten: Ein Import damit scheitert (`reservedAuthor`), und ein Import kann nie ein mitgeliefertes Tutorial ersetzen. Eine zweite Datei mit gleicher Kennung in den Ordnern gilt als fehlerhaft; nur „für diese Sitzung öffnen“ ersetzt.
+- Neue Pflichtfelder Beschreibung, Dauer (Minuten) und Schwierigkeit: Das Menü zeigt Dauer und Stufe, „Über ein Tutorial …“ die Beschreibung, der Import fragt jetzt immer mit Titel, Autor, Dauer, Stufe und Beschreibung. Beschreibung und Autorname lassen sich übersetzen.
+- Die Sprache einer Datei ist ein beliebiges Sprachkürzel; die App zeigt die Fassung in ihrer Sprache, sonst die der Datei. Die Tastennamen der Sidebar folgen der App-Sprache (deutsch oder englisch).
+- Grenzen im Inhalt: 100 Ziele, 50 Schritte und 20 Tipps je Ziel, 4000 Zeichen je Text, Bilder bis 4096 × 4096 Pixel und 10 MB, Hörbeispiele bis 50 MB (Animationen gibt es im Format noch nicht).
+- Geprüft unter Linux: Build und Tests (Autor, Pflichtfelder, Kennungen, reservierter Autor, Sprachwahl, Grenzen, Fortschritt umschreiben), Schema neu erzeugt, `--tutorial-check` und `--tutorial-verify` für den Rundgang fehlerfrei.
+- Nicht geprüft: Windows-Build, die Dialoge und das Menü von Hand (nur kompiliert), Hörbeispiele über 50 MB.

@@ -200,7 +200,9 @@ Package readPackage(const juce::File& source, const juce::File& scratch)
     if (! loaded.ok())
     {
         const auto root = juce::JSON::parse(package.tutorialFile);
-        package.id = root.getProperty("id", {}).toString();
+        const auto author = root.getProperty("author", {}).getProperty("id", {}).toString();
+        const auto own = root.getProperty("id", {}).toString();
+        package.id = author.isNotEmpty() && own.isNotEmpty() ? fullId(author, own) : own;
         package.title = root.getProperty("title", package.tutorialFile.getFileName()).toString();
         return package;
     }
@@ -208,6 +210,14 @@ Package readPackage(const juce::File& source, const juce::File& scratch)
     package.id = tutorial.id;
     package.title = tutorial.title;
     package.version = tutorial.version;
+    package.authorName = tutorial.author.name;
+    package.description = tutorial.description;
+    package.minutes = tutorial.minutes;
+    package.difficulty = tutorial.difficulty;
+    // The author "jamfoundry" belongs to the tutorials shipped with the app: an import must not replace one.
+    if (tutorial.author.id == reservedAuthor)
+        problem(package, Diagnostic::Severity::error, "/author/id", "reservedAuthor",
+                text("Der Autor „") + juce::String(reservedAuthor) + text("“ ist den mitgelieferten Tutorials vorbehalten; bitte eine eigene Autoren-Id wählen."));
     package.files.add(package.tutorialFile.getFileName());
 
     // Its translations: only the texts differ, so only their own problems count.
@@ -322,6 +332,10 @@ juce::var packageReport(const juce::File& source, const Package& package)
     auto* result = new juce::DynamicObject();
     result->setProperty("file", source.getFullPathName());
     result->setProperty("id", package.id);
+    result->setProperty("author", package.authorName);
+    result->setProperty("description", package.description);
+    result->setProperty("minutes", package.minutes);
+    result->setProperty("difficulty", package.difficulty);
     result->setProperty("valid", package.ok());
     juce::Array<juce::var> files;
     for (const auto& file : package.files)

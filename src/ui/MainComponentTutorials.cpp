@@ -237,6 +237,13 @@ void MainComponent::configureTutorials()
     });
 }
 
+/** "10 Min., Anfänger": the duration and level of a tutorial, as the menu and the import dialog show them. */
+static juce::String tutorialFacts(int minutes, const juce::String& difficulty)
+{
+    const auto level = difficulty == "advanced" ? uiText("Fortgeschrittene") : difficulty == "intermediate" ? uiText("Mittel") : uiText("Anfänger");
+    return juce::String(minutes) + uiText(" Min., ") + level;
+}
+
 void MainComponent::showTutorialMenu()
 {
     using Status = tutorial::TutorialManager::Status;
@@ -260,7 +267,9 @@ void MainComponent::showTutorialMenu()
         auto label = entry.title + (status == Status::finished ? uiText("  ✓") : status == Status::begun ? uiText("  (begonnen)") : juce::String());
         if (const auto before = tutorialManager->missingBefore(entry.id); ! before.isEmpty() && status == Status::fresh)
             label << uiText("  – am besten nach „") << before.joinIntoString(uiText("“, „")) << uiText("“");
-        menu.addItem(label, [this, id = entry.id] { startTutorial(id); });
+        auto item = juce::PopupMenu::Item(label).setAction([this, id = entry.id] { startTutorial(id); });
+        item.shortcutKeyDescription = tutorialFacts(entry.minutes, entry.difficulty);   // right-aligned in the menu
+        menu.addItem(item);
     }
     for (const auto& entry : tutorialManager->entries())
         if (entry.catalogTooNew)
@@ -290,6 +299,17 @@ void MainComponent::showTutorialMenu()
                                          | juce::FileBrowserComponent::canSelectMultipleItems,
                                      [this](const juce::FileChooser& chooser) { importTutorials(chooser.getResults()); });
     });
+    juce::PopupMenu about;
+    for (const auto& entry : tutorialManager->entries())
+        if (entry.valid())
+            about.addItem(entry.title, [this, entry]
+            {
+                auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon).withTitle(entry.title)
+                                   .withMessage(uiText("Von ") + entry.authorName + "\n" + tutorialFacts(entry.minutes, entry.difficulty) + "\n\n" + entry.description)
+                                   .withButton(uiText("OK")).withAssociatedComponent(this);
+                juce::AlertWindow::showAsync(options, nullptr);
+            });
+    menu.addSubMenu(uiText("Über ein Tutorial …"), about, about.getNumItems() > 0);
     juce::PopupMenu removable;
     for (const auto& entry : tutorialManager->entries())
         if (! entry.openedByHand && entry.id.isNotEmpty() && tutorial::isRemovable(entry.file, tutorialUserFolder()))
@@ -665,11 +685,6 @@ void MainComponent::importTutorials(juce::Array<juce::File> files)
     {
         if (safe == nullptr)
             return cleanUp();
-        const auto replacesShipped = [&]
-        {
-            const auto* existing = safe->tutorialManager->find(package->id);
-            return existing != nullptr && ! tutorial::isRemovable(existing->file, safe->tutorialUserFolder()) && ! existing->openedByHand;
-        }();
         const auto result = tutorial::installPackage(*package, safe->tutorialUserFolder());
         cleanUp();
         if (result.failed())
@@ -681,8 +696,6 @@ void MainComponent::importTutorials(juce::Array<juce::File> files)
         if (safe->tutorialUsage != nullptr)
             safe->tutorialUsage->write(package->id, package->version, "imported", {});
         auto message = uiText("„") + title + uiText("“ steht jetzt im Tutorial-Menü.");
-        if (replacesShipped)
-            message << uiText(" Es ersetzt das mitgelieferte Tutorial gleichen Namens.");
         const auto notes = std::count_if(package->diagnostics.begin(), package->diagnostics.end(), [](const tutorial::Diagnostic& d) { return ! d.isError(); });
         if (notes > 0)
             message << uiText("\n\n") << juce::String(static_cast<int>(notes)) << uiText(" Hinweis(e), z. B.: ") << package->diagnostics.front().message;
@@ -701,17 +714,18 @@ void MainComponent::importTutorials(juce::Array<juce::File> files)
         });
     };
 
-    // An imported tutorial with the same id is replaced only after asking.
+    // The dialog tells what is imported (author, duration, level, description) and, if an imported one
+    // with the same full id exists, that it is replaced. Nothing is copied before the answer.
     const auto* existing = tutorialManager->find(package->id);
-    if (existing == nullptr || existing->openedByHand || ! tutorial::isRemovable(existing->file, tutorialUserFolder()))
-        return install();
-    const auto older = package->version < existing->version;
+    auto message = uiText("„") + title + uiText("“ von ") + package->authorName + "\n" + tutorialFacts(package->minutes, package->difficulty)
+                   + "\n\n" + package->description;
+    if (existing != nullptr && ! existing->openedByHand && tutorial::isRemovable(existing->file, tutorialUserFolder()))
+        message << uiText("\n\nEs ersetzt die importierte Version ") << juce::String(existing->version)
+                << (package->version < existing->version ? uiText(" (die neue ist älter): Version ") : uiText(" durch Version "))
+                << juce::String(package->version) << ".";
     auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
-                       .withTitle(uiText("Tutorial ersetzen?"))
-                       .withMessage(uiText("„") + existing->title + uiText("“ ist schon importiert (Version ") + juce::String(existing->version)
-                                    + uiText("). Durch ") + (older ? uiText("die ältere ") : juce::String()) + uiText("Version ")
-                                    + juce::String(package->version) + uiText(" ersetzen?"))
-                       .withButton(uiText("Ersetzen")).withButton(uiText("Abbrechen")).withAssociatedComponent(this);
+                       .withTitle(uiText("Tutorial importieren?")).withMessage(message)
+                       .withButton(uiText("Importieren")).withButton(uiText("Abbrechen")).withAssociatedComponent(this);
     juce::AlertWindow::showAsync(options, [install, cleanUp, next](int button)
     {
         if (button == 1)
@@ -766,8 +780,7 @@ void MainComponent::exportTutorialPreviews(const juce::File& folder, const juce:
 {
     folder.createDirectory();
     const auto source = tutorialFile != juce::File() ? tutorialFile : defaultAssetsDirectory().getParentDirectory().getChildFile("tutorials").getChildFile("rundgang.tutorial.json");
-    const auto language = tutorialManager->language();
-    auto loaded = tutorial::loadTutorial(source, tutorial::Catalog::instance(), language == "de" ? juce::String() : language);
+    auto loaded = tutorial::loadTutorialForApp(source, tutorial::Catalog::instance(), tutorialManager->language());
     const auto writeReport = [folder](const juce::var& report) { folder.getChildFile("report.json").replaceWithText(juce::JSON::toString(report)); };
     if (! loaded.ok())
     {
@@ -923,6 +936,8 @@ void MainComponent::setTutorialLanguage(const juce::String& language)
 {
     if (tutorialManager != nullptr)
         tutorialManager->setLanguage(language);
+    if (tutorialHost != nullptr)
+        tutorialHost->setKeyLanguage(language);
 }
 
 //==============================================================================
@@ -1143,8 +1158,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
     using Kind = tutorial::SolutionStep::Kind;
     folder.createDirectory();
     const auto source = tutorialFile != juce::File() ? tutorialFile : defaultAssetsDirectory().getParentDirectory().getChildFile("tutorials").getChildFile("rundgang.tutorial.json");
-    const auto language = tutorialManager->language();
-    auto loaded = tutorial::loadTutorial(source, tutorial::Catalog::instance(), language == "de" ? juce::String() : language);
+    auto loaded = tutorial::loadTutorialForApp(source, tutorial::Catalog::instance(), tutorialManager->language());
     const auto writeReport = [folder](const juce::var& report) { folder.getChildFile("verify.json").replaceWithText(juce::JSON::toString(report)); };
     if (! loaded.ok())
     {

@@ -96,6 +96,9 @@ public:
     /** Whether the walkthrough waits for a dialog to close (and why). */
     [[nodiscard]] const juce::String& pauseReason() const noexcept { return paused; }
 
+    /** The app's language: the names of the keys in the sidebar follow it. */
+    void setKeyLanguage(const juce::String& language) { keyLanguage = language; }
+
     [[nodiscard]] const Guide& tutorialGuide() const noexcept { return guide; }
     [[nodiscard]] const Walkthrough& tutorialWalkthrough() const noexcept { return walkthrough; }
     [[nodiscard]] TutorialSidebar& sidebarComponent() noexcept { return sidebar; }
@@ -137,6 +140,7 @@ private:
     double noticeUntil = 0.0;
     int seenLost = -1, seenSwitches = 0;
     int listening = -1;
+    juce::String keyLanguage = "de";
     juce::File imageFile;
     juce::Image image;
 };

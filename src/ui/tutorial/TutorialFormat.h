@@ -50,6 +50,10 @@ struct LoadOptions
     cover every text of the file and nothing else. */
 [[nodiscard]] Loaded loadTutorial(const juce::File&, const Catalog& = Catalog::instance(), const juce::String& language = {});
 
+/** Loads a file for the app's language: the translation into it if the file has
+    one, else the file as written (its own language). */
+[[nodiscard]] Loaded loadTutorialForApp(const juce::File&, const Catalog& = Catalog::instance(), const juce::String& appLanguage = {});
+
 /** The JSON pointers of every text for people in a tutorial file ("/title", "/goals/0/tips/1" …). */
 [[nodiscard]] juce::StringArray textPointers(const juce::var& root);
 /** The translation file of a tutorial file for a language. */

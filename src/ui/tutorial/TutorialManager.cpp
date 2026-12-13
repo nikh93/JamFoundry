@@ -44,7 +44,7 @@ TutorialManager::Entry TutorialManager::entryFor(const juce::File& file, bool by
     entry.file = file;
     entry.openedByHand = byHand;
     entry.modified = file.getLastModificationTime();
-    const auto loaded = loadTutorial(file, Catalog::instance(), translationFile(file, lang).existsAsFile() ? lang : juce::String());
+    const auto loaded = loadTutorialForApp(file, Catalog::instance(), lang);
     entry.diagnostics = loaded.diagnostics;
     entry.catalogTooNew = std::any_of(loaded.diagnostics.begin(), loaded.diagnostics.end(),
                                       [](const Diagnostic& d) { return d.code == "catalogTooNew"; });
@@ -53,6 +53,11 @@ TutorialManager::Entry TutorialManager::entryFor(const juce::File& file, bool by
         entry.id = loaded.tutorial->id;
         entry.title = loaded.tutorial->title;
         entry.chapter = loaded.tutorial->chapter;
+        entry.authorId = loaded.tutorial->author.id;
+        entry.authorName = loaded.tutorial->author.name;
+        entry.description = loaded.tutorial->description;
+        entry.minutes = loaded.tutorial->minutes;
+        entry.difficulty = loaded.tutorial->difficulty;
         entry.order = loaded.tutorial->order;
         entry.version = loaded.tutorial->version;
         entry.keepsProgressFrom = loaded.tutorial->keepsProgressFrom;
@@ -63,7 +68,9 @@ TutorialManager::Entry TutorialManager::entryFor(const juce::File& file, bool by
     {
         // A broken file still shows under its name (and its id, if it has one).
         const auto root = juce::JSON::parse(file);
-        entry.id = root.getProperty("id", {}).toString();
+        const auto author = root.getProperty("author", {}).getProperty("id", {}).toString();
+        const auto own = root.getProperty("id", {}).toString();
+        entry.id = author.isNotEmpty() && own.isNotEmpty() ? fullId(author, own) : own;
         entry.title = root.getProperty("title", file.getFileName()).toString();
     }
     return entry;
@@ -72,24 +79,30 @@ TutorialManager::Entry TutorialManager::entryFor(const juce::File& file, bool by
 void TutorialManager::rescan()
 {
     list.clear();
-    const auto put = [this](Entry entry)
+    const auto put = [this](Entry entry, int folderIndex)
     {
-        // Only a valid file replaces one with the same id; a broken one is listed beside it.
+        // Only a file opened by hand replaces an entry with the same id (folderIndex < 0); in the folders the first one stays.
         auto existing = std::find_if(list.begin(), list.end(), [&](const Entry& other) { return entry.id.isNotEmpty() && other.id == entry.id; });
-        if (existing != list.end() && entry.valid())
+        if (folderIndex > 0 && entry.valid() && entry.authorId == reservedAuthor)
+            entry.diagnostics.push_back({ Diagnostic::Severity::error, "/author/id", "reservedAuthor",
+                                          text("Der Autor „") + juce::String(reservedAuthor) + text("“ ist den mitgelieferten Tutorials vorbehalten.") });
+        else if (existing != list.end() && entry.valid() && folderIndex >= 0)
+            entry.diagnostics.push_back({ Diagnostic::Severity::error, "/id", "duplicateTutorial",
+                                          text("Die Kennung „") + entry.id + text("“ gibt es schon: ") + existing->file.getFullPathName() });
+        if (existing != list.end() && entry.valid() && folderIndex < 0)
         {
             entry.diagnostics.push_back({ Diagnostic::Severity::warning, "/id", "replacesTutorial",
-                                          text("Ersetzt das Tutorial gleicher Id aus ") + existing->file.getFullPathName() });
+                                          text("Ersetzt das Tutorial gleicher Kennung aus ") + existing->file.getFullPathName() });
             *existing = std::move(entry);
         }
         else
             list.push_back(std::move(entry));
     };
-    for (const auto& folder : folders)
-        for (const auto& file : tutorialFilesIn(folder))
-            put(entryFor(file, false));
+    for (int index = 0; index < folders.size(); ++index)
+        for (const auto& file : tutorialFilesIn(folders[index]))
+            put(entryFor(file, false), index);
     for (const auto& file : handFiles)
-        put(entryFor(file, true));
+        put(entryFor(file, true), -1);
     sort();
     crossCheck();
     times = fileTimes();
@@ -106,7 +119,7 @@ void TutorialManager::crossCheck()
         for (int index = 0; index < entry.after.size(); ++index)
             if (find(entry.after[index]) == nullptr)
                 entry.diagnostics.push_back({ Diagnostic::Severity::warning, "/after/" + juce::String(index), "unknownTutorial",
-                                              text("Kein Tutorial mit der Id „") + entry.after[index] + text("“: die Empfehlung entfällt.") });
+                                              text("Kein Tutorial mit der Kennung „") + entry.after[index] + text("“: die Empfehlung entfällt.") });
         if (entry.offerAfterSetup)
         {
             if (offered != nullptr)
@@ -231,9 +244,9 @@ const TutorialManager::Entry& TutorialManager::addFile(const juce::File& file)
 Loaded TutorialManager::load(const juce::String& id) const
 {
     if (const auto* entry = find(id))
-        return loadTutorial(entry->file, Catalog::instance(), translationFile(entry->file, lang).existsAsFile() ? lang : juce::String());
+        return loadTutorialForApp(entry->file, Catalog::instance(), lang);
     Loaded none;
-    none.diagnostics.push_back({ Diagnostic::Severity::error, "", "unknownTutorial", text("Kein Tutorial mit der Id „") + id + text("“.") });
+    none.diagnostics.push_back({ Diagnostic::Severity::error, "", "unknownTutorial", text("Kein Tutorial mit der Kennung „") + id + text("“.") });
     return none;
 }
 
@@ -311,6 +324,30 @@ void TutorialManager::readProgress()
         root->setProperty("tutorials", juce::var(new juce::DynamicObject()));
         progressData = juce::var(root);
     }
+    migrateLegacyProgressKeys();
+}
+
+void TutorialManager::migrateLegacyProgressKeys()
+{
+    // Only entries (objects) are tutorials' progress; a key without an author belongs to a shipped tutorial.
+    auto* all = progressData.getProperty("tutorials", {}).getDynamicObject();
+    if (all == nullptr)
+        return;
+    std::vector<juce::Identifier> old;
+    for (const auto& [name, value] : all->getProperties())
+        if (value.getDynamicObject() != nullptr && ! name.toString().containsChar('.'))
+            old.push_back(name);
+    if (old.empty())
+        return;
+    for (const auto& name : old)
+    {
+        const auto moved = juce::Identifier(juce::String(reservedAuthor) + "." + name.toString());
+        const juce::var entry = all->getProperty(name); // a copy: setProperty may move the set's storage
+        if (! all->hasProperty(moved))
+            all->setProperty(moved, entry);
+        all->removeProperty(name);
+    }
+    writeProgress();
 }
 
 void TutorialManager::writeProgress() const

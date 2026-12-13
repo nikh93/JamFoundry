@@ -200,8 +200,8 @@ struct KeyCombo
     bool ctrl = false, shift = false, alt = false;
 
     [[nodiscard]] juce::KeyPress toKeyPress() const;
-    /** The caps in German: { "Strg", "Umschalt", "T" }. */
-    [[nodiscard]] juce::StringArray caps() const;
+    /** The caps in the app's language ("de": { "Strg", "Umschalt", "T" }; any other: English). */
+    [[nodiscard]] juce::StringArray caps(const juce::String& appLanguage = "de") const;
     /** The key names KeyCombo understands besides single letters and digits. */
     static const juce::StringArray& namedKeys();
 };
@@ -327,9 +327,27 @@ struct Practice
     [[nodiscard]] bool changesSomething() const noexcept { return project != Project::current || sound != Sound::current; }
 };
 
-struct Tutorial
+/** Who wrote a tutorial. The id is the author's namespace: "jamfoundry" is
+    reserved for the tutorials shipped with the app. */
+struct Author
 {
     juce::String id;
+    juce::String name;
+};
+
+/** The author id of the shipped tutorials; an import with it is refused. */
+inline constexpr const char* reservedAuthor = "jamfoundry";
+
+struct Tutorial
+{
+    /** The full id "<author.id>.<localId>": key of progress, of --tutorial=, of the
+        import folder and of the practice folder; what `after` names. */
+    juce::String id;
+    juce::String localId;  // the file's "id", unique within the author
+    Author author;
+    juce::String description;
+    int minutes = 10;      // estimated duration
+    juce::String difficulty = "beginner"; // "beginner", "intermediate", "advanced"
     juce::String title;
     juce::String intro;
     juce::String outro;
@@ -340,8 +358,8 @@ struct Tutorial
     int keepsProgressFrom = 1;
     /** The catalog revision the file was written for. */
     int catalog = 1;
-    juce::String language = "de";
-    /** Tutorials recommended before this one (ids). */
+    juce::String language = "de";   // a language tag: "de", "en", "pt-BR" ...
+    /** Tutorials recommended before this one (full ids). */
     juce::StringArray after;
     /** Offered once the first-run assistant is done. */
     bool offerAfterSetup = false;
@@ -371,6 +389,9 @@ public:
     virtual ~ActionRunner() = default;
     virtual bool run(const juce::String& action) = 0;
 };
+
+/** The full id of a tutorial from its author and its own id. */
+[[nodiscard]] inline juce::String fullId(const juce::String& authorId, const juce::String& localId) { return authorId + "." + localId; }
 
 /** "verb:argument" split at the first colon ("open:block:drive" -> "open", "block:drive"). */
 [[nodiscard]] std::pair<juce::String, juce::String> splitAction(const juce::String& action);
