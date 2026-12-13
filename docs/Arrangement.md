@@ -222,10 +222,10 @@ Beides rechnet die Rubber Band Library (R3-Engine, Offline-Modus) im Hintergrund
 
 **Import** (**Strg+I**) oder Dateien per Drag & Drop auf die Timeline ziehen. Mehrere Dateien landen auf neuen Spuren.
 
-- Direkt, ohne Zusatzsoftware: WAV, AIFF, FLAC, Ogg Vorbis, MP3 und unter Windows zusätzlich WMA/Windows-Media-Formate.
+- Direkt, ohne Zusatzsoftware: WAV, AIFF, FLAC, Ogg Vorbis, MP3, unter Windows zusätzlich WMA/Windows-Media-Formate und auf dem Mac zusätzlich AAC/M4A, ALAC und CAF (über Core Audio).
 - **Mit FFmpeg**: AAC/M4A, ALAC, Opus, AC3, APE, WavPack usw. und **Audio aus Videos** (MP4, MOV, MKV, AVI, WebM, WMV, FLV, MPG …). Die Tonspur wird als WAV in den Projektordner (`Audio/`) extrahiert.
 
-FFmpeg wird nicht mitgeliefert. JamFoundry findet `ffmpeg.exe` neben `JamFoundry.exe`, in einem Unterordner `ffmpeg\` bzw. `ffmpeg\bin\`, im `PATH` oder über **Zahnrad → Ordner & Programme → FFmpeg**.
+FFmpeg wird nicht mitgeliefert. JamFoundry findet `ffmpeg.exe` neben `JamFoundry.exe`, in einem Unterordner `ffmpeg\` bzw. `ffmpeg\bin\`, im `PATH` oder über **Zahnrad → Ordner & Programme → FFmpeg**. Auf dem Mac sucht es zusätzlich in den Ordnern von Homebrew und MacPorts (`brew install ffmpeg` genügt).
 
 ## Export
 
@@ -251,7 +251,8 @@ Während des Exports ersetzt ein Fortschrittsbalken die Buttons Import/Export (b
 - Ein Projekt ist ein Ordner mit `Name.tonproj` (XML) und dem Unterordner `Audio/` für Aufnahmen und extrahierte Audiodateien. Importierte Dateien außerhalb des Projekts werden referenziert.
 - **Projekt → Speichern / Speichern unter / Öffnen / Neues Projekt.** Bei „Speichern unter“ werden die Dateien aus `Audio/` mitkopiert.
 - Neue Projekte liegen unter `Dokumente\JamFoundry\Projekte\`. Beim Beenden und beim Projektwechsel wird automatisch gespeichert. Das zuletzt geöffnete Projekt wird beim Start wieder geladen.
-- `JamFoundry.exe Pfad\zum\Projekt.tonproj` öffnet ein Projekt direkt, z. B. per Dateizuordnung.
+- `JamFoundry.exe Pfad\zum\Projekt.tonproj` öffnet ein Projekt direkt, z. B. per Dateizuordnung. Auf dem Mac öffnet ein Doppelklick auf die `.tonproj` im Finder das Projekt.
+- Projekte sind zwischen Windows, Linux und Mac austauschbar. VST3-Plugins findet JamFoundry auch dann wieder, wenn sie auf dem anderen Rechner in einem anderen Ordner lagen: über die Kennung des Plugins, sonst über Name und Hersteller – vorausgesetzt, das gleiche Plugin ist installiert.
 - Ändert sich die Samplerate des Audiogeräts, bleiben die musikalischen Positionen erhalten und das Audio wird neu geladen.
 
 ## Akkorde (Lead-Sheet)
