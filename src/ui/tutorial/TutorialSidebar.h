@@ -45,6 +45,7 @@ struct SidebarContent
     /** "Tutorial neu beginnen" is offered; "Zurück zum letzten Ziel" only where a checkpoint exists. */
     bool canRestart = false, canGoBack = false;
     juce::String outro;
+    juce::StringArray skipped;     // finished: the titles of the required goals left out
     juce::String nextTutorial;     // finished: the title of the one recommended next
 
     bool operator==(const SidebarContent&) const;

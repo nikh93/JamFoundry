@@ -10,6 +10,7 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
     active = true;
     states.assign(current.goals.size(), GoalState::open);
     begun.assign(current.goals.size(), false);
+    needsChecked.assign(current.goals.size(), false);
     totals.clear();
     memory = {};
     memory.observe(probe.arrangement(), true);
@@ -31,6 +32,11 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
         else if (! unmetRequirements(spec.needs, context(probe)).isEmpty())
             states[static_cast<size_t>(goal)] = GoalState::skipped;
     }
+    // Optional goals in front of a reached one were passed by (the saved list holds required goals only).
+    if (const auto last = std::find(states.rbegin(), states.rend(), GoalState::reached); last != states.rend())
+        for (auto goal = static_cast<int>(states.rend() - last) - 1; goal-- > 0;)
+            if (states[static_cast<size_t>(goal)] == GoalState::open && current.goals[static_cast<size_t>(goal)].optional)
+                states[static_cast<size_t>(goal)] = GoalState::skipped;
     for (int goal = 0; goal < numGoals(); ++goal)
     {
         const auto& spec = current.goals[static_cast<size_t>(goal)];
@@ -49,6 +55,7 @@ void Guide::lose(int goal, const Probe& probe)
 {
     const auto& spec = current.goals[static_cast<size_t>(goal)];
     states[static_cast<size_t>(goal)] = GoalState::open;
+    needsChecked[static_cast<size_t>(goal)] = false;
     for (const auto& entry : spec.remember)
         memory.remembered.erase(entry.name);
     lastLostGoal = goal;
@@ -89,12 +96,18 @@ juce::StringArray Guide::reachedIds() const
     return ids;
 }
 
+juce::StringArray Guide::skippedIds() const
+{
+    juce::StringArray ids;
+    for (int goal = 0; goal < numGoals(); ++goal)
+        if (states[static_cast<size_t>(goal)] == GoalState::skipped && ! current.goals[static_cast<size_t>(goal)].optional)
+            ids.add(current.goals[static_cast<size_t>(goal)].id);
+    return ids;
+}
+
 Progress Guide::progress() const
 {
-    Progress now { reachedIds(), memory.remembered, isFinished() };
-    for (int goal = 0; goal < numGoals(); ++goal)
-        if (states[static_cast<size_t>(goal)] == GoalState::skipped)
-            now.skipped.add(current.goals[static_cast<size_t>(goal)].id);
+    Progress now { reachedIds(), memory.remembered, isFinished(), skippedIds() };
     now.added = memory.added;
     if (currentIndex >= 0)
     {
@@ -182,12 +195,23 @@ bool Guide::tick(const Probe& probe)
 void Guide::updateCurrent(const Probe& probe)
 {
     auto next = -1;
-    for (int goal = 0; goal < numGoals(); ++goal)
-        if (states[static_cast<size_t>(goal)] == GoalState::open)
+    for (int goal = 0; goal < numGoals() && next < 0; ++goal)
+    {
+        auto& goalState = states[static_cast<size_t>(goal)];
+        if (goalState != GoalState::open)
+            continue;
+        // The goal is up: its requirements count now, not only at the start (a plugin may be gone since).
+        if (! needsChecked[static_cast<size_t>(goal)])
         {
-            next = goal;
-            break;
+            needsChecked[static_cast<size_t>(goal)] = true;
+            if (! unmetRequirements(current.goals[static_cast<size_t>(goal)].needs, context(probe)).isEmpty())
+            {
+                goalState = GoalState::skipped;
+                continue;
+            }
         }
+        next = goal;
+    }
     if (next != currentIndex)
         tips = 0;
     currentIndex = next;

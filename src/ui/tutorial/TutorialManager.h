@@ -62,15 +62,18 @@ public:
     void setLanguage(const juce::String&);
     [[nodiscard]] const juce::String& language() const noexcept { return lang; }
 
-    /** Looks for added, removed and changed files (hot reload while writing a
-        tutorial); rescans if there are any and returns the ids whose file changed. */
+    /** Looks for changed files among those opened by hand for this session (hot
+        reload while writing a tutorial; the folders are not watched, the menu
+        rescans them); rescans if there are any and returns the ids whose file changed. */
     juce::StringArray poll();
+    /** Whether any file was opened by hand, so polling has something to watch. */
+    [[nodiscard]] bool watchesFiles() const noexcept { return ! handFiles.empty(); }
 
     // Order between tutorials -----------------------------------------------------
     /** The tutorial to recommend once `id` is done: one that names it in
         "after", is not finished and whose other prerequisites are; empty if none. */
     [[nodiscard]] juce::String recommendedAfter(const juce::String& id) const;
-    /** The titles of the tutorials `id` names in "after" that are not finished. */
+    /** The ids of the tutorials `id` names in "after" that exist and are not finished. */
     [[nodiscard]] juce::StringArray missingBefore(const juce::String& id) const;
     /** The tutorial offered after the first-run assistant: offered, valid,
         never started; the lowest order wins. Empty if none. */
@@ -86,6 +89,10 @@ public:
     {
         int version = 0;
         juce::Time when;
+        /** The required goals that were skipped when it was finished (ids). */
+        juce::StringArray skipped;
+        /** Finished, but not every goal was reached. */
+        [[nodiscard]] bool withSkipped() const noexcept { return ! skipped.isEmpty(); }
     };
 
     /** Finished once (and not by a version older than keepsProgressFrom), else
@@ -125,6 +132,7 @@ private:
     [[nodiscard]] juce::var tutorialData(const juce::String& id) const;
     [[nodiscard]] juce::DynamicObject& tutorialsObject() const;
     void crossCheck();
+    [[nodiscard]] bool reachesItself(const Entry&) const;
     [[nodiscard]] std::map<juce::String, juce::Time> fileTimes() const;
 
     juce::File progress;
