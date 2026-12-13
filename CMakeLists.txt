@@ -139,6 +139,8 @@ target_sources(JamFoundry PRIVATE
     src/ui/tutorial/TutorialModel.h
     src/ui/tutorial/Guide.cpp
     src/ui/tutorial/Guide.h
+    src/ui/tutorial/Checkpoints.cpp
+    src/ui/tutorial/Checkpoints.h
     src/ui/tutorial/Catalog.cpp
     src/ui/tutorial/Catalog.h
     src/ui/tutorial/TutorialFormat.cpp
@@ -149,6 +151,12 @@ target_sources(JamFoundry PRIVATE
     src/ui/tutorial/TutorialPackage.h
     src/ui/tutorial/UsageLog.cpp
     src/ui/tutorial/UsageLog.h
+    src/ui/tutorial/Markup.cpp
+    src/ui/tutorial/Markup.h
+    src/ui/tutorial/GifDecoder.cpp
+    src/ui/tutorial/GifDecoder.h
+    src/ui/tutorial/RichText.cpp
+    src/ui/tutorial/RichText.h
     src/ui/tutorial/Anchors.cpp
     src/ui/tutorial/Anchors.h
     src/ui/tutorial/Spotlight.cpp
@@ -401,13 +409,17 @@ if (JAMFOUNDRY_BUILD_TESTS)
         tests/SetupTests.cpp
         tests/UpdateTests.cpp
         tests/TutorialTests.cpp
+        tests/TutorialContentTests.cpp
         src/ui/tutorial/TutorialModel.cpp
         src/ui/tutorial/Guide.cpp
+        src/ui/tutorial/Checkpoints.cpp
         src/ui/tutorial/Catalog.cpp
         src/ui/tutorial/TutorialFormat.cpp
         src/ui/tutorial/TutorialManager.cpp
         src/ui/tutorial/TutorialPackage.cpp
         src/ui/tutorial/UsageLog.cpp
+        src/ui/tutorial/Markup.cpp
+        src/ui/tutorial/GifDecoder.cpp
         src/update/UpdateLogic.cpp
         src/audio/setup/SetupLogic.cpp
         src/audio/plugins/PluginCatalog.cpp

@@ -24,8 +24,9 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `Anchors.h` | Registry der Anker (Bauteile, gezeichnete Flächen, Menüeinträge) und Aktionen; Ereignisse mit `tutorial::post` |
 | `Spotlight.h` | Schleier, Ring und Sprechblase über dem Fenster des Ankers |
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
+| `Markup.h`, `RichText.h`, `GifDecoder.h` | Auszeichnung der Texte (Prüfung ohne Oberfläche), ihr Satz für Sidebar und Sprechblase, GIF-Dekoder |
 | `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
-| `TutorialPackage.h` | Pakete (`<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackage` (entpacken, prüfen, Dateiliste), `writePackage`, `installPackage` nach `tutorials/<id>/`, `removeInstalled`; ohne Oberfläche |
+| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`; ohne Oberfläche |
 | `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
 | `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
 
@@ -127,29 +128,61 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 - `enterPractice` merkt sich den Sound des Nutzers immer, sobald sich Projekt oder Sound ändern, und
   setzt ihn beim Verlassen zurück.
 
+## Fortsetzen, Neu beginnen, Rücksprung
+
+- `Progress` trägt den ganzen Durchgang (`skipped`, `added`, `currentGoal`, `tips`, `projectPath`);
+  `progressToVar`/`progressFromVar` (`Checkpoints.h`) schreiben und lesen ihn, für das `run` der
+  Fortschrittsdatei wie für die Rücksprungpunkte. `Probe::projectPath()` liefert den Pfad der
+  Projektdatei (stabil über Neustarts, anders als `projectIdentity`).
+- `TutorialManager::resumeOffer`/`setResumeOffer`/`clearResumeOffer`: das Feld `resume` der
+  Fortschrittsdatei; `MainComponent::offerTutorialResume` fragt nach dem Intro.
+- `MainComponent::startTutorial` prüft Übungsdatei und Projektpfad (Frage „Dieses Projekt öffnen /
+  Hier neu beginnen“), dann `launchTutorial`. `restartTutorial` und `goBackInTutorial` hängen an den
+  Sidebar-Knöpfen (`TutorialHost::onRestart`, `onGoBack`, `canGoBack`).
+- `Checkpoints` (ohne Komponenten) führt `checkpoints/index.json`; die App schreibt das Projekt mit
+  `ArrangementController::saveCopy` in den Ordner je Ziel und stellt es wieder her, indem sie es
+  über die Projektdatei der Übung kopiert und öffnet.
+
 ## Ordner, Ersetzen, Fortschritt
 
 - `TutorialManager::setFolders`: erst `resources/tutorials`, dann `tutorials` im Einstellungsordner
   (`MainComponent::tutorialUserFolder`); je Ordner die Dateien darin und eine Ebene darunter, wo
-  importierte Tutorials als `<id>/` liegen. Ordner mit `.` am Anfang (`.importing-<id>` während
+  importierte Tutorials als `<autor>.<id>/` liegen. Ordner mit `.` am Anfang (`.importing-<autor>.<id>` während
   eines Imports) werden übergangen.
 - Import (`importTutorials`): `readPackage` in einen temporären Ordner → bei Fehlern Dialog, nichts
-  kopiert → bei gleicher importierter `id` Rückfrage → `installPackage` (erst `.importing-<id>`
-  füllen, dann gegen `<id>` tauschen) → `rescan` → „Jetzt starten“. Protokoll: Ereignis `imported`.
+  kopiert → Rückfrage mit Titel, Autor, Dauer, Schwierigkeit und Beschreibung (bei gleicher Kennung mit beiden Versionen) → `installPackage` (erst `.importing-<autor>.<id>`
+  füllen, dann gegen `<autor>.<id>` tauschen) → `rescan` → „Jetzt starten“. Protokoll: Ereignis `imported`.
   Spezifikation: `docs/Tutorial-Format.md`, Abschnitt 16.
-- Eine gültige spätere Datei ersetzt eine frühere mit gleicher `id` (Warnung `replacesTutorial`).
+- Doppelte Kennung in den Ordnern: die erste Datei bleibt, die spätere gilt als fehlerhaft (`duplicateTutorial`); der Autor `jamfoundry` außerhalb des ersten Ordners ebenso (`reservedAuthor`). Nur eine für die Sitzung geöffnete Datei ersetzt eine gleiche Kennung (Warnung `replacesTutorial`). Ist die geöffnete Fassung älter als die ersetzte, oder liegt in den Ordnern eine neuere Fassung unter derselben Kennung, die nicht gilt, warnt der Manager (`olderVersion`).
   Eine fehlerhafte ersetzt nie und steht im Menü unter „Fehlerhafte Tutorial-Dateien“.
 - Von Hand geöffnete Dateien (`addFile`) überleben `rescan`.
 - Fortschritt (`Progress`): `TutorialHost::onProgress` meldet erreichte Ziel-Ids, gemerkte Spuren
   und „fertig“; `MainComponent`
   speichert sie (nicht während `--tutorial-preview`). Ein begonnenes Tutorial setzt fort, ein
-  fertiges beginnt neu. „Fortschritt zurücksetzen“ im Tutorial-Menü löscht den Eintrag.
-  `savedProgress` und `status` verwerfen Fortschritt einer Version unter `keepsProgressFrom`.
-- `TutorialManager::poll` (jede Sekunde, solange ein Tutorial läuft) meldet geänderte Dateien;
-  `MainComponent::reloadTutorialFiles` startet das laufende neu, mit seinem Fortschritt.
-- `recommendedAfter`, `missingBefore`, `offerAfterSetup` werten `after` und `offer` aus;
-  `crossCheck` warnt bei unbekannten Ids und doppeltem Angebot.
-- `setLanguage`: lädt Übersetzungen (`<name>.<sprache>.texts.json`), wo es sie gibt.
+  fertiges beginnt neu. Datei: `{"format":1,"tutorials":{<id>:{"run":{…},"completed":{"version","date"}}}}`;
+  `run` ist der Durchgang (hier kommt später der volle Zustand hinein), `completed` bleibt davon
+  getrennt (`completion`, `status`). `saveProgress` mit `finished` macht aus dem Durchgang den
+  Abschluss; `resetRun` löscht nur den Durchgang, `resetProgress` beides („Fortschritt
+  zurücksetzen“). `savedProgress`, `completion` und `status` verwerfen Gespeichertes einer Version
+  unter `keepsProgressFrom`. Lesen: `readProgress` (nicht lesbar oder neueres `format` →
+  `tutorial-progress.broken.json`; Dateien ohne `format` gehen durch `upgradeLegacyProgress`, dort
+  hängen weitere Umschreibungen ein); Warnungen gehen an den Rückruf des Konstruktors (Log).
+- Projektidentität (`Probe::projectIdentity`): `ArrangementController::projectGeneration`, steigt
+  bei Neu und Öffnen, nicht bei Speichern unter.
+- `MainComponent::startTutorial` lädt und prüft `requires`, erst dann endet ein laufendes Tutorial.
+- `TutorialManager::poll` (jede Sekunde, solange ein Tutorial läuft) meldet geänderte Dateien, aber nur
+  die für diese Sitzung geöffneten (`addFile`, samt Übersetzung; ohne solche Dateien tut es nichts,
+  `watchesFiles`). Die Ordner überwacht es nicht, das Menü liest sie neu ein.
+  `MainComponent::reloadTutorialFiles` startet das laufende neu, mit seinem Fortschritt und ohne
+  `prepare` (`TutorialHost::start(…, runPrepare = false)`).
+- `recommendedAfter`, `missingBefore` (liefert Ids), `offerAfterSetup` werten `after` und `offer` aus;
+  `crossCheck` warnt bei unbekannten Ids, `afterCycle` und doppeltem Angebot.
+- `Guide` prüft `requires` eines Ziels beim Start und noch einmal, wenn es an der Reihe ist.
+  `Progress::skipped` (übersprungene nicht optionale Ziele) landet im Abschluss
+  (`Completion::skipped`, `withSkipped()`); die Sidebar zeigt „Fertig!“ und die Titel.
+- Der Anstoß „Tipp“ zählt ab `TutorialHost::lastInput`: globaler Maus-Listener, gedrückte Tasten
+  (alle 100 ms abgefragt) und `noteInput()`.
+- `setLanguage`: lädt Übersetzungen (`<name>.<sprache>.texts.json`), wo es sie gibt (`loadTutorialForApp`: sonst die Ausgangssprache der Datei); `TutorialHost::setKeyLanguage` stellt die Tastennamen der Sidebar auf die App-Sprache. Schlüssel von Fortschritt und Manager ist die vollständige Kennung `<author.id>.<id>`; Fortschritt ohne Autor wird beim ersten Lesen auf `jamfoundry.<id>` umgeschrieben (`migrateLegacyProgressKeys`).
 
 ## Ausprobieren und prüfen
 
@@ -161,7 +194,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `--tutorial-verify=<Ordner> [--tutorial-file=<Datei>]` | Lösungswege mit künstlicher Maus und Tastatur ausführen, `verify.json`, Exit 1, wenn ein Ziel nicht erreicht wird |
 | `--tutorial-anchors=<Ordner>` | Jeden Katalog-Anker mit jedem Wert über seinen Weg öffnen, `anchors.json`, Exit 1, wenn einer fehlt |
 | `--tutorial-language=<sprache>` | Sprache für die Schalter oben |
-| `--tutorial=<id oder Datei>` | Tutorial direkt starten |
+| `--tutorial=<Kennung oder Datei>` | Tutorial direkt starten (Kennung: `autor.id`, z. B. `jamfoundry.rundgang`) |
 
 Ein neuer Anker ist erst fertig, wenn `--tutorial-anchors` ihn findet. Ein Anker, der nur in einem
 Zustand erscheint, den der Nutzer herstellt, bekommt `shownWhen` statt eines Wegs.
@@ -183,3 +216,11 @@ Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprac
 - Eine gemerkte Spur, die der Nutzer löscht, ist weg; Anker und Abfragen über sie gelten dann
   als nicht vorhanden. Mit `lostIf` wird das Ziel dann wieder offen.
 - Hörbeispiele ersetzen die Datei im Dateiplayer der Quelle; danach gilt wieder die vorige Quelle.
+  `asIs` schaltet im Audiothread (`AudioEngine::setFilePassesRig`) nur das Rig aus: Das Mono-Signal
+  des Players geht unverändert auf beide Kanäle; ein atomarer Schalter, ohne Zuteilung.
+- Videos öffnet die Sidebar nur mit `File::startAsProcess()` im Systemprogramm; eingebettet wird nichts.
+- GIFs liest `GifDecoder` (alle Bilder voll komponiert, Grenzen in `GifDecoder.h`); die Sidebar spielt
+  sie mit einem eigenen Takt (30 Hz) und hält ihn an, wenn pausiert, eingeklappt oder nicht sichtbar.
+- Auszeichnung: `Markup` zerlegt und prüft Texte (reine Daten, mit Tests), `RichText` setzt sie für
+  Sidebar und Sprechblase. Links der Sprechblase sind nur unterstrichen (die Ebene lässt Klicks durch).
+  Die App öffnet Links nie ohne Rückfrage (`TutorialHost::openLink`).

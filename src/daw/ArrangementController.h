@@ -209,6 +209,11 @@ public:
     void newProject();
     juce::Result openProject(const juce::File& file);
     juce::Result save();
+    /** Writes the project as it is now to another file without changing which
+        project is open or its unsaved mark. Audio files are named relative to
+        the open project's folder, so the copy is opened from there (copied over
+        the project file) or not at all. */
+    juce::Result saveCopy(const juce::File& copy);
     /** Saves under another name; recordings move along into its Audio folder.
         collectAll: also files imported from elsewhere (Audio/Import), so the
         project folder holds everything it plays. */
@@ -216,6 +221,10 @@ public:
     /** Files the project plays from outside its folder (imported, not copied). */
     [[nodiscard]] juce::Array<juce::File> filesOutsideProject() const;
     [[nodiscard]] juce::File projectFile() const noexcept { return project; }
+    /** Counts the projects opened or started anew in this session: rises on
+        newProject and a successful openProject, never on saveAs (the same
+        project under another name). */
+    [[nodiscard]] int projectGeneration() const noexcept { return generation; }
     [[nodiscard]] bool hasUnsavedChanges() const noexcept { return dirty; }
     /** For changes made directly on a TrackMixer (volume, pan, mute, solo). */
     void markDirty() noexcept { dirty = true; }
@@ -237,6 +246,8 @@ public:
     std::function<void(const juce::String&)> onMessage;
 
 private:
+    /** The project as a tree (instrument and chain settings synced first, with the session hooks' state). */
+    juce::ValueTree projectTree();
     void timerCallback() override;
     void afterChange(bool structural);
     void publish();
@@ -306,6 +317,7 @@ private:
     std::vector<char> undoMovesLoop, redoMovesLoop; // the step itself changed the loop: undoing it restores the loop too
     std::unique_ptr<ArrangementState> gestureOrigin;
     juce::File project;
+    int generation = 0;
     bool dirty = false;
     bool countIn = true;
     double latencyOffsetMs = 0.0;

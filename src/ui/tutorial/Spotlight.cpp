@@ -1,5 +1,6 @@
 #include "Spotlight.h"
 
+#include "RichText.h"
 #include "ui/components/AmberTheme.h"
 
 namespace tutorial
@@ -96,7 +97,7 @@ public:
             g.fillPath(arrow);
             g.setColour(Theme::amber());
             Theme::strokeRounded(g, bubble.toFloat().reduced(0.5f), 10.0f, 1.2f);
-            captionLayout().draw(g, bubble.reduced(padding).withHeight(textHeight).toFloat());
+            captionLayout().draw(g, bubble.reduced(padding).withHeight(textHeight).toFloat(), Theme::amberBright());
         }
     }
 
@@ -105,13 +106,10 @@ public:
 private:
     static constexpr int padding = 12, bubbleWidth = 300, gap = 14, buttonHeight = 26;
 
-    juce::TextLayout captionLayout() const
+    /** The caption with its marks (links are underlined here but not clickable: the layer lets clicks through). */
+    RichText captionLayout() const
     {
-        juce::AttributedString text;
-        text.append(caption, Theme::font(14.0f), Theme::text());
-        juce::TextLayout layout;
-        layout.createLayout(text, static_cast<float>(bubbleWidth - 2 * padding));
-        return layout;
+        return RichText::build(caption, Theme::font(14.0f), Theme::text(), Theme::amberBright(), static_cast<float>(bubbleWidth - 2 * padding), 0.0f);
     }
 
     void layoutBubble()
@@ -122,7 +120,7 @@ private:
         stopButton.setVisible(false);
         if (! target.has_value() || caption.isEmpty())
             return;
-        textHeight = juce::roundToInt(captionLayout().getHeight()) + 2;
+        textHeight = juce::roundToInt(captionLayout().height) + 2;
         const auto height = padding + textHeight + 8 + buttonHeight + padding;
         const auto area = getLocalBounds().reduced(8);
         auto x = juce::jlimit(area.getX(), juce::jmax(area.getX(), area.getRight() - bubbleWidth), target->getCentreX() - bubbleWidth / 2);

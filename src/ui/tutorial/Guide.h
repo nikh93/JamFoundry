@@ -46,6 +46,8 @@ public:
 
     /** Leaves the current goal open and moves on. */
     void skipGoal();
+    /** "Weiter" on a goal that is confirmed by the user: it is reached. False if the current goal is not one. */
+    bool confirmGoal(const Probe&);
 
     /** Tips of the current goal shown so far. */
     [[nodiscard]] int tipsShown() const noexcept { return tips; }
@@ -55,6 +57,8 @@ public:
 
     /** The ids of the goals reached so far (the progress to keep). */
     [[nodiscard]] juce::StringArray reachedIds() const;
+    /** The ids of the required goals that are skipped now. */
+    [[nodiscard]] juce::StringArray skippedIds() const;
     /** Tracks added and remembered during the tutorial. */
     [[nodiscard]] const Memory& tutorialMemory() const noexcept { return memory; }
 
@@ -63,6 +67,7 @@ public:
 
 private:
     void begin(int goal, const Probe&);
+    void reach(int goal, const Probe&);
     void updateCurrent(const Probe&);
     void remember(int goal, const Probe&);
     void lose(int goal, const Probe&);
@@ -72,6 +77,7 @@ private:
     bool active = false;
     std::vector<GoalState> states;
     std::vector<bool> begun;
+    std::vector<bool> needsChecked;   // the goal's requirements were checked since it was last open
     std::map<juce::String, int> totals;
     Memory memory;
     int currentIndex = -1;

@@ -17,8 +17,23 @@ TutorialHost::TutorialHost(juce::Component& parentComponent, const Probe& appPro
     sidebar.onShowMe = [this] { showMe(); };
     sidebar.onSkip = [this] { skip(); };
     sidebar.onNext = [this] { next(); };
+    sidebar.onConfirm = [this] { confirm(); };
+    sidebar.onLink = [this](const juce::String& url)
+    {
+        log("link", guide.currentGoal(), { { "url", url } });
+        if (openLink)
+            openLink(url);
+    };
+    sidebar.onVideo = [this](const juce::File& file)
+    {
+        log("video", guide.currentGoal());
+        if (! file.existsAsFile() || ! file.startAsProcess())
+            showNotice(text("Das Video ließ sich nicht öffnen: ") + file.getFileName());
+    };
     sidebar.onStop = [this] { stopWalkthrough(); };
     sidebar.onClose = [this] { stop(); };
+    sidebar.onRestart = [this] { if (onRestart) onRestart(); };
+    sidebar.onGoBack = [this] { if (onGoBack) onGoBack(); };
     sidebar.onFoldChanged = [this] { if (onLayoutChanged) onLayoutChanged(); };
     sidebar.onListen = [this](int example) { listen(example); };
     sidebar.onManual = [this]
@@ -51,25 +66,28 @@ TutorialHost::TutorialHost(juce::Component& parentComponent, const Probe& appPro
 
 TutorialHost::~TutorialHost()
 {
+    if (listeningToInput)
+        juce::Desktop::getInstance().removeGlobalMouseListener(this);
     setEventSink({});
     stopListening();
     spotlight.hide();
     parent.removeChildComponent(&sidebar);
 }
 
-void TutorialHost::start(Tutorial tutorial, const Progress& resume)
+void TutorialHost::start(Tutorial tutorial, const Progress& resume, bool runPrepare)
 {
     stopWalkthrough();
     stopListening();
-    const auto prepare = tutorial.prepare;
+    const auto prepare = runPrepare ? tutorial.prepare : std::vector<juce::String>();
     guide.start(std::move(tutorial), probe, resume);
-    saved = guide.progress();
+    saved = currentProgress();
     setEventSink([this](const juce::String& event) { guide.post(event); });
     for (const auto& action : prepare)
         actions().run(action);
     confirmedGoal = -1;
+    mediaCache.clear();
     shownGoal = guide.currentGoal();
-    startedAt = goalSince = lastActivity = now();
+    startedAt = goalSince = lastActivity = lastInput = now();
     tipsThisGoal = 0;
     walkthroughThisGoal = nudgedTip = nudgedShowMe = false;
     notice = paused = {};
@@ -80,8 +98,31 @@ void TutorialHost::start(Tutorial tutorial, const Progress& resume)
     sidebar.setVisible(true);
     refreshSidebar();
     startTimerHz(10);
+    if (! listeningToInput)
+    {
+        juce::Desktop::getInstance().addGlobalMouseListener(this);
+        listeningToInput = true;
+    }
     if (onLayoutChanged)
         onLayoutChanged();
+}
+
+void TutorialHost::pollInput() noexcept
+{
+    static const int keys[] = { juce::KeyPress::spaceKey, juce::KeyPress::returnKey, juce::KeyPress::escapeKey, juce::KeyPress::backspaceKey,
+                                juce::KeyPress::deleteKey, juce::KeyPress::tabKey, juce::KeyPress::upKey, juce::KeyPress::downKey,
+                                juce::KeyPress::leftKey, juce::KeyPress::rightKey, juce::KeyPress::homeKey, juce::KeyPress::endKey };
+    if (std::any_of(std::begin(keys), std::end(keys), [](int key) { return juce::KeyPress::isKeyCurrentlyDown(key); }))
+        return noteInput();
+    for (int key = 'A'; key <= 'Z'; ++key)
+        if (juce::KeyPress::isKeyCurrentlyDown(key))
+            return noteInput();
+    for (int key = '0'; key <= '9'; ++key)
+        if (juce::KeyPress::isKeyCurrentlyDown(key))
+            return noteInput();
+    for (int key = juce::KeyPress::F1Key; key <= juce::KeyPress::F12Key; ++key)
+        if (juce::KeyPress::isKeyCurrentlyDown(key))
+            return noteInput();
 }
 
 void TutorialHost::stop()
@@ -93,6 +134,11 @@ void TutorialHost::stop()
     log(finished ? "closed" : "stopped", goal, { { "seconds", juce::roundToInt((now() - startedAt) / 1000.0) }, { "reached", guide.numReached() } });
     const auto ended = guide.tutorial();
     stopTimer();
+    if (listeningToInput)
+    {
+        juce::Desktop::getInstance().removeGlobalMouseListener(this);
+        listeningToInput = false;
+    }
     stopWalkthrough();
     stopListening();
     guide.stop();
@@ -170,7 +216,9 @@ void TutorialHost::toggleWalkthrough()
 
 bool TutorialHost::nextIfOffered()
 {
-    if (! walkthrough.isRunning() || ! walkthrough.needsNextButton())
+    if (! walkthrough.isRunning())
+        return confirm();
+    if (! walkthrough.needsNextButton())
         return false;
     next();
     return true;
@@ -184,6 +232,17 @@ void TutorialHost::skip()
     stopWalkthrough();
     guide.skipGoal();
     update();
+}
+
+bool TutorialHost::confirm()
+{
+    const auto goal = guide.currentGoal();
+    if (goal < 0 || ! guide.confirmGoal(probe))
+        return false;
+    log("confirmed", goal, { { "seconds", juce::roundToInt((now() - goalSince) / 1000.0) } });
+    stopWalkthrough();
+    update();
+    return true;
 }
 
 void TutorialHost::next()
@@ -221,7 +280,7 @@ void TutorialHost::listen(int example)
     else
     {
         stopListening();
-        if (playInput && playInput(examples[static_cast<size_t>(example)].file))
+        if (playInput && playInput(examples[static_cast<size_t>(example)].file, examples[static_cast<size_t>(example)].asIs))
         {
             listening = example;
             log("listen", goal, { { "label", examples[static_cast<size_t>(example)].label } });
@@ -378,8 +437,10 @@ void TutorialHost::update()
     if (goal >= 0 && ! walkthrough.isRunning())
     {
         const auto idleSeconds = (now() - lastActivity) / 1000.0;
+        // The tip is offered after a pause in the user's own input, not since the goal began.
+        const auto inputIdleSeconds = (now() - lastInput) / 1000.0;
         const auto& nudge = nudgeFor(goal);
-        if (! nudgedTip && guide.hasMoreTips() && idleSeconds > nudge.tipAfterSeconds)
+        if (! nudgedTip && guide.hasMoreTips() && inputIdleSeconds > nudge.tipAfterSeconds)
         {
             nudgedTip = true;
             log("nudge", goal, { { "kind", "tip" } });
@@ -395,8 +456,8 @@ void TutorialHost::update()
     if (notice.isNotEmpty() && now() > noticeUntil)
         notice = {};
     // Progress is kept as soon as it changes (reached goals, remembered tracks, finished).
-    auto progress = guide.progress();
-    if (progress.reached != saved.reached || progress.remembered != saved.remembered || progress.finished != saved.finished)
+    auto progress = currentProgress();
+    if (progress != saved)
     {
         if (progress.finished && ! saved.finished)
             log("finished", -1, { { "seconds", juce::roundToInt((now() - startedAt) / 1000.0) } });
@@ -405,6 +466,13 @@ void TutorialHost::update()
             onProgress(guide.tutorial(), saved);
     }
     refreshSidebar();
+}
+
+Progress TutorialHost::currentProgress() const
+{
+    auto progress = guide.progress();
+    progress.projectPath = probe.projectPath();
+    return progress;
 }
 
 void TutorialHost::showCurrentStep()
@@ -423,6 +491,45 @@ void TutorialHost::showCurrentStep()
         spotlight.hide();
     else
         spotlight.show(anchor, caption, withNext);
+}
+
+const SidebarContent::Media& TutorialHost::cachedMedia(const juce::File& file)
+{
+    const auto key = file.getFullPathName();
+    if (const auto found = mediaCache.find(key); found != mediaCache.end())
+        return found->second;
+    SidebarContent::Media media;
+    if (file.existsAsFile())
+    {
+        if (file.getFileExtension() == ".gif")
+            if (auto animation = decodeGif(file); animation != nullptr)
+            {
+                media.image = animation->frames.front().image;
+                // One frame only: nothing to play.
+                if (animation->frames.size() > 1)
+                    media.animation = std::move(animation);
+            }
+        if (! media.image.isValid())
+            media.image = juce::ImageFileFormat::loadFrom(file);
+    }
+    return mediaCache.emplace(key, std::move(media)).first->second;
+}
+
+void TutorialHost::fillMedia(std::vector<SidebarContent::Media>& out, const juce::File& image, const juce::String& alt, const Video& video)
+{
+    if (image != juce::File())
+    {
+        auto media = cachedMedia(image);
+        media.alt = alt;
+        out.push_back(std::move(media));
+    }
+    if (! video.isEmpty())
+    {
+        auto media = cachedMedia(video.poster);
+        media.alt = video.alt;
+        media.video = video.file;
+        out.push_back(std::move(media));
+    }
 }
 
 void TutorialHost::refreshSidebar()
@@ -445,13 +552,14 @@ void TutorialHost::refreshSidebar()
             case Guide::GoalState::skipped: state = SidebarContent::GoalState::skipped; break;
             case Guide::GoalState::open: state = index == current ? SidebarContent::GoalState::current : SidebarContent::GoalState::open; break;
         }
-        content.goals.push_back({ goal.title, state, goal.optional, index == confirmedGoal });
+        const auto showNote = state == SidebarContent::GoalState::reached && index == guide.lastReached() && goal.reachedText.isNotEmpty();
+        content.goals.push_back({ goal.title, state, goal.optional, index == confirmedGoal, showNote ? goal.reachedText : juce::String() });
     }
-    const auto keyCaps = [](const std::vector<KeyCombo>& keys)
+    const auto keyCaps = [this](const std::vector<KeyCombo>& keys)
     {
         std::vector<juce::StringArray> caps;
         for (const auto& key : keys)
-            caps.push_back(key.caps());
+            caps.push_back(key.caps(keyLanguage));
         return caps;
     };
     if (current >= 0)
@@ -459,13 +567,8 @@ void TutorialHost::refreshSidebar()
         const auto& goal = tutorial.goals[static_cast<size_t>(current)];
         content.goalText = goal.text;
         content.keys = keyCaps(goal.keys);
-        if (goal.image != imageFile)
-        {
-            imageFile = goal.image;
-            image = imageFile.existsAsFile() ? juce::ImageFileFormat::loadFrom(imageFile) : juce::Image();
-        }
-        content.image = image;
-        content.imageText = goal.imageText;
+        fillMedia(content.media, goal.image, goal.imageText, goal.video);
+        content.confirmable = goal.confirmed;
         for (const auto& example : goal.listen)
             content.listen.add(example.label);
         content.listening = listening;
@@ -477,6 +580,8 @@ void TutorialHost::refreshSidebar()
         content.nudgeTip = nudgedTip && content.moreTips && ! walkthrough.isRunning();
         content.nudgeShowMe = nudgedShowMe && content.canShow && ! walkthrough.isRunning();
     }
+    content.canRestart = static_cast<bool>(onRestart);
+    content.canGoBack = onGoBack && canGoBack && canGoBack();
     content.paused = paused.isNotEmpty();
     content.notice = content.paused ? paused : notice;
     if (walkthrough.isRunning() && walkthroughGoal == current)
@@ -488,6 +593,7 @@ void TutorialHost::refreshSidebar()
         {
             content.stepCaption = hint->caption;
             content.stepKeys = keyCaps(hint->keys);
+            fillMedia(content.stepMedia, hint->image, hint->imageText, hint->video);
         }
         content.stepNeedsNext = walkthrough.needsNextButton();
         content.stepOffScreen = walkthrough.anchorMissing();
@@ -495,6 +601,10 @@ void TutorialHost::refreshSidebar()
     content.finished = guide.isFinished();
     if (content.finished)
     {
+        for (const auto& id : guide.skippedIds())
+            for (const auto& goal : tutorial.goals)
+                if (goal.id == id)
+                    content.skipped.add(goal.title);
         content.outro = tutorial.outro;
         if (recommendNext && onNextTutorial)
             content.nextTutorial = recommendNext(tutorial);

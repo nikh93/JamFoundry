@@ -10,10 +10,12 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
     active = true;
     states.assign(current.goals.size(), GoalState::open);
     begun.assign(current.goals.size(), false);
+    needsChecked.assign(current.goals.size(), false);
     totals.clear();
     memory = {};
     memory.observe(probe.arrangement(), true);
     memory.remembered = resume.remembered;
+    memory.added = resume.added;
     tips = 0;
     lastReachedGoal = -1;
     lastLostGoal = -1;
@@ -25,9 +27,16 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
         const auto& spec = current.goals[static_cast<size_t>(goal)];
         if (resume.reached.contains(spec.id))
             states[static_cast<size_t>(goal)] = GoalState::reached;
+        else if (resume.skipped.contains(spec.id))
+            states[static_cast<size_t>(goal)] = GoalState::skipped;
         else if (! unmetRequirements(spec.needs, context(probe)).isEmpty())
             states[static_cast<size_t>(goal)] = GoalState::skipped;
     }
+    // Optional goals in front of a reached one were passed by (the saved list holds required goals only).
+    if (const auto last = std::find(states.rbegin(), states.rend(), GoalState::reached); last != states.rend())
+        for (auto goal = static_cast<int>(states.rend() - last) - 1; goal-- > 0;)
+            if (states[static_cast<size_t>(goal)] == GoalState::open && current.goals[static_cast<size_t>(goal)].optional)
+                states[static_cast<size_t>(goal)] = GoalState::skipped;
     for (int goal = 0; goal < numGoals(); ++goal)
     {
         const auto& spec = current.goals[static_cast<size_t>(goal)];
@@ -37,12 +46,16 @@ void Guide::start(Tutorial next, const Probe& probe, const Progress& resume)
             spec.lostIf->start(context(probe));
     }
     updateCurrent(probe);
+    // Going on at the same goal: its tips stay shown.
+    if (currentIndex >= 0 && resume.currentGoal == current.goals[static_cast<size_t>(currentIndex)].id)
+        tips = juce::jlimit(0, static_cast<int>(current.goals[static_cast<size_t>(currentIndex)].tips.size()), resume.tips);
 }
 
 void Guide::lose(int goal, const Probe& probe)
 {
     const auto& spec = current.goals[static_cast<size_t>(goal)];
     states[static_cast<size_t>(goal)] = GoalState::open;
+    needsChecked[static_cast<size_t>(goal)] = false;
     for (const auto& entry : spec.remember)
         memory.remembered.erase(entry.name);
     lastLostGoal = goal;
@@ -83,9 +96,25 @@ juce::StringArray Guide::reachedIds() const
     return ids;
 }
 
+juce::StringArray Guide::skippedIds() const
+{
+    juce::StringArray ids;
+    for (int goal = 0; goal < numGoals(); ++goal)
+        if (states[static_cast<size_t>(goal)] == GoalState::skipped && ! current.goals[static_cast<size_t>(goal)].optional)
+            ids.add(current.goals[static_cast<size_t>(goal)].id);
+    return ids;
+}
+
 Progress Guide::progress() const
 {
-    return { reachedIds(), memory.remembered, isFinished() };
+    Progress now { reachedIds(), memory.remembered, isFinished(), skippedIds() };
+    now.added = memory.added;
+    if (currentIndex >= 0)
+    {
+        now.currentGoal = current.goals[static_cast<size_t>(currentIndex)].id;
+        now.tips = tips;
+    }
+    return now;
 }
 
 void Guide::remember(int goal, const Probe& probe)
@@ -147,31 +176,56 @@ bool Guide::tick(const Probe& probe)
             continue;
         if (current.goals[static_cast<size_t>(goal)].done.holds(ctx))
         {
-            goalState = GoalState::reached; // also a skipped goal that is reached after all
-            lastReachedGoal = goal;
-            remember(goal, probe);
-            if (const auto& lostIf = current.goals[static_cast<size_t>(goal)].lostIf)
-                lostIf->start(context(probe));
+            reach(goal, probe);
             changed = true;
-            // Optional goals in front of a reached one are passed by.
-            for (int earlier = 0; earlier < goal; ++earlier)
-                if (states[static_cast<size_t>(earlier)] == GoalState::open && current.goals[static_cast<size_t>(earlier)].optional)
-                    states[static_cast<size_t>(earlier)] = GoalState::skipped;
         }
     }
     updateCurrent(probe);
     return changed || before != currentIndex;
 }
 
+void Guide::reach(int goal, const Probe& probe)
+{
+    states[static_cast<size_t>(goal)] = GoalState::reached; // also a skipped goal that is reached after all
+    lastReachedGoal = goal;
+    remember(goal, probe);
+    if (const auto& lostIf = current.goals[static_cast<size_t>(goal)].lostIf)
+        lostIf->start(context(probe));
+    // Optional goals in front of a reached one are passed by.
+    for (int earlier = 0; earlier < goal; ++earlier)
+        if (states[static_cast<size_t>(earlier)] == GoalState::open && current.goals[static_cast<size_t>(earlier)].optional)
+            states[static_cast<size_t>(earlier)] = GoalState::skipped;
+}
+
+bool Guide::confirmGoal(const Probe& probe)
+{
+    if (! active || currentIndex < 0 || ! current.goals[static_cast<size_t>(currentIndex)].confirmed)
+        return false;
+    reach(currentIndex, probe);
+    updateCurrent(probe);
+    return true;
+}
+
 void Guide::updateCurrent(const Probe& probe)
 {
     auto next = -1;
-    for (int goal = 0; goal < numGoals(); ++goal)
-        if (states[static_cast<size_t>(goal)] == GoalState::open)
+    for (int goal = 0; goal < numGoals() && next < 0; ++goal)
+    {
+        auto& goalState = states[static_cast<size_t>(goal)];
+        if (goalState != GoalState::open)
+            continue;
+        // The goal is up: its requirements count now, not only at the start (a plugin may be gone since).
+        if (! needsChecked[static_cast<size_t>(goal)])
         {
-            next = goal;
-            break;
+            needsChecked[static_cast<size_t>(goal)] = true;
+            if (! unmetRequirements(current.goals[static_cast<size_t>(goal)].needs, context(probe)).isEmpty())
+            {
+                goalState = GoalState::skipped;
+                continue;
+            }
         }
+        next = goal;
+    }
     if (next != currentIndex)
         tips = 0;
     currentIndex = next;

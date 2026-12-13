@@ -57,8 +57,11 @@ public:
     [[nodiscard]] virtual bool audioInput() const { return false; }
     /** A VST3 plugin of this name is known to the plugin catalog. */
     [[nodiscard]] virtual bool hasPlugin(const juce::String&) const { return false; }
-    /** Changes when another project is opened or a new one begun (its file). */
+    /** Changes when another project is opened or a new one begun, not when the
+        same project is saved under another name. */
     [[nodiscard]] virtual juce::String projectIdentity() const { return {}; }
+    /** The open project's file, stable across restarts (the identity above is not); empty if it has none. */
+    [[nodiscard]] virtual juce::String projectPath() const { return {}; }
 };
 
 /** What a running tutorial keeps about the project: the tracks that were added
@@ -73,13 +76,27 @@ struct Memory
     void observe(const daw::ArrangementState&, bool initial);
 };
 
-/** What is kept of a tutorial between sessions: the goals reached, the
-    tracks remembered by name, and whether it was finished. */
+/** What is kept of a tutorial run between sessions: the goals reached, the
+    tracks remembered by name, and whether it was finished; then the rest of
+    the run's state. Measurements (changed, increased, decreased, event) are
+    not kept: they begin anew when the run goes on. */
 struct Progress
 {
     juce::StringArray reached;
     std::map<juce::String, juce::Uuid> remembered;
     bool finished = false;
+    /** The required goals that are skipped (by the user, or because their requirements
+        were not met): a finished tutorial with some is "finished with skipped goals". */
+    juce::StringArray skipped;
+    /** The tracks that appeared during the run, oldest first (the selection "added"). */
+    std::vector<juce::Uuid> added;
+    /** The current goal (empty when none is open) and the tips shown for it. */
+    juce::String currentGoal;
+    int tips = 0;
+    /** The project file the run belongs to; empty if it had none. */
+    juce::String projectPath;
+
+    bool operator==(const Progress&) const = default;
 };
 
 /** Which track a reference means. */
@@ -199,10 +216,20 @@ struct KeyCombo
     bool ctrl = false, shift = false, alt = false;
 
     [[nodiscard]] juce::KeyPress toKeyPress() const;
-    /** The caps in German: { "Strg", "Umschalt", "T" }. */
-    [[nodiscard]] juce::StringArray caps() const;
+    /** The caps in the app's language ("de": { "Strg", "Umschalt", "T" }; any other: English). */
+    [[nodiscard]] juce::StringArray caps(const juce::String& appLanguage = "de") const;
     /** The key names KeyCombo understands besides single letters and digits. */
     static const juce::StringArray& namedKeys();
+};
+
+/** A video next to a poster: the sidebar shows the poster with a play button,
+    which opens the file in the system's player. */
+struct Video
+{
+    juce::File file;
+    juce::String alt;
+    juce::File poster;
+    [[nodiscard]] bool isEmpty() const noexcept { return file == juce::File(); }
 };
 
 /** When a walkthrough moves on to its next hint. */
@@ -231,10 +258,13 @@ struct Hint
     std::optional<Condition> skipIf; // already true when the step comes up: left out
     int holdMs = 2500;               // Advance::time
     std::vector<KeyCombo> keys;      // shown as key caps with the caption
+    juce::File image;                // shown in the sidebar under the caption (.png, .jpg, .gif)
+    juce::String imageText;
+    Video video;
 };
 
-/** Something a tutorial or goal needs (an audio input, a plugin): checked
-    when the tutorial starts. */
+/** Something a tutorial or goal needs (an audio input, a plugin): a tutorial's
+    is checked when it starts, a goal's at the start and again when the goal is up. */
 struct Requirement
 {
     Condition check;
@@ -248,11 +278,13 @@ struct Remember
     TrackSelection track;
 };
 
-/** An example to listen to: a DI recording played through the live rig instead of the guitar. */
+/** An example to listen to: a DI recording played through the live rig instead
+    of the guitar, or (asIs) a file played unchanged while the rig is silent. */
 struct Listen
 {
     juce::String label;
     juce::File file;
+    bool asIs = false;
 };
 
 /** When help offers itself while a goal stays open. */
@@ -285,6 +317,10 @@ struct Goal
     juce::String id;
     juce::String title;
     juce::String text;
+    /** Shown in the goal's row when it is reached, until the next goal is reached. */
+    juce::String reachedText;
+    /** Reached when the user presses "Weiter" (done is never true then). */
+    bool confirmed = false;
     /** Shown one after another when the user asks for a tip. */
     std::vector<juce::String> tips;
     /** "Zeig es mir": the controls involved, in order. */
@@ -307,6 +343,7 @@ struct Goal
     std::vector<KeyCombo> keys;
     juce::File image;
     juce::String imageText;      // what the picture shows (alternative text)
+    Video video;
     std::vector<Listen> listen;
     juce::String manualSection;  // a heading of the handbook
     /** For --tutorial-verify only. */
@@ -326,9 +363,27 @@ struct Practice
     [[nodiscard]] bool changesSomething() const noexcept { return project != Project::current || sound != Sound::current; }
 };
 
-struct Tutorial
+/** Who wrote a tutorial. The id is the author's namespace: "jamfoundry" is
+    reserved for the tutorials shipped with the app. */
+struct Author
 {
     juce::String id;
+    juce::String name;
+};
+
+/** The author id of the shipped tutorials; an import with it is refused. */
+inline constexpr const char* reservedAuthor = "jamfoundry";
+
+struct Tutorial
+{
+    /** The full id "<author.id>.<localId>": key of progress, of --tutorial=, of the
+        import folder and of the practice folder; what `after` names. */
+    juce::String id;
+    juce::String localId;  // the file's "id", unique within the author
+    Author author;
+    juce::String description;
+    int minutes = 10;      // estimated duration
+    juce::String difficulty = "beginner"; // "beginner", "intermediate", "advanced"
     juce::String title;
     juce::String intro;
     juce::String outro;
@@ -339,8 +394,8 @@ struct Tutorial
     int keepsProgressFrom = 1;
     /** The catalog revision the file was written for. */
     int catalog = 1;
-    juce::String language = "de";
-    /** Tutorials recommended before this one (ids). */
+    juce::String language = "de";   // a language tag: "de", "en", "pt-BR" ...
+    /** Tutorials recommended before this one (full ids). */
     juce::StringArray after;
     /** Offered once the first-run assistant is done. */
     bool offerAfterSetup = false;
@@ -370,6 +425,9 @@ public:
     virtual ~ActionRunner() = default;
     virtual bool run(const juce::String& action) = 0;
 };
+
+/** The full id of a tutorial from its author and its own id. */
+[[nodiscard]] inline juce::String fullId(const juce::String& authorId, const juce::String& localId) { return authorId + "." + localId; }
 
 /** "verb:argument" split at the first colon ("open:block:drive" -> "open", "block:drive"). */
 [[nodiscard]] std::pair<juce::String, juce::String> splitAction(const juce::String& action);

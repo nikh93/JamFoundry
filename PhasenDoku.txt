@@ -208,3 +208,57 @@ Phase 75 abgeschlossen – Projekt mit Sound und Ansicht, Startzustände für Tu
 - Grenzen: Offene Fenster (Jam-Track, Editoren) gehören nicht zum gespeicherten Zustand; ein Tutorial öffnet sie mit `prepare`. Eigene Modelle und VST3-Plugins müssen auf dem Rechner vorhanden sein.
 - Geprüft unter Linux: Build und Tests (Sitzung im Projekt, ältere Projekte, Speichern mit allen Dateien, Prüfung der Übungsprojekte); in der App ein Startzustand mit Bibliotheks-Ansicht, eingeschaltetem Delay und einem Modell nur über den mitgelieferten Pfad, samt Gegenprobe; gespeicherte Übung enthält Sound und Ansicht; Rundgang-Lösungswege und Vorschau weiter fehlerfrei.
 - Nicht geprüft: Windows-Build, Öffnen und Speichern über die Dateidialoge von Hand.
+
+Phase 76 abgeschlossen – Tutorials: Fehler aus der Prüfung, Fortschrittsdatei
+- „Speichern unter“ gilt nicht mehr als Projektwechsel; „Neu“ und „Öffnen“ tun es immer, auch aus einem ungespeicherten Projekt.
+- Ein erledigtes Tutorial behält sein ✓ und die Empfehlung fürs nächste, auch wenn man es noch einmal öffnet; „einmal abgeschlossen“ (mit Datum) ist vom Durchgang getrennt.
+- Ein Tutorialwechsel beendet das laufende erst, wenn das neue geladen und startbar ist; sonst läuft das alte weiter.
+- Die Fortschrittsdatei hat ein Format-Feld; eine nicht lesbare oder neuere Datei wird als „tutorial-progress.broken.json“ beiseitegelegt, ein fehlgeschlagenes Schreiben steht im Log. Alte Dateien werden beim Lesen umgeschrieben.
+- Grenzen: Die Umschreibung der Schlüssel (Autor) und der volle Durchgangszustand folgen in späteren Phasen.
+- Geprüft unter Linux: Build und alle Tests (neue für Projektzähler, Abschluss und Fortschrittsdatei). Nicht geprüft: Tutorialwechsel von Hand in der Oberfläche, Windows-Build.
+
+Phase 77 abgeschlossen – Fremde Tutorials: Autor, Angaben, Sprachen, Grenzen
+- Jedes Tutorial hat einen Autor und heißt `autor.id` (Rundgang: `jamfoundry.rundgang`). Diese Kennung gilt für Fortschritt, `--tutorial=`, Importordner und Übung; `after` und Übersetzungen nennen sie ebenfalls. Alter Fortschritt wird beim ersten Lesen auf `jamfoundry.<id>` umgeschrieben.
+- Der Autor `jamfoundry` ist den mitgelieferten Tutorials vorbehalten: Ein Import damit scheitert (`reservedAuthor`), und ein Import kann nie ein mitgeliefertes Tutorial ersetzen. Eine zweite Datei mit gleicher Kennung in den Ordnern gilt als fehlerhaft; nur „für diese Sitzung öffnen“ ersetzt.
+- Neue Pflichtfelder Beschreibung, Dauer (Minuten) und Schwierigkeit: Das Menü zeigt Dauer und Stufe, „Über ein Tutorial …“ die Beschreibung, der Import fragt jetzt immer mit Titel, Autor, Dauer, Stufe und Beschreibung. Beschreibung und Autorname lassen sich übersetzen.
+- Die Sprache einer Datei ist ein beliebiges Sprachkürzel; die App zeigt die Fassung in ihrer Sprache, sonst die der Datei. Die Tastennamen der Sidebar folgen der App-Sprache (deutsch oder englisch).
+- Grenzen im Inhalt: 100 Ziele, 50 Schritte und 20 Tipps je Ziel, 4000 Zeichen je Text, Bilder bis 4096 × 4096 Pixel und 10 MB, Hörbeispiele und Animationen (GIF, Video) bis 50 MB.
+- Geprüft unter Linux: Build und Tests (Autor, Pflichtfelder, Kennungen, reservierter Autor, Sprachwahl, Grenzen, Fortschritt umschreiben), Schema neu erzeugt, `--tutorial-check` und `--tutorial-verify` für den Rundgang fehlerfrei.
+- Nicht geprüft: Windows-Build, die Dialoge und das Menü von Hand (nur kompiliert), Hörbeispiele über 50 MB.
+
+Phase 78 abgeschlossen – Tutorials fortsetzen, neu beginnen, zurückspringen
+- Wurde die App mit einem laufenden Tutorial beendet (oder die Übung mit „Später“ verlassen), fragt sie beim nächsten Start nach Intro und Einrichtung einmal „Tutorial fortsetzen?“; ausdrücklich geschlossene Tutorials werden nicht angeboten.
+- Der Durchgang kommt vollständig zurück: erreichte und übersprungene Ziele, hinzugekommene Spuren, aktuelles Ziel mit gezeigten Tipps. Messungen („geändert“, „Ereignis“ …) beginnen nach dem Fortsetzen neu.
+- Im eigenen Projekt fragt die App bei einem anderen offenen Projekt, ob sie das Projekt des Tutorials öffnen oder hier neu beginnen soll; fehlt die Übungsdatei, beginnt das Tutorial neu.
+- „Tutorial neu beginnen“ in Sidebar und Menü verwirft Durchgang, Rücksprungpunkte und Übung; das ✓ bleibt.
+- In Übungen legt die App je erreichtem Ziel einen Rücksprungpunkt an; „Zurück zum letzten Ziel“ stellt den Stand nach Rückfrage her, weitere Druckfolgen gehen ein Ziel weiter zurück, bis zum Start. Im eigenen Projekt gibt es keinen.
+- Grenzen: Gefrorene Spuren können nach dem Rücksprung neu berechnet werden müssen; übersprungene freiwillige Ziele hinter dem letzten erreichten sind nach dem Fortsetzen wieder offen.
+- Geprüft: Tests (Durchgang speichern und lesen, Messungen, Angebot, Rücksprungpunkte). Nicht geprüft: Dialoge, Knöpfe und Rücksprung in der laufenden App.
+
+Phase 79 abgeschlossen – Tutorial-Pakete mit mehreren Tutorials, Robustheit gegen Updates
+- Ein Paket (`*.tutorial.zip`) kann mehrere Tutorials enthalten, je Tutorial ein Ordner, dazu optional `package.json` (Titel, Beschreibung). Die App prüft alle vollständig; ist eines fehlerhaft, wird nichts importiert, und die Befunde stehen je Tutorial.
+- Eine Rückfrage für das ganze Paket nennt je Tutorial „neu“ oder „ersetzt“ mit den Versionen; der Austausch ist ganz oder gar nicht. `after` darf Tutorials desselben Pakets nennen.
+- `--tutorial-pack` nimmt mehrere Dateien (Schalter mehrfach) oder einen Ordner; `--tutorial-check` und `--tutorial-import` berichten je Tutorial. Die Grenzen (2000 Dateien, 1 GB) gelten je Paket; `reservedAuthor` je Tutorial.
+- Ein unbekannter Abschnitt bei „Im Handbuch“ ist nur noch eine Warnung, der Knopf entfällt. Das Handbuch hat feste Abschnitts-Ids (Kommentar am Ende der Überschrift); der Rundgang nennt sie statt der Überschriften.
+- Die Spezifikation sagt zu, dass Katalogeinträge und Abschnitts-Ids nur ergänzt werden; ein Test hält den Stand früherer Katalog-Revisionen fest (`tests/catalog-revisions`).
+- Der Manager warnt mit `olderVersion`, wenn eine für die Sitzung geöffnete Datei älter ist als die ersetzte oder eine neuere Kopie gleicher Kennung nicht gilt.
+- Geprüft: Tests (Pakete, Handbuch-Ids, Katalog-Revisionen, olderVersion), `--tutorial-check` für den Rundgang, Pack/Check/Import eines Zweierpakets unter Linux; nicht geprüft: Rückfrage und Handbuch-Fenster von Hand, Windows.
+
+Phase 80 abgeschlossen – Tutorial-Inhalte: Rückmeldung, Weiter-Ziele, Auszeichnung, Bilder, Video, Klang
+- Tutorial-Texte dürfen **fett**, *kursiv*, Absätze, Listen und Links enthalten. Ein Klick auf einen Link zeigt erst die Adresse und fragt; erst „Öffnen“ startet den Browser. Nicht geschlossene Auszeichnung und Links ohne `https` meldet die Prüfung (`invalidMarkup`); Übersetzungen müssen dieselben Links enthalten.
+- Auch die Beschreibung eines Tutorials darf Auszeichnung tragen (Dialoge zeigen sie ohne Zeichen); der Autorname bleibt reiner Text.
+- Ein Ziel kann eine Rückmeldung (`reached`) tragen, die in seiner Zeile steht, bis das nächste erreicht ist, und mit `{"type": "confirmed"}` nur durch „Weiter“ (auch F4) enden, für Erklärungen und „hör dir das an“.
+- Schritte haben wie Ziele ein Bild; Bilder dürfen GIF sein (eigener Dekoder, Schleife, Knopf „Pause“). Ein Video ist ein Vorschaubild mit Abspielknopf, der es im Abspielprogramm des Systems öffnet; eingebettet wird nichts.
+- Hörbeispiele haben das Pflichtfeld `play`: `throughRig` wie bisher, `asIs` spielt die Datei unverändert und schaltet das Rig solange stumm (ein atomarer Schalter im Audiothread).
+- Grenzen: GIFs, Videos und Vorschaubilder fallen unter die Inhaltsgrenzen aus Phase 77; GIFs höchstens 4096 × 4096 Punkte, 500 Bilder und 48 Millionen Punkte insgesamt. Links in der Sprechblase sind unterstrichen, aber dort nicht klickbar. Der Rundgang nutzt `listen` nicht und blieb unverändert.
+- Geprüft unter Linux: Build und Tests (Auszeichnung, GIF mit zwei Bildern und kaputten Dateien, Weiter-Ziele, Pflichtfelder, Übersetzungs-Links); Schema und Katalog-Doku neu erzeugt.
+- Nicht geprüft: Windows-Build, Ton von `asIs` mit echtem Audio-Interface, Öffnen eines Videos im Systemprogramm und des Browsers nach der Rückfrage.
+
+Phase 81 abgeschlossen – Tutorial Manager: Feinschliff
+- „am besten nach …“ und die Empfehlung fürs nächste Tutorial vergleichen Kennungen, nicht Titel; Zyklen in „after“ meldet die Prüfung als Warnung.
+- Fertig mit übersprungenen Zielen: ✓ im Menü und Empfehlung wie sonst; die Sidebar zeigt „Fertig!“ und nennt die übersprungenen Ziele (optionale zählen nicht).
+- „requires“ eines Ziels wird auch geprüft, wenn das Ziel an der Reihe ist.
+- Dateiüberwachung (jede Sekunde) nur für Dateien, die für diese Sitzung geöffnet wurden; Tutorial-Ordner werden nur vom Menü neu gelesen.
+- Neu laden einer geänderten Datei führt die Startaktionen („prepare“) nicht erneut aus.
+- Der Anstoß „Tipp“ zählt ab der letzten Maus- oder Tastatureingabe in der App.
+- Geprüft: Tests (Guide, Manager); nicht geprüft: Tastatur-Abfrage und Anstoß in der laufenden App, Sidebar-Bild „Fertig!“.
