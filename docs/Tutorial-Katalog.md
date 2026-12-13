@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **1** (Feld `catalog` einer Datei).
+Katalog-Revision: **2** (Feld `catalog` einer Datei).
 
 ## Anker
 

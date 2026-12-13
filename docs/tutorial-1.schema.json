@@ -14,7 +14,7 @@
     "catalog": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 1
+      "maximum": 2
     },
     "id": {
       "type": "string",
@@ -3274,6 +3274,18 @@
               "required": [
                 "from",
                 "file"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "const": "project"
+                }
+              },
+              "required": [
+                "from"
               ],
               "additionalProperties": false
             }

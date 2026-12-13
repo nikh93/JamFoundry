@@ -111,6 +111,22 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `window.opened:<window>` | `open*`-Methoden in `ArrangementView` |
 | `export.done:<mix\|stems\|track\|midi>` | Export fertig geschrieben |
 
+## Startzustand: Projekt mit Sound und Ansicht
+
+- `ArrangementController::setSessionHooks`: `save()` hängt den Baum `Session` an die
+  Projektdatei, `openProject()` gibt ihn danach zurück (ungültig bei älteren Projekten).
+- `MainComponent::captureProjectSession`: `Sound` (SoundState samt `namFile`/`irFile` und bei
+  mitgelieferten Modellen `namShipped`/`irShipped` relativ zu `resources/`), `View` (`view`) und
+  `ArrangementView::projectView()` (Position, Zoom, Scrollposition, Spurhöhe, Raster, Auswahl).
+- `restoreProjectSession` je nach `sessionRestore`: `normal` lädt Sound und Arrangement-Ansicht,
+  `startup` nur die Arrangement-Ansicht (der Sound vom Beenden bleibt), `tutorial` zusätzlich die
+  Ansicht (Rig, Arrangement, Bibliothek). `soundFromProject` findet Modelle über Id, mitgelieferte
+  Datei oder gespeicherten Pfad.
+- `checkProjectSound` (4 Hz und vor jedem Autosave) markiert das Projekt als ungespeichert, wenn
+  sich der Sound geändert hat.
+- `enterPractice` merkt sich den Sound des Nutzers immer, sobald sich Projekt oder Sound ändern, und
+  setzt ihn beim Verlassen zurück.
+
 ## Ordner, Ersetzen, Fortschritt
 
 - `TutorialManager::setFolders`: erst `resources/tutorials`, dann `tutorials` im Einstellungsordner

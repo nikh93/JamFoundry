@@ -1,4 +1,5 @@
 #include "TutorialFormat.h"
+#include "config/AppPaths.h"
 
 #include <cmath>
 #include <limits>
@@ -20,7 +21,7 @@ const juce::StringArray returnSlotNames { "A", "B", "C", "D" };
 const juce::StringArray languages { "de" };
 const juce::StringArray offers { "never", "afterSetup" };
 const juce::StringArray projectSources { "current", "blank", "file" };
-const juce::StringArray soundSources { "current", "cleanEffects", "file" };
+const juce::StringArray soundSources { "current", "cleanEffects", "file", "project" };
 const juce::StringArray solutionKinds { "click", "doubleClick", "type", "key", "select", "set", "action", "post", "playInput", "wait" };
 const juce::StringArray imageExtensions { ".png", ".jpg", ".jpeg" };
 const juce::StringArray audioExtensions { ".wav", ".flac" };
@@ -226,7 +227,7 @@ public:
         tutorial.version = integer(*object, "", "version", 1, std::numeric_limits<int>::max());
         // Reported above if it is missing or not a whole number.
         if (object->hasProperty("catalog") && isInteger(object->getProperty("catalog")))
-            tutorial.catalog = integer(*object, "", "catalog", 1, Catalog::revision);
+            tutorial.catalog = catalogRevision = integer(*object, "", "catalog", 1, Catalog::revision);
         tutorial.keepsProgressFrom = integer(*object, "", "keepsProgressFrom", 1, tutorial.version);
         tutorial.language = choice(*object, "", "language", languages);
         tutorial.folder = options.folder;
@@ -448,10 +449,56 @@ private:
             {
                 const auto from = choice(*sound, path + "/sound", "from", soundSources);
                 onlyFields(*sound, path + "/sound", from == "file" ? juce::StringArray { "from", "file" } : juce::StringArray { "from" });
-                result.sound = from == "cleanEffects" ? Practice::Sound::cleanEffects : from == "file" ? Practice::Sound::file : Practice::Sound::current;
+                result.sound = from == "cleanEffects" ? Practice::Sound::cleanEffects : from == "file" ? Practice::Sound::file
+                             : from == "project" ? Practice::Sound::project : Practice::Sound::current;
                 if (from == "file")
                     result.soundFile = relativeFile(*sound, path + "/sound", "file", { ".json" });
+                if (from == "project" && result.project != Practice::Project::file)
+                    error(path + "/sound/from", "invalidValue", text("„project“ verlangt ein Übungsprojekt aus einer Datei (project.from = „file“)."));
+                if (from == "project" && catalogRevision < 2)
+                    error(path + "/sound/from", "invalidValue", text("„project“ gibt es ab Katalog 2: „catalog“ auf 2 setzen."));
             }
+        if (result.project == Practice::Project::file && result.projectFile.existsAsFile())
+            checkProject(result.projectFile, path + "/project/file", result.sound == Practice::Sound::project);
+    }
+
+    /** A practice project must open the same everywhere: every file it plays lies in its folder, and
+        with sound "project" it was saved with its sound. */
+    void checkProject(const juce::File& file, const juce::String& place, bool needsSound)
+    {
+        const auto xml = juce::XmlDocument::parse(file);
+        const auto tree = xml != nullptr ? juce::ValueTree::fromXml(*xml) : juce::ValueTree();
+        if (! apppaths::isProject(tree))
+        {
+            error(place, "invalidValue", text("Keine JamFoundry-Projektdatei: ") + file.getFileName());
+            return;
+        }
+        const auto folder = file.getParentDirectory();
+        const auto checkFile = [&](const juce::ValueTree& node, const char* name, const char* relativeName)
+        {
+            const auto value = node.getProperty(name).toString();
+            if (value.isEmpty())
+                return;
+            if (! static_cast<bool>(node.getProperty(relativeName, false)))
+                error(place, "projectNotSelfContained", text("Das Projekt spielt eine Datei außerhalb seines Ordners: ") + value
+                                                            + text(". Mit „Projekt mit allen Dateien speichern unter …“ speichern."));
+            else if (! folder.getChildFile(value).existsAsFile())
+                error(place, "mediaNotFound", text("Audiodatei des Projekts fehlt: ") + value);
+        };
+        for (const auto& track : tree)
+        {
+            if (! track.hasType("Track"))
+                continue;
+            // A frozen render that is missing is rendered anew; the clips are what counts.
+            for (const auto& clip : track)
+                if (clip.hasType("Clip") && ! clip.hasProperty("pattern") && ! clip.getChildWithName("Notes").isValid())
+                {
+                    checkFile(clip, "file", "relative");
+                    checkFile(clip, "dryFile", "dryRelative");
+                }
+        }
+        if (needsSound && ! tree.getChildWithName("Session").getChildWithName("Sound").isValid())
+            error(place, "projectWithoutSound", text("Das Projekt wurde ohne Sound gespeichert (ältere Version): einmal öffnen und speichern."));
     }
 
     std::optional<Nudge> nudge(const juce::var& value, const juce::String& path)
@@ -1100,6 +1147,7 @@ private:
 
     const Catalog& catalog;
     const LoadOptions& options;
+    int catalogRevision = 1;
     std::vector<Diagnostic>& out;
     std::set<juce::String> rememberedNames;
 };

@@ -248,9 +248,14 @@ Während des Exports ersetzt ein Fortschrittsbalken die Buttons Import/Export (b
 
 ## Projekte
 
-- Ein Projekt ist ein Ordner mit `Name.tonproj` (XML) und dem Unterordner `Audio/` für Aufnahmen und extrahierte Audiodateien. Importierte Dateien außerhalb des Projekts werden referenziert.
-- **Projekt → Speichern / Speichern unter / Öffnen / Neues Projekt.** Bei „Speichern unter“ werden die Dateien aus `Audio/` mitkopiert.
-- Neue Projekte liegen unter `Dokumente\JamFoundry\Projekte\`. Beim Beenden und beim Projektwechsel wird automatisch gespeichert. Das zuletzt geöffnete Projekt wird beim Start wieder geladen.
+- Ein Projekt ist ein Ordner mit `Name.tonproj` (XML) und dem Unterordner `Audio/` für Aufnahmen und extrahierte Audiodateien. Importierte WAV- und FLAC-Dateien außerhalb des Projekts werden dort abgespielt, wo sie liegen.
+- Das Projekt speichert alle Spuren so, wie sie sind (Clips, Takes, Fades, Mixer, Sends, Spur-Effekte, Instrumente, Drum- und Jam-Track-Einstellungen), dazu Tempo, Loop, Akkorde, Songteile und Export-Bereich.
+- **Der Live-Sound gehört zum Projekt:** Amp, Box, Klangregelung und die ganze Signalkette mit ihren Effekten und Plugins. Öffnet man ein Projekt, lädt es den Sound, mit dem es gespeichert wurde. Ändert man den Sound, hat das Projekt ungespeicherte Änderungen (• am Projektnamen). Ein Projekt aus einer älteren Version ohne Sound lässt den aktuellen Sound stehen.
+  - Mitgelieferte Amp-Modelle und Boxen findet ein Projekt auch auf einem anderen Rechner wieder. Fehlt ein eigenes Modell, sagt die Statuszeile welches.
+- Mit dem Projekt gespeichert werden auch Abspielposition, Zoom, Scrollposition, Spurhöhe, Raster und die ausgewählte Spur. Beim Öffnen kommen sie zurück; ein älteres Projekt wird wie bisher ganz gezeigt.
+- **Projekt → Speichern / Speichern unter / Öffnen / Neues Projekt.** Bei „Speichern unter“ werden die Dateien aus `Audio/` mitkopiert. Ein neues Projekt behält den aktuellen Sound.
+- **Projekt mit allen Dateien speichern unter …** kopiert zusätzlich alle importierten Dateien in den Projektordner (`Audio/Import/`). Danach ist der Ordner vollständig und lässt sich weitergeben oder als Startzustand eines Tutorials verwenden.
+- Neue Projekte liegen unter `Dokumente\JamFoundry\Projekte\`. Beim Beenden und beim Projektwechsel wird automatisch gespeichert. Das zuletzt geöffnete Projekt wird beim Start wieder geladen, mit dem Sound vom Beenden.
 - `JamFoundry.exe Pfad\zum\Projekt.tonproj` öffnet ein Projekt direkt, z. B. per Dateizuordnung.
 - Ändert sich die Samplerate des Audiogeräts, bleiben die musikalischen Positionen erhalten und das Audio wird neu geladen.
 

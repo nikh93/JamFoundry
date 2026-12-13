@@ -395,14 +395,17 @@ bool MainComponent::enterPractice(const tutorial::Tutorial& running, bool resume
 
     PracticeReturn back;
     back.tutorialId = running.id;
-    SoundState sound;
-    if (practice.sound != Practice::Sound::current)
+    // Opening a project brings its own sound: the user's comes back afterwards either way.
+    back.sound = captureSoundState();
+    std::optional<SoundState> sound;
+    if (practice.sound == Practice::Sound::current)
+        sound = back.sound;
+    else if (practice.sound != Practice::Sound::project)
     {
-        back.sound = captureSoundState();
         if (practice.sound == Practice::Sound::cleanEffects)
         {
             sound = SoundState::defaults();
-            sound.retainAmpFrom(*back.sound);
+            sound->retainAmpFrom(*back.sound);
         }
         else
         {
@@ -439,8 +442,16 @@ bool MainComponent::enterPractice(const tutorial::Tutorial& running, bool resume
             }
         }
         juce::Result result = juce::Result::ok();
+        const auto resuming = resumed && target.existsAsFile();
         if (target.existsAsFile())
+        {
+            // The start state as saved: tracks, sound and view (rig or arrangement, position, zoom, selection).
+            const juce::ScopedValueSetter<SessionRestore> asSaved(sessionRestore, SessionRestore::tutorial);
             result = arrangementController.openProject(target);
+            // Going on in a begun practice: its own saved sound, not the start sound again.
+            if (result.wasOk() && resuming && projectHadSound && practice.sound != Practice::Sound::current)
+                sound.reset();
+        }
         else
         {
             arrangementController.newProject();
@@ -454,8 +465,10 @@ bool MainComponent::enterPractice(const tutorial::Tutorial& running, bool resume
             return false;
         }
     }
-    if (back.sound.has_value())
-        applySoundState(sound);
+    if (sound.has_value())
+        applySoundState(*sound);
+    else if (practice.sound == Practice::Sound::project && ! projectHadSound)
+        showTutorialProblems(running.title + uiText(": Übungsprojekt ohne Sound"), { uiText("Das Projekt wurde ohne Sound gespeichert.") });
     practiceReturn = std::move(back);
     if (tutorialUsage != nullptr)
         tutorialUsage->write(running.id, running.version, "practice", {},

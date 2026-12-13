@@ -20,7 +20,8 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
 2. `format` ist `1`, `catalog` höchstens die Revision der App (3, `docs/Tutorial-Katalog.md`).
 3. Alle Pflichtfelder da, keine unbekannten Felder, jeder Wert im richtigen Typ (2, 3–15).
 4. Jedes Ziel hat eine `done`-Bedingung; Anker, Abfragen, Aktionen und Ereignisse stehen im Katalog (4–10).
-5. Jede genannte Datei (Bild, Hörbeispiel, Übung) liegt im Ordner der Tutorial-Datei oder darunter (1, 12, 13).
+5. Jede genannte Datei (Bild, Hörbeispiel, Übung) liegt im Ordner der Tutorial-Datei oder darunter;
+   ein Übungsprojekt ist mit allen Dateien gespeichert (1, 12, 13).
 6. Jede Übersetzung neben der Datei deckt jeden Text ab und hat dieselbe `version` (15).
 7. `--tutorial-check` meldet `"valid": true` (18). Was dort gültig ist, startet in der App.
 8. Weitergegeben wird es als Paket `<id>.tutorial.zip` (`--tutorial-pack`), importiert über das
@@ -282,12 +283,33 @@ Vorführung an und sagt warum; das Prüfen der Ziele läuft weiter.
 | `sound` | `{"from": "current"}` | mit dem Sound des Nutzers. |
 | | `{"from": "cleanEffects"}` | Amp, Box und Klangregelung des Nutzers, alle Effekte aus, Kette in Grundordnung. |
 | | `{"from": "file", "file": Pfad .json}` | mit diesem Sound (Format des Sound-Exports). |
+| | `{"from": "project"}` | mit dem Sound, der im Übungsprojekt gespeichert ist. Nur mit `project` `{"from": "file"}` und ab Katalog 2 (`invalidValue`). |
+
+**Startzustand aus einem Projekt** (`project` `{"from": "file"}`): Ein Projekt speichert seine
+Spuren, den Live-Sound und die Ansicht. Der Autor baut den Anfangszustand in der App und speichert
+ihn mit „Projekt mit allen Dateien speichern unter …“ in den Ordner des Tutorials. Beim Start
+lädt die Übung:
+- alle Spuren, wie sie gespeichert sind;
+- die Ansicht: RIG, ARRANGEMENT oder BIBLIOTHEK, Abspielposition, Zoom, Scrollposition, Spurhöhe,
+  Raster und die ausgewählte Spur. `prepare` läuft danach;
+- den Sound nach `sound`: `project` nimmt den gespeicherten, `current` den des Nutzers,
+  `cleanEffects` und `file` wie oben.
+
+Die Prüfung verlangt von einem solchen Projekt:
+- Jede Audiodatei, die es spielt, liegt in seinem Ordner (`projectNotSelfContained`) und ist da
+  (`mediaNotFound`). Eingefrorene Spuren rechnet die App bei Bedarf neu.
+- Mit `sound` `project` muss es mit Sound gespeichert sein (`projectWithoutSound`).
+
+Der gespeicherte Sound nennt neben den Ids der Bibliothek auch die Datei jedes Modells, bei
+mitgelieferten den Pfad in `resources/`. So findet ihn jeder Rechner. Eigene Modelle und
+VST3-Plugins muss der Nutzer haben; ein Tutorial nutzt mitgelieferte oder nennt das Plugin in `requires`.
 
 Ist etwas anderes als `current` gewählt:
 - Vor dem Start speichert die App das Projekt des Nutzers (wie beim Öffnen eines anderen) und merkt
   sich Projekt und Sound.
 - Die Übung liegt im Einstellungsordner unter `tutorial-practice/<id>/`. Ein begonnenes Tutorial
-  setzt in seiner Übung fort; ein neu begonnenes fängt mit einer frischen an.
+  setzt in seiner Übung fort, mit dem Sound, der darin gespeichert ist; ein neu begonnenes fängt
+  mit einer frischen an.
 - Endet das Tutorial, fragt die App „Zurück zu meinem Projekt“ oder „Später“ (dann im Tutorial-Menü).
   Beim Beenden der App kommen Projekt und Sound des Nutzers beim nächsten Start in jedem Fall zurück.
   Die Übung eines fertigen Tutorials wird gelöscht.
@@ -439,7 +461,9 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `clickWithoutAnchor` | error | `click` ohne Anker. |
 | `unknownMemory` | error | Verweis auf einen Merker, den kein früheres Ziel setzt. |
 | `catalogTooNew` | error | `catalog` ist größer als die Revision der App; sonst wird nichts geprüft. |
-| `mediaNotFound` | error | Bild, Hörbeispiel oder Übungsdatei fehlt neben der Datei. |
+| `mediaNotFound` | error | Bild, Hörbeispiel oder Übungsdatei fehlt neben der Datei, oder eine Audiodatei des Übungsprojekts fehlt. |
+| `projectNotSelfContained` | error | Das Übungsprojekt spielt eine Datei außerhalb seines Ordners. |
+| `projectWithoutSound` | error | `sound` `project`, aber das Projekt wurde ohne Sound gespeichert. |
 | `unknownManualSection` | error | Das Handbuch hat keine solche Überschrift. |
 | `missingTranslation` | error | Übersetzung oder ein Text darin fehlt. |
 | `unknownTranslation` | error | Übersetzter Text für eine Stelle, die kein Text ist. |
@@ -520,6 +544,10 @@ Empfohlener Ablauf für einen Agenten:
 6. `--tutorial-pack` laufen lassen und das Paket `<id>.tutorial.zip` weitergeben.
 
 ## 19. Änderungen am Format
+
+Katalog-Revisionen:
+- **1:** erste Fassung.
+- **2:** `practice.sound` `{"from": "project"}`.
 
 - Neue Katalogeinträge (Anker, Abfragen, Aktionen, Ereignisse, Auswahlwerte) ändern `format` nicht,
   erhöhen aber `Catalog::revision`. Eine Datei, die sie nutzt, nennt diese Revision in `catalog`.

@@ -35,8 +35,18 @@ public:
     /** UI preferences (snap, zoom, export format, FFmpeg path, last project). */
     [[nodiscard]] juce::ValueTree saveState() const;
     void restoreState(const juce::ValueTree&);
+    /** What the project file keeps of the arrangement's view: play position,
+        zoom, scroll position, track height, snap and the selected track (by id). */
+    [[nodiscard]] juce::ValueTree projectView() const;
+    void restoreProjectView(const juce::ValueTree&);
     /** Called on shutdown: saves the project if it has unsaved changes. */
     void autosave();
+    /** Called first by autosave (the owner notes changes the controller cannot see). */
+    std::function<void()> beforeAutosave;
+    /** The project's name on its button, with "•" while there are unsaved changes. */
+    void updateProjectName();
+    /** The last opened project brought its own view (zoom, scroll position). */
+    bool projectViewRestored = false;
 
     std::function<void(const juce::String&)> onStatus;
     /** Supplies the editor for a track's effect chain (needs the app's libraries). */
@@ -97,7 +107,8 @@ private:
     void configureTutorials();
     void addNewTrackItems(juce::PopupMenu& menu);
     void openProject();
-    void saveProject(bool forceChooser);
+    /** collectAll: "mit allen Dateien" – imported audio is copied into the project folder too. */
+    void saveProject(bool forceChooser, bool collectAll = false);
 
     daw::ArrangementController& controller;
     TimelineComponent timeline { controller };

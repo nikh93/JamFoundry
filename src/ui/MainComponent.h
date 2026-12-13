@@ -202,6 +202,23 @@ private:
     [[nodiscard]] juce::File tutorialUserFolder();
     /** Removes an imported tutorial after asking. */
     void removeImportedTutorial(const juce::String& id);
+    // The project keeps the live sound and the view (ArrangementController's session hooks).
+    /** "Session": the live sound with the files of its models, the view and the arrangement's view. */
+    juce::ValueTree captureProjectSession();
+    void restoreProjectSession(const juce::ValueTree&);
+    /** A saved sound with its models found on this computer: by library id,
+        else by the shipped file, else by the file it was saved with; what
+        cannot be found is named in `missing`. */
+    std::optional<SoundState> soundFromProject(const juce::ValueTree& soundNode, juce::StringArray& missing);
+    /** The live sound changed since the project was opened or last checked: the project has unsaved changes. */
+    void checkProjectSound();
+    /** How an opened project's session is restored: on start-up the last live
+        sound and view stay; a tutorial's start state also restores the view (rig, arrangement …). */
+    enum class SessionRestore { normal, startup, tutorial };
+    SessionRestore sessionRestore = SessionRestore::normal;
+    /** Whether the last opened project had a saved sound. */
+    bool projectHadSound = false;
+    juce::ValueTree projectSoundSeen;
     /** Starting another tutorial: the running one ends without asking about its practice. */
     bool switchingTutorial = false;
     struct PracticeReturn

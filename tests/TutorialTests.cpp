@@ -91,6 +91,7 @@ public:
         files();
         manager();
         packages();
+        startStates();
     }
 
 private:
@@ -462,6 +463,7 @@ private:
             const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialMedia");
             folder.deleteRecursively();
             folder.getChildFile("uebung/uebung.tonproj").create();
+            folder.getChildFile("uebung/uebung.tonproj").replaceWithText(R"(<JamFoundryProject version="1"/>)");
             folder.getChildFile("riff.wav").create();
             LoadOptions options;
             options.folder = folder;
@@ -1018,6 +1020,7 @@ private:
             source.getChildFile(name).getParentDirectory().createDirectory();
             source.getChildFile(name).replaceWithText(name);
         }
+        source.getChildFile("uebung/song.tonproj").replaceWithText(R"(<JamFoundryProject version="1"><Track name="G"><Clip file="Audio/take.wav" relative="1"/></Track></JamFoundryProject>)");
         {
             // A translation with every text of the file.
             auto* texts = new juce::DynamicObject();
@@ -1133,6 +1136,55 @@ private:
             expect(removeInstalled(tutorialFile, user).failed() && tutorialFile.existsAsFile(), "only imported tutorials");
         }
         root.deleteRecursively();
+    }
+
+    void startStates()
+    {
+        beginTest("A practice project must stand on its own; its sound can be the start sound");
+        const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryStartStates");
+        folder.deleteRecursively();
+        folder.getChildFile("start/Audio").createDirectory();
+        folder.getChildFile("start/Audio/take.wav").replaceWithText("x");
+        const auto writeProject = [&](const juce::String& clips, bool withSound)
+        {
+            juce::String xml = "<JamFoundryProject version=\"1\"><Track id=\"" + juce::Uuid().toString() + "\" name=\"G\">" + clips + "</Track>";
+            if (withSound)
+                xml << "<Session><Sound><SoundState/></Sound></Session>";
+            xml << "</JamFoundryProject>";
+            folder.getChildFile("start/start.tonproj").replaceWithText(xml);
+        };
+        const auto withPractice = [](const juce::String& sound, int catalog)
+        {
+            return tutorialJson(goalJson("g", R"({"type":"never"})"))
+                .replace(R"("catalog":1)", R"("catalog":)" + juce::String(catalog))
+                .replace(R"("practice":{"project":{"from":"current"},"sound":{"from":"current"}})",
+                         R"("practice":{"project":{"from":"file","file":"start/start.tonproj"},"sound":{"from":")" + sound + R"("}})");
+        };
+        LoadOptions options;
+        options.folder = folder;
+        const auto inside = juce::String(R"(<Clip file="Audio/take.wav" relative="1"/>)");
+
+        writeProject(inside, true);
+        auto loaded = parseTutorial(withPractice("project", 2), Catalog::instance(), options);
+        expect(loaded.ok(), loaded.diagnostics.empty() ? juce::String() : loaded.diagnostics.front().message);
+        expect(loaded.ok() && loaded.tutorial->practice.sound == Practice::Sound::project);
+        expect(parseTutorial(withPractice("current", 1), Catalog::instance(), options).ok(), "catalog 1 files stay valid");
+
+        expectProblemIn(withPractice("project", 1), options, "invalidValue", "/practice/sound/from");
+        expectProblemIn(withPractice("project", 2).replace(R"({"from":"file","file":"start/start.tonproj"})", R"({"from":"blank"})"),
+                        options, "invalidValue", "/practice/sound/from");
+        writeProject(inside, false);
+        expectProblemIn(withPractice("project", 2), options, "projectWithoutSound", "/practice/project/file");
+        expect(parseTutorial(withPractice("current", 2), Catalog::instance(), options).ok(), "without its sound only when the sound is the project's");
+        writeProject(R"(<Clip file="/somewhere/riff.wav" relative="0"/>)", true);
+        expectProblemIn(withPractice("project", 2), options, "projectNotSelfContained", "/practice/project/file");
+        writeProject(R"(<Clip file="Audio/fehlt.wav" relative="1"/>)", true);
+        expectProblemIn(withPractice("project", 2), options, "mediaNotFound", "/practice/project/file");
+        writeProject(R"(<Clip pattern="0"/><Clip><Notes/></Clip>)", true);
+        expect(parseTutorial(withPractice("project", 2), Catalog::instance(), options).ok(), "pattern and MIDI clips have no files");
+        folder.getChildFile("start/start.tonproj").replaceWithText("<Etwas/>");
+        expectProblemIn(withPractice("project", 2), options, "invalidValue", "/practice/project/file");
+        folder.deleteRecursively();
     }
 };
 

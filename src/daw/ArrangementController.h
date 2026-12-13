@@ -195,11 +195,26 @@ public:
         the chain a recording of the rig plays through once its track is thawed. */
     void setRigSound(std::function<juce::ValueTree()> source) { rigSound = std::move(source); }
 
+    /** What a project keeps beside the arrangement (the live rig's sound, the
+        view): capture is asked on every save and returns a tree named "Session"
+        (or an invalid one); restore gets that tree after a project was opened
+        (an invalid one for a project saved without it). */
+    void setSessionHooks(std::function<juce::ValueTree()> capture, std::function<void(const juce::ValueTree&)> restore)
+    {
+        captureSession = std::move(capture);
+        restoreSession = std::move(restore);
+    }
+
     // Project.
     void newProject();
     juce::Result openProject(const juce::File& file);
     juce::Result save();
-    juce::Result saveAs(const juce::File& file);
+    /** Saves under another name; recordings move along into its Audio folder.
+        collectAll: also files imported from elsewhere (Audio/Import), so the
+        project folder holds everything it plays. */
+    juce::Result saveAs(const juce::File& file, bool collectAll = false);
+    /** Files the project plays from outside its folder (imported, not copied). */
+    [[nodiscard]] juce::Array<juce::File> filesOutsideProject() const;
     [[nodiscard]] juce::File projectFile() const noexcept { return project; }
     [[nodiscard]] bool hasUnsavedChanges() const noexcept { return dirty; }
     /** For changes made directly on a TrackMixer (volume, pan, mute, solo). */
@@ -282,6 +297,8 @@ private:
     std::function<int()> rigLatency;
     std::function<int()> measuredDeviceLatency;
     std::function<juce::ValueTree()> rigSound;
+    std::function<juce::ValueTree()> captureSession;
+    std::function<void(const juce::ValueTree&)> restoreSession;
     std::map<juce::Uuid, RecordedOriginal> takeOriginals; // per track: the original the running recording writes
     ArrangementState current;
     std::vector<ArrangementState> undoStack, redoStack;

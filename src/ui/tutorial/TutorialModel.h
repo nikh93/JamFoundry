@@ -317,7 +317,8 @@ struct Goal
 struct Practice
 {
     enum class Project { current, blank, file };
-    enum class Sound { current, cleanEffects, file };
+    /** project: the sound saved with the practice project (Project::file only). */
+    enum class Sound { current, cleanEffects, file, project };
     Project project = Project::current;
     juce::File projectFile;      // Project::file: a .tonproj with its folder (copied before use)
     Sound sound = Sound::current;

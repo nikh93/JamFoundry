@@ -605,6 +605,39 @@ juce::ValueTree ArrangementView::saveState() const
     return state;
 }
 
+juce::ValueTree ArrangementView::projectView() const
+{
+    juce::ValueTree view("ArrangementView");
+    view.setProperty("position", controller.engine().position(), nullptr);
+    view.setProperty("zoom", timeline.samplesPerPixel(), nullptr);
+    view.setProperty("viewStart", timeline.viewStart(), nullptr);
+    view.setProperty("trackHeight", timeline.trackHeight(), nullptr);
+    view.setProperty("snap", snap.getSelectedItemIndex(), nullptr);
+    const auto& tracks = controller.state().tracks;
+    if (const auto index = timeline.selectedTrack(); index >= 0 && index < static_cast<int>(tracks.size()))
+        view.setProperty("selectedTrack", tracks[static_cast<size_t>(index)].id.toString(), nullptr);
+    return view;
+}
+
+void ArrangementView::restoreProjectView(const juce::ValueTree& view)
+{
+    if (! view.hasType("ArrangementView"))
+        return;
+    projectViewRestored = true;
+    if (view.hasProperty("snap"))
+        snap.setSelectedItemIndex(juce::jlimit(0, static_cast<int>(std::size(snapChoices)) - 1, static_cast<int>(view.getProperty("snap"))), juce::sendNotificationSync);
+    if (view.hasProperty("trackHeight"))
+        timeline.setTrackHeight(view.getProperty("trackHeight"));
+    if (const auto zoom = static_cast<double>(view.getProperty("zoom", 0.0)); zoom > 0.0)
+        timeline.zoomBy(zoom / timeline.samplesPerPixel(), 0.0f);
+    if (view.hasProperty("viewStart"))
+        timeline.setViewStart(std::max(0.0, static_cast<double>(view.getProperty("viewStart"))));
+    if (const auto index = controller.state().trackIndex(juce::Uuid(view.getProperty("selectedTrack").toString())); index >= 0)
+        timeline.selectTrack(index);
+    controller.engine().setPosition(std::max<juce::int64>(0, static_cast<juce::int64>(view.getProperty("position", 0))));
+    timeline.repaint();
+}
+
 void ArrangementView::restoreState(const juce::ValueTree& state)
 {
     if (! state.isValid())
@@ -628,6 +661,8 @@ void ArrangementView::restoreState(const juce::ValueTree& state)
 
 void ArrangementView::autosave()
 {
+    if (beforeAutosave)
+        beforeAutosave();
     const auto& state = controller.state();
     const auto hasContent = state.endSample() > 0;
     if (controller.hasUnsavedChanges() && (hasContent || controller.projectFile().existsAsFile()))
@@ -651,15 +686,18 @@ void ArrangementView::stateChanged()
     undo.setEnabled(controller.canUndo());
     redo.setEnabled(controller.canRedo());
     undo.setTooltip(controller.canUndo() ? text("Rückgängig: ") + controller.undoDescription() + " (Strg+Z)" : text("Rückgängig (Strg+Z)"));
-    {
-        auto name = controller.projectFile().getFileNameWithoutExtension();
-        if (name.isEmpty())
-            name = text("Neues Projekt");
-        projectButton.setButtonText(name + (controller.hasUnsavedChanges() ? text(" \xe2\x80\xa2") : juce::String()));
-        headerColumn->repaint();
-    }
+    updateProjectName();
     updateTransportButtons();
     updateScrollBars();
+}
+
+void ArrangementView::updateProjectName()
+{
+    auto name = controller.projectFile().getFileNameWithoutExtension();
+    if (name.isEmpty())
+        name = text("Neues Projekt");
+    projectButton.setButtonText(name + (controller.hasUnsavedChanges() ? text(" \xe2\x80\xa2") : juce::String()));
+    headerColumn->repaint();
 }
 
 void ArrangementView::rebuildHeaders()
@@ -1181,6 +1219,7 @@ void ArrangementView::showProjectMenu()
     menu.addItem(text("Projekt öffnen …\tStrg+O"), [this] { openProject(); });
     menu.addItem("Speichern\tStrg+S", [this] { saveProject(false); });
     menu.addItem(text("Speichern unter …\tStrg+Umschalt+S"), [this] { saveProject(true); });
+    menu.addItem(text("Projekt mit allen Dateien speichern unter …"), [this] { saveProject(true, true); });
     menu.addSeparator();
     menu.addItem(text("Projektordner öffnen"), [this] { controller.projectFile().getParentDirectory().startAsProcess(); });
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&projectButton));
@@ -1222,13 +1261,15 @@ void ArrangementView::openProject()
             if (! file.existsAsFile())
                 return;
             safe->autosave();
+            safe->projectViewRestored = false;
             const auto result = safe->controller.openProject(file);
             safe->status(result.wasOk() ? text("Projekt geöffnet: ") + file.getFileNameWithoutExtension() : result.getErrorMessage());
-            safe->timeline.zoomToFit();
+            if (! safe->projectViewRestored)
+                safe->timeline.zoomToFit(); // saved by an older version: the whole song
         });
 }
 
-void ArrangementView::saveProject(bool forceChooser)
+void ArrangementView::saveProject(bool forceChooser, bool collectAll)
 {
     if (! forceChooser)
     {
@@ -1237,9 +1278,10 @@ void ArrangementView::saveProject(bool forceChooser)
         stateChanged();
         return;
     }
-    chooser = std::make_shared<juce::FileChooser>("Projekt speichern unter", controller.projectFile(), "*.tonproj");
+    chooser = std::make_shared<juce::FileChooser>(collectAll ? text("Projekt mit allen Dateien speichern unter") : text("Projekt speichern unter"),
+                                                  controller.projectFile(), "*.tonproj");
     chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
-        [safe = juce::Component::SafePointer<ArrangementView>(this)](const juce::FileChooser& fileChooser)
+        [safe = juce::Component::SafePointer<ArrangementView>(this), collectAll](const juce::FileChooser& fileChooser)
         {
             if (safe == nullptr)
                 return;
@@ -1250,8 +1292,14 @@ void ArrangementView::saveProject(bool forceChooser)
             // Each project gets its own folder with an Audio subfolder.
             if (file.getParentDirectory().getFileName() != file.getFileNameWithoutExtension())
                 file = file.getParentDirectory().getChildFile(file.getFileNameWithoutExtension()).getChildFile(file.getFileName());
-            const auto result = safe->controller.saveAs(file);
-            safe->status(result.wasOk() ? "Gespeichert: " + safe->controller.projectFile().getFullPathName() : result.getErrorMessage());
+            const auto outside = safe->controller.filesOutsideProject().size();
+            const auto result = safe->controller.saveAs(file, collectAll);
+            auto message = result.wasOk() ? "Gespeichert: " + safe->controller.projectFile().getFullPathName() : result.getErrorMessage();
+            if (result.wasOk() && collectAll && outside > 0)
+                message << text(" – ") << outside << text(" importierte Datei(en) ins Projekt kopiert.");
+            else if (result.wasOk() && ! safe->controller.filesOutsideProject().isEmpty())
+                message << text(" – Hinweis: importierte Dateien liegen außerhalb des Projektordners („Projekt mit allen Dateien speichern unter …“ kopiert sie hinein).");
+            safe->status(message);
             safe->stateChanged();
         });
 }

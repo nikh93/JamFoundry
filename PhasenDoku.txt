@@ -198,3 +198,13 @@ Phase 74 abgeschlossen – Tutorials importieren
 - Grenzen: Ein Doppelklick auf ein Paket setzt voraus, dass das Betriebssystem `.zip` mit JamFoundry öffnet; eine Dateizuordnung richtet die App nicht ein. Bei laufender App öffnet ein solcher Start ein zweites Fenster.
 - Geprüft unter Linux: Build und Tests (Paket packen, entpacken, installieren, ersetzen, entfernen, unsichere und unklare Archive); Packen, Prüfen und Importieren über die Schalter; von Hand auf simuliertem Interface Menü, Import-Meldung, Ersetzen-Rückfrage, Start des importierten Tutorials, Fehlerdialog und Entfernen.
 - Nicht geprüft: Windows-Build, Dateiauswahl und Ziehen auf das Fenster (in der Testumgebung nicht bedienbar).
+
+Phase 75 abgeschlossen – Projekt mit Sound und Ansicht, Startzustände für Tutorials
+- Ein Projekt speichert jetzt den Live-Sound (Amp, Box, Klangregelung, ganze Signalkette mit Effekten und Plugins). Öffnet man es, kommt genau dieser Sound zurück; ändert man den Sound, zeigt das Projekt ungespeicherte Änderungen an. Ältere Projekte lassen den aktuellen Sound stehen.
+- Auch Abspielposition, Zoom, Scrollposition, Spurhöhe, Raster und ausgewählte Spur werden mit dem Projekt gespeichert und beim Öffnen wiederhergestellt.
+- Mitgelieferte Modelle findet ein Projekt auch auf einem anderen Rechner; fehlt ein eigenes Modell, nennt die Statuszeile es.
+- Neu im Projekt-Menü: „Projekt mit allen Dateien speichern unter …“ kopiert auch importierte Audiodateien in den Projektordner, sodass er vollständig ist.
+- Tutorials: Ein Übungsprojekt ist jetzt ein vollständiger Startzustand mit Spuren, Sound und Ansicht (auch Rig oder Bibliothek). Neu ist „Sound aus dem Projekt“ (Katalog 2). Die Prüfung lehnt Übungsprojekte ab, die Dateien außerhalb ihres Ordners spielen oder ohne Sound gespeichert sind.
+- Grenzen: Offene Fenster (Jam-Track, Editoren) gehören nicht zum gespeicherten Zustand; ein Tutorial öffnet sie mit `prepare`. Eigene Modelle und VST3-Plugins müssen auf dem Rechner vorhanden sein.
+- Geprüft unter Linux: Build und Tests (Sitzung im Projekt, ältere Projekte, Speichern mit allen Dateien, Prüfung der Übungsprojekte); in der App ein Startzustand mit Bibliotheks-Ansicht, eingeschaltetem Delay und einem Modell nur über den mitgelieferten Pfad, samt Gegenprobe; gespeicherte Übung enthält Sound und Ansicht; Rundgang-Lösungswege und Vorschau weiter fehlerfrei.
+- Nicht geprüft: Windows-Build, Öffnen und Speichern über die Dateidialoge von Hand.

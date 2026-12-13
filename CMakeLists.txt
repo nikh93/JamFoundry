@@ -388,6 +388,7 @@ if (JAMFOUNDRY_BUILD_TESTS)
         src/audio/effects/DriveProcessor.cpp
         tests/ArrangementTests.cpp
         tests/LoopTests.cpp
+        tests/ProjectTests.cpp
         tests/MidiExportTests.cpp
         src/daw/ArrangementController.cpp
         tests/BundledModelTests.cpp

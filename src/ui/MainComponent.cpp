@@ -946,6 +946,7 @@ void MainComponent::timerCallback()
     updateChainStrip();
     updateAudioChip();
     refreshAmpImage();
+    checkProjectSound();
     // The hint names the rig's input, which re-amping replaces during playback.
     const auto* reamp = arrangementController.state().reampTrack();
     liveHint.setText(reamp != nullptr
@@ -1735,6 +1736,10 @@ void MainComponent::configureArrangement()
         });
     // A recording of the rig keeps the rig's sound: thawed, its dry original plays through it.
     arrangementController.setRigSound([this] { return captureSoundState().toValueTree(); });
+    // A project keeps the live sound and the view: saved with it, restored when it is opened.
+    arrangementController.setSessionHooks([this] { return captureProjectSession(); },
+                                          [this](const juce::ValueTree& session) { restoreProjectSession(session); });
+    arrangementView.beforeAutosave = [this] { checkProjectSound(); };
     arrangementController.setReturnDefaults([](int slot)
     {
         // Returns start 100 % wet: A hall, B delay, C plate, D slapback.
@@ -1810,7 +1815,12 @@ void MainComponent::configureArrangement()
     };
 
     const auto saved = audioEngine.appSettings().loadUiState().getChildWithName("arrangementView");
-    arrangementView.restoreState(saved);
+    {
+        // The last project comes back with the live sound as it was when the app closed.
+        const juce::ScopedValueSetter<SessionRestore> startup(sessionRestore, SessionRestore::startup);
+        arrangementView.restoreState(saved);
+    }
+    projectSoundSeen = captureSoundState(false).toValueTree();
     setView(saved.isValid() && static_cast<bool>(saved.getProperty("visible", false)) ? View::arrangement : View::rig);
 }
 
@@ -1967,6 +1977,110 @@ void MainComponent::setView(View next)
     tabs.setSelected(rig ? 0 : next == View::arrangement ? 1 : 2);
     resized();
     repaint();
+}
+
+//==============================================================================
+juce::ValueTree MainComponent::captureProjectSession()
+{
+    juce::ValueTree session("Session");
+    // The sound, with the files of its models: library ids differ between computers.
+    juce::ValueTree soundNode("Sound");
+    const auto sound = captureSoundState();
+    const auto resources = defaultAssetsDirectory().getParentDirectory();
+    const auto describe = [&](const char* prefix, LibraryManager& library, const juce::String& id)
+    {
+        if (const auto* item = library.find(juce::Uuid(id)); item != nullptr)
+        {
+            soundNode.setProperty(juce::String(prefix) + "File", item->linkedFile.getFullPathName(), nullptr);
+            if (item->linkedFile.isAChildOf(resources))
+                soundNode.setProperty(juce::String(prefix) + "Shipped", item->linkedFile.getRelativePathFrom(resources).replaceCharacter('\\', '/'), nullptr);
+        }
+    };
+    describe("nam", namLibrary, sound.namId);
+    describe("ir", irLibrary, sound.irId);
+    soundNode.addChild(sound.toValueTree(), -1, nullptr);
+    session.addChild(soundNode, -1, nullptr);
+
+    juce::ValueTree viewNode("View");
+    viewNode.setProperty("view", view == View::rig ? "rig" : view == View::library ? "library" : "arrangement", nullptr);
+    session.addChild(viewNode, -1, nullptr);
+    session.addChild(arrangementView.projectView(), -1, nullptr);
+    return session;
+}
+
+std::optional<SoundState> MainComponent::soundFromProject(const juce::ValueTree& soundNode, juce::StringArray& missing)
+{
+    auto sound = SoundState::fromValueTree(soundNode.getChild(0));
+    if (! sound.has_value())
+        return std::nullopt;
+    if (sound->rigId.isNotEmpty() && rigLibrary.find(sound->rigId) == nullptr)
+        sound->rigId.clear(); // a factory sound this app does not have: the settings still apply
+    const auto resources = defaultAssetsDirectory().getParentDirectory();
+    const auto resolve = [&](const char* prefix, LibraryManager& library, juce::String& id, bool bypassed, const juce::String& what)
+    {
+        if (id.isEmpty())
+            return;
+        if (const auto* item = library.find(juce::Uuid(id)); item != nullptr && ! item->isMissing())
+            return;
+        juce::Array<juce::File> candidates;
+        if (const auto shipped = soundNode.getProperty(juce::String(prefix) + "Shipped").toString(); shipped.isNotEmpty())
+            candidates.add(resources.getChildFile(shipped));
+        if (const auto file = soundNode.getProperty(juce::String(prefix) + "File").toString(); juce::File::isAbsolutePath(file))
+            candidates.add(juce::File(file));
+        for (const auto& candidate : candidates)
+            for (const auto& item : library.items())
+                if (item.linkedFile == candidate && ! item.isMissing())
+                {
+                    id = item.id.toString();
+                    return;
+                }
+        if (! bypassed)
+            missing.add(what + uiText(" „") + juce::File(soundNode.getProperty(juce::String(prefix) + "File").toString()).getFileName() + uiText("“"));
+    };
+    resolve("nam", namLibrary, sound->namId, sound->namBypassed, uiText("Amp-Modell"));
+    resolve("ir", irLibrary, sound->irId, sound->irBypassed, uiText("Box/IR"));
+    return sound;
+}
+
+void MainComponent::restoreProjectSession(const juce::ValueTree& session)
+{
+    projectHadSound = false;
+    if (session.isValid())
+    {
+        if (sessionRestore != SessionRestore::startup)
+        {
+            juce::StringArray missing;
+            if (const auto sound = soundFromProject(session.getChildWithName("Sound"), missing))
+            {
+                applySoundState(*sound);
+                projectHadSound = true;
+                if (! missing.isEmpty())
+                    status.setText(uiText("Projekt-Sound: nicht gefunden: ") + missing.joinIntoString(", "), juce::dontSendNotification);
+            }
+        }
+        arrangementView.restoreProjectView(session.getChildWithName("ArrangementView"));
+        if (sessionRestore == SessionRestore::tutorial)
+        {
+            const auto saved = session.getChildWithName("View").getProperty("view").toString();
+            setView(saved == "rig" ? View::rig : saved == "library" ? View::library : View::arrangement);
+        }
+    }
+    // What the project was opened with is saved; a change from here on is unsaved.
+    projectSoundSeen = captureSoundState(false).toValueTree();
+}
+
+void MainComponent::checkProjectSound()
+{
+    const auto now = captureSoundState(false).toValueTree();
+    if (now.isEquivalentTo(projectSoundSeen))
+        return;
+    projectSoundSeen = now;
+    // An empty project without a file has nothing to keep yet.
+    if ((arrangementController.projectFile().existsAsFile() || ! arrangementController.state().isBlank()) && ! arrangementController.hasUnsavedChanges())
+    {
+        arrangementController.markDirty();
+        arrangementView.updateProjectName();
+    }
 }
 
 void MainComponent::openProject(const juce::File& file)
