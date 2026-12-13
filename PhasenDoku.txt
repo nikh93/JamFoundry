@@ -262,3 +262,13 @@ Phase 81 abgeschlossen – Tutorial Manager: Feinschliff
 - Neu laden einer geänderten Datei führt die Startaktionen („prepare“) nicht erneut aus.
 - Der Anstoß „Tipp“ zählt ab der letzten Maus- oder Tastatureingabe in der App.
 - Geprüft: Tests (Guide, Manager); nicht geprüft: Tastatur-Abfrage und Anstoß in der laufenden App, Sidebar-Bild „Fertig!“.
+
+Phase 82 abgeschlossen – Tutorial-Quests: 13 neue Tutorials
+- Im Tutorial-Menü stehen jetzt „Dein Sound“ (Amp, Pedalboard, Plugins), „Bibliothek“ (Neue Amps und Boxen), der Arrangement-Weg vom ersten Loop bis zum Export und drei Vertiefungen (Groove, Üben zu einem Song, Tasten und MIDI); der Rundgang verweist am Ende auf den Einstieg.
+- Die Arrangement-Tutorials ab „Dein Song in Akkorden“ spielen in Übungsprojekten mit demselben Lied, das von Tutorial zu Tutorial wächst; Hörbeispiele und Aufnahmen sind eigene, reproduzierbar erzeugte Dateien.
+- Tutorials können Beigaben mitliefern (Modell, Box, Musikstück), die man selbst importiert; ein Knopf in der Sidebar öffnet ihren Ordner.
+- Katalog Revision 3: Anker, Abfragen und Ereignisse für Rig, Plugin-Verwaltung, Bibliothek und die Fenster des Arrangements.
+- Unterwegs behoben: Projekte finden ihre Amp-Modelle auch auf anderen Rechnern; der Jam-Track ändert das Tempo nur im leeren Projekt; „+ Songteil“ überschreibt kein Intro mehr; PITCH schaltet nur über seine Leuchte; der Drumcomputer öffnet das Pattern des Clips; FX im Spurkopf wählt die Spur.
+- Plugin-Verwaltung und Bibliothek nehmen abgelegte Dateien und .vst3-Ordner an; das „+“ der Kette hat „Neben die Kette“.
+- Grenzen: Downloads, Installer, Dateidialoge und Ziehen mit der Maus prüft der automatische Durchlauf nur über gemeldete Ereignisse; das Extra mit MIDI-Keyboard lief nicht.
+- Geprüft unter Windows: Build, Tests, Dateiprüfung und automatischer Durchlauf aller 14 Tutorials ohne Fehler. Nicht geprüft: Durchspielen durch einen Menschen ohne „Zeig es mir“, Hörbeispiele nach Gehör, Linux.

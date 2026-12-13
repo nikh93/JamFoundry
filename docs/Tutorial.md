@@ -4,10 +4,13 @@ Tutorials sind JSON-Dateien im **Format 1**, genau beschrieben in `docs/Tutorial
 Diese Seite beschreibt die Seite der App: wie Dateien geladen und ausgeführt werden und wie man
 der Datei neue Anker, Abfragen, Aktionen und Ereignisse zur Verfügung stellt.
 
-- Mitgelieferte Tutorials: `resources/tutorials/*.tutorial.json` (bisher der „Rundgang“).
+- Mitgelieferte Tutorials: `resources/tutorials/rundgang.tutorial.json` und `resources/tutorials/<id>/<id>.tutorial.json`
+  (die 13 Tutorials des Quest-Plans, mit Medien, Beigaben und Übungsprojekten im selben Ordner).
 - Vertrag für Autoren: `docs/Tutorial-Format.md`, dazu erzeugt `docs/tutorial-1.schema.json` und
   `docs/Tutorial-Katalog.md`.
-- Quest-Plan (welche Tutorials es geben soll, noch nicht umgesetzt): `docs/Tutorial-Quest-Plan.md`.
+- Quest-Plan (welche Tutorials es gibt und warum sie so aufgebaut sind): `docs/Tutorial-Quest-Plan.md`.
+- Übungsprojekte neu erzeugen: `--tutorial-build-projects` (siehe „Ausprobieren und prüfen“); Audio der
+  Tutorials: Konsolenziel `TutorialMedia` (`tests/TutorialMedia.cpp`).
 
 **Grundregel:** Ein Tutorial ändert nie Projekt- oder Sound-Daten. Aktionen navigieren nur:
 Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.

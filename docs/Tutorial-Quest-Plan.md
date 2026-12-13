@@ -5,6 +5,9 @@ Dieser Plan ist die Vorlage für die Agenten, die die Tutorials als `*.tutorial.
 (`docs/Tutorial-Format.md`, `docs/Tutorial-Katalog.md`). Er legt Gruppen, Zwischenziele und
 Lernabsicht fest, keine Klicks, Texte oder Bedingungen.
 
+**Stand:** umgesetzt (Phase 82). Wo die Tutorials vom Plan abweichen, steht in ihrer Datei bzw. in
+`PhasenDoku.txt`; der Plan bleibt die Begründung für Aufbau und Reihenfolge.
+
 ## Überblick
 
 | Nr. | Kapitel | Titel | Thema | Dauer | Gitarre |
