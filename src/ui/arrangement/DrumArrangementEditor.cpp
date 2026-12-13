@@ -455,6 +455,7 @@ void DrumArrangementEditor::showSection()
     everyBox.setSelectedId(section.fillEvery < 0 ? 1 : section.fillEvery == 0 ? 2 : section.fillEvery <= 2 ? 3 : section.fillEvery <= 4 ? 4 : 5,
                            juce::dontSendNotification);
     crashToggle.setToggleState(section.crash, juce::dontSendNotification);
+    everyBox.setEnabled(! section.fill.isEmpty()); // "when" means nothing without a fill
 }
 
 void DrumArrangementEditor::storeSection()
@@ -471,6 +472,7 @@ void DrumArrangementEditor::storeSection()
     static const int every[] { -1, 0, 2, 4, 8 };
     section.fillEvery = every[juce::jlimit(1, 5, everyBox.getSelectedId()) - 1];
     section.crash = crashToggle.getToggleState();
+    everyBox.setEnabled(! section.fill.isEmpty());
     sectionBox.repaintRow(selected);
 }
 
