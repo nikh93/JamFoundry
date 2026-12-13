@@ -7,7 +7,7 @@ namespace nam::effects
 class ChorusProcessor final
 {
 public:
-    void prepare(const juce::dsp::ProcessSpec& spec) { sampleRate=spec.sampleRate; maxSamples=(int)std::ceil(sampleRate*.060)+2; delay.setSize((int)juce::jmin<size_t>(2,spec.numChannels),maxSamples,false,false,true); rate.prepare(sampleRate,.050,.35f); depth.prepare(sampleRate,.050,.45f); centerDelay.prepare(sampleRate,.050,18.0f); feedback.prepare(sampleRate,.050,0.0f); mix.prepare(sampleRate,.030,.35f); bypass.prepare(sampleRate); reset(); }
+    void prepare(const juce::dsp::ProcessSpec& spec) { sampleRate=spec.sampleRate; maxSamples=(int)std::ceil(sampleRate*.060)+2; delay.setSize((int)std::min<size_t>(2,spec.numChannels),maxSamples,false,false,true); rate.prepare(sampleRate,.050,.35f); depth.prepare(sampleRate,.050,.45f); centerDelay.prepare(sampleRate,.050,18.0f); feedback.prepare(sampleRate,.050,0.0f); mix.prepare(sampleRate,.030,.35f); bypass.prepare(sampleRate); reset(); }
     void reset() noexcept { delay.clear(); write=0; phase=0; }
     void setRateHz(float v) noexcept { rate.set(juce::jlimit(.05f,8.0f,v)); }
     // Depth is normalised and modulates the centre delay by up to 20 ms.
@@ -18,7 +18,7 @@ public:
     void setBypassed(bool v) noexcept { bypass.setBypassed(v); }
     void process(juce::dsp::AudioBlock<float> block) noexcept
     {
-        const int channels = (int) juce::jmin<size_t>(2, block.getNumChannels());
+        const int channels = (int) std::min<size_t>(2, block.getNumChannels());
         if (maxSamples == 0) return;
         for (size_t i = 0; i < block.getNumSamples(); ++i)
         {
