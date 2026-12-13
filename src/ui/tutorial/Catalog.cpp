@@ -175,6 +175,11 @@ Catalog::Catalog()
     add("jamtrack.scope", "Fenster Jam-Track", text("Umfang: Nur Akkorde, Akkorde + Schlagzeug, Ganze Band."), toJamTrack);
     add("jamtrack.generate", "Fenster Jam-Track", text("Knopf „Erzeugen“."), toJamTrack);
     add("jamtrack.cancel", "Fenster Jam-Track", text("Knopf „Abbrechen“."), toJamTrack);
+    add("jamtrack.option", "Fenster Jam-Track", text("Eine Einstellung eines Blocks (sichtbar, wenn seine Optionen offen sind, auch in „Stil ändern“ einer erzeugten Spur). "
+                                                      "Einträge einer Auswahl: menu.entry."), toJamTrack,
+        { choiceKey("option", { "tonic", "scale", "length", "dynamics", "rollChords", "groove", "rollDrums", "playing", "riff",
+                                "registration", "range", "colours", "swell", "rhythm" }, text("Welche Einstellung.")) });
+    anchorSpecs.back().shownWhen = text("die Optionen des Blocks offen sind (Klick auf die Plakette AKKORDE/SONGTEILE einer erzeugten Spur, oder „…“ eines Blocks)");
 
     const std::vector<juce::String> toAddTrackMenu { "view:arrangement", "menu:addTrack" },
                                     toExportMenu { "view:arrangement", "menu:export" },
@@ -210,6 +215,8 @@ Catalog::Catalog()
             { "view:rig", "open:block:" + block }, { choiceKey("control", controls, text("Welcher Regler.")) });
     add("rig.pitch", "RIG, Block-Editor", text("Ein Schieberegler im Editor des PITCH-Blocks: Halbtöne oder Mix."), { "view:rig", "open:block:pitch" },
         { choiceKey("control", { "semitones", "mix" }, text("Welcher Regler.")) });
+    add("rig.pitchQuick", "RIG, Block-Editor", text("Ein Schnellwahl-Knopf im Editor des PITCH-Blocks (stellt die Halbtöne ein, schaltet nicht ein)."),
+        { "view:rig", "open:block:pitch" }, { choiceKey("interval", { "-24", "-12", "-7", "-5", "+5", "+7", "+12" }, text("Welches Intervall.")) });
     add("rig.soundSelector", "RIG, Sound-Leiste", text("Auswahl der Sounds: eigene Sounds und Werks-Sounds (komplette Rigs). Wählen lädt."), toRig);
     add("rig.soundSave", "RIG, Sound-Leiste", text("Knopf „Speichern“."), toRig);
     add("rig.soundMenu", "RIG, Sound-Leiste", text("Knopf „…“: Speichern unter, Umbenennen, Löschen."), toRig);
@@ -251,7 +258,7 @@ Catalog::Catalog()
     add("menu.libraryImport.folder", text("Menü „Importieren“"), text("Eintrag „Ordner importieren …“."), toImportMenu);
     add("dialog.text", text("Namensdialog"), text("Textfeld des offenen Namensdialogs (Sound speichern unter, Umbenennen, Tags)."), {});
     anchorSpecs.back().shownWhen = text("ein Namensdialog offen ist");
-    add("dialog.ok", text("Namensdialog"), text("Knopf „OK“ des offenen Namensdialogs."), {});
+    add("dialog.ok", text("Namensdialog"), text("Knopf „OK“ des offenen Namensdialogs (auch der Clip-Eigenschaften)."), {});
     anchorSpecs.back().shownWhen = text("ein Namensdialog offen ist");
 
     // Queries ------------------------------------------------------------------
@@ -421,12 +428,13 @@ Catalog::Catalog()
     actionSpecs.push_back({ "view", text("Ansicht wechseln."), { choiceKey("view", views, text("Welche Ansicht.")) }, "view", {} });
     actionSpecs.push_back({ "openWindow", text("Fenster im Arrangement öffnen (Spur-FX: ausgewählte Audiospur, sonst erste Audiospur, sonst ausgewählte Spur – für eine bestimmte Spur besser auf ihr FX klicken; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel)."),
                             { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "trackFx", "pianoRoll", "organ" }, text("Welches Fenster.")) }, "open", {} });
-    actionSpecs.push_back({ "closeWindow", text("Fenster schließen."),
-                            { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "trackFx", "pianoRoll", "organ" }, text("Welches Fenster.")) }, "close", {} });
+    actionSpecs.push_back({ "closeWindow", text("Fenster schließen (settings: die Einstellungen mit der Plugin-Verwaltung)."),
+                            { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "trackFx", "pianoRoll", "organ", "settings" }, text("Welches Fenster.")) }, "close", {} });
     actionSpecs.push_back({ "openBlock", text("Regler eines Kettenblocks öffnen (wechselt ins RIG)."),
                             { choiceKey("block", blocks(), text("Welcher Block.")) }, "open", "block:" });
-    actionSpecs.push_back({ "openMenu", text("Menü öffnen, wenn noch keines offen ist."),
-                            { choiceKey("menu", { "addTrack", "export", "project" }, text("Welches Menü.")) }, "menu", {} });
+    actionSpecs.push_back({ "openMenu", text("Menü öffnen, wenn noch keines offen ist (trackHeader: Kontextmenü der ausgewählten Spur, sonst der ersten; "
+                                             "eine Spur wählt man mit einem Klick auf ihren Spurkopf)."),
+                            { choiceKey("menu", { "addTrack", "export", "project", "trackHeader" }, text("Welches Menü.")) }, "menu", {} });
     actionSpecs.push_back({ "openPluginManager", text("Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins)."), {}, "open", "pluginManager" });
     actionSpecs.push_back({ "showExtras", text("Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. "
                                                "Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt."), {}, "show", "extras" });
@@ -596,7 +604,8 @@ void Catalog::addArrangementRevision3()
         { partKey() }, {}, songParts);
     add("loopBar.count", "ARRANGEMENT, Loop-Leiste", text("Eine Taktzahl hinter „zählt als“: Der Loop zählt so viele Takte, das Tempo folgt."), toArrangement,
         { choiceKey("bars", { "1", "2", "3", "4", "6", "8", "12", "16", "24", "32" }, text("Wie viele Takte.")) },
-        text("eine freie Aufnahme ihren Loop geschlossen hat (nur sinnvolle Taktzahlen stehen da)"));
+        text("ein Loop gesetzt ist, dessen Tempo noch frei ist: nach einer freien Aufnahme, oder wenn das Projekt nur Audio enthält "
+             "(dann auch bei einem gezogenen oder per Doppelklick gesetzten Loop; nur sinnvolle Taktzahlen stehen da)"));
     add("chords.bar", "ARRANGEMENT, AKKORDE-Zeile", text("Ein Takt der AKKORDE-Zeile: Klick, Akkord tippen, Enter (Tab: nächster Takt)."), toWholeSong,
         { choiceKey("bar", { "1", "2", "3", "4" }, text("Welcher Takt (vom Songanfang, wenn er zu sehen ist).")) });
     add("chords.section", "ARRANGEMENT, AKKORDE-Zeile", text("Ein Songteil im Streifen über den Akkorden: Klick öffnet sein Menü (Dynamik), ziehen verschiebt."), toWholeSong,
@@ -614,6 +623,22 @@ void Catalog::addArrangementRevision3()
         text("das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips)"));
     add("menu.take.previous", text("Take-Menü eines Clips"), text("Eintrag „Vorheriger Take“ (gilt für die ausgewählten Clips)."), {}, {},
         text("das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips)"));
+    add("menu.entry", text("Offenes Menü oder offene Auswahlliste"),
+        text("Ein Eintrag des offenen Menüs, nach seinem Text: der Eintrag mit genau diesem Text, sonst der erste, der so beginnt "
+             "(z. B. „Take 2“, ein Riff, „Rock“)."), {},
+        { textKey("text", text("Text des Eintrags (ohne Tastenkürzel).")) }, text("ein Menü oder eine Auswahlliste offen ist"));
+    add("menu.trackHeader.drumArrangement", text("Kontextmenü einer Drum-Spur"), text("Eintrag „Drum-Arrangement: Editor & Groove-Bibliothek …“."), {}, {},
+        text("das Kontextmenü (Rechtsklick) im Spurkopf einer Drum-Spur offen ist"));
+    add("menu.trackHeader.reamp", text("Kontextmenü einer Spur"), text("Eintrag „Re-Amp: ins Live-Rig spielen“ (Audiospuren)."), {}, {},
+        text("das Kontextmenü (Rechtsklick) im Spurkopf einer Audiospur offen ist"));
+    add("menu.trackHeader.freeze", text("Kontextmenü einer Spur"), text("Eintrag „Spur eingefroren“ (Häkchen: einfrieren oder auftauen)."), {}, {},
+        text("das Kontextmenü (Rechtsklick) im Spurkopf einer Spur mit Effekten oder Instrument offen ist"));
+    add("menu.instrument.synth", text("Instrument-Menü einer MIDI-Spur"), text("Ein Klang des eingebauten Synths (Pad, Keys, Bass, Lead, Atmo, Swell, Sub, Glass)."), {},
+        { choiceKey("preset", { "pad", "keys", "bass", "lead", "atmo", "swell", "sub", "glass" }, text("Welcher Klang.")) },
+        text("das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll)"));
+    add("menu.instrument.sampled", text("Instrument-Menü einer MIDI-Spur"), text("Ein gesampeltes Instrument: E-Gitarre (DI) oder E-Bass (Plektrum)."), {},
+        { choiceKey("bank", { "guitar", "bass" }, text("Welches Instrument.")) },
+        text("das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll)"));
     add("menu.instrument.organ", text("Instrument-Menü einer MIDI-Spur"), text("Eintrag „Zugriegel, Leslie und Zerre einstellen …“: Orgel wählen und ihren Editor öffnen."), {}, {},
         text("das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll)"));
 
@@ -627,6 +652,15 @@ void Catalog::addArrangementRevision3()
         text("die Spur eingefroren ist"));
     add("track.clip", "ARRANGEMENT, Spurfläche", text("Ein Clip der Spur: der ausgewählte, sonst der erste sichtbare. Ecken oben: Fades, Ränder: kürzen."), toWholeSong, { trackKey() },
         text("die Spur einen sichtbaren Clip hat"));
+    add("track.fadeIn", "ARRANGEMENT, Spurfläche", text("Griff des Fade-In oben links am Clip der Spur (ausgewählter Clip, sonst der erste sichtbare): nach rechts ziehen."),
+        toWholeSong, { trackKey() }, text("die Spur einen sichtbaren Clip hat"));
+    add("track.fadeOut", "ARRANGEMENT, Spurfläche", text("Griff des Fade-Out oben rechts am Clip der Spur (ausgewählter Clip, sonst der erste sichtbare): nach links ziehen."),
+        toWholeSong, { trackKey() }, text("die Spur einen sichtbaren Clip hat"));
+    const auto clipPropsShown = text("die Clip-Eigenschaften offen sind (Doppelklick auf einen Audio-Clip oder Rechtsklick → Eigenschaften …)");
+    add("clipProps.gain", text("Dialog Clip-Eigenschaften"), text("Feld „Gain (dB)“."), {}, {}, clipPropsShown);
+    add("clipProps.stretch", text("Dialog Clip-Eigenschaften"), text("Feld „Time-Stretch (%)“ (100 = Originaltempo, 125 = länger und langsamer); „type“ ohne Enter, dann dialog.ok."), {}, {}, clipPropsShown);
+    add("clipProps.pitch", text("Dialog Clip-Eigenschaften"), text("Feld „Transponieren (Halbtöne)“."), {}, {}, clipPropsShown);
+    add("arrangement.pointer", "ARRANGEMENT", text("Werkzeug Zeiger (V): verschieben, kürzen, Fades."), toArrangement);
     add("track.take", "ARRANGEMENT, Spurfläche", text("Feld TAKE eines Clips der Spur (ausgewählter Clip, sonst der erste sichtbare mit Takes): Klick wählt einen Take."), toWholeSong, { trackKey() },
         text("ein Clip der Spur Takes hat (Loop-Aufnahme)"));
 
@@ -640,6 +674,7 @@ void Catalog::addArrangementRevision3()
     for (const auto& [id, description] : progression)
         add(id, "Fenster Akkordfolgen", text(description), toProgression);
     add("progression.section", "Fenster Akkordfolgen", text("Ein Songteil in der Liste (Klick wählt ihn)."), toProgression, { partKey() }, {}, songParts);
+    add("progression.from", "Fenster Akkordfolgen", text("Feld „Ab Takt“ des markierten Songteils (1 = Songanfang; „set“ mit der Taktnummer)."), toProgression);
 
     const std::vector<juce::String> toTrackFx { "view:arrangement", "open:trackFx" };
     const std::pair<const char*, const char*> trackFx[] {
@@ -671,6 +706,9 @@ void Catalog::addArrangementRevision3()
         { "drummachine.audition", "Pattern vorhören." }, { "drummachine.insert", "Pattern als Clip einfügen." } };
     for (const auto& [id, description] : drumMachine)
         add(id, "Fenster Drumcomputer", text(description), toDrumMachine);
+    add("drummachine.arrangement", "Fenster Drumcomputer", text("Knopf „Drum-Arrangement …“: öffnet den Editor der Abschnitte mit der Groove-Bibliothek."), toDrumMachine);
+    add("drummachine.more", "Fenster Drumcomputer", text("Auswahl „Weitere: …“: die Patterns nach H, etwa die Grooves des Songs aus dem Jam-Track."), toDrumMachine, {},
+        text("die Spur mehr als acht Patterns hat (Schlagzeug aus dem Jam-Track)"));
 
     const std::vector<juce::String> toPianoRoll { "view:arrangement", "open:pianoRoll" };
     const std::pair<const char*, const char*> pianoRoll[] {
@@ -1012,7 +1050,7 @@ void Catalog::addArrangementRevision3()
     eventSpecs.push_back({ "transport.started", text("Wiedergabe oder Aufnahme hat begonnen, gleich wie (Play, Leertaste, REC)."), {} });
     eventSpecs.push_back({ "transport.stopped", text("Wiedergabe oder Aufnahme ist angehalten."), {} });
     eventSpecs.push_back({ "loop.counted", text("Hinter „zählt als“ wurde eine Taktzahl gewählt; das Tempo ist angepasst."), {} });
-    eventSpecs.push_back({ "clip.edited", text("Ein Clip wurde mit der Maus bearbeitet (Ziehen beendet)."),
+    eventSpecs.push_back({ "clip.edited", text("Ein Clip wurde mit der Maus bearbeitet (Ziehen beendet); stretch auch über „Time-Stretch (%)“ der Clip-Eigenschaften."),
                            { choiceKey("edit", { "move", "trim", "stretch", "fade" }, text("Was: verschoben, gekürzt, gestreckt, Fade gezogen.")) } });
     eventSpecs.push_back({ "track.solo", text("Solo einer Spur wurde umgeschaltet."), {} });
     eventSpecs.push_back({ "pianoRoll.quantized", text("In der Piano-Roll wurde quantisiert."), {} });

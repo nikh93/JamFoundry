@@ -367,9 +367,13 @@ void ArrangementView::configureTutorials()
         { "arrangement.stretch", &stretchTool }, { "arrangement.undo", &undo }, { "arrangement.import", &importButton },
         { "arrangement.export", &exportButton }, { "arrangement.project", &projectButton }, { "arrangement.timeline", &timeline },
         { "arrangement.chords", &chordBar }, { "arrangement.loopBar", &loopBar }, { "arrangement.exportRange", &exportRange },
-        { "arrangement.zoomIn", &zoomIn }, { "arrangement.zoomOut", &zoomOut }, { "arrangement.zoomFit", &zoomFit } };
+        { "arrangement.zoomIn", &zoomIn }, { "arrangement.zoomOut", &zoomOut }, { "arrangement.zoomFit", &zoomFit },
+        { "arrangement.pointer", &pointerTool } };
     for (const auto& [name, control] : controls)
         anchors.add(name, *control);
+    anchors.addMenuItem("menu.trackHeader.drumArrangement", *this, text("Drum-Arrangement: Editor"));
+    anchors.addMenuItem("menu.trackHeader.reamp", *this, text("Re-Amp: ins Live-Rig spielen"));
+    anchors.addMenuItem("menu.trackHeader.freeze", *this, text("Spur eingefroren"), true);
 
     // Menu entries by id; the text is the start of the entry as the menus above write it.
     struct MenuEntry { const char* id; const char* text; bool exact; };
@@ -461,13 +465,39 @@ void ArrangementView::configureTutorials()
     });
     actions.add("menu", *this, [this](const juce::String& target)
     {
-        if (target != "addTrack" && target != "export" && target != "project")
+        if (target != "addTrack" && target != "export" && target != "project" && target != "trackHeader")
             return false;
         if (tutorial::anchors().openMenu() != nullptr)
             return true; // the user opened it already (the click a walkthrough asked for)
+        if (target == "trackHeader")
+        {
+            // The context menu of the selected track, else of the first track.
+            const auto& tracks = controller.state().tracks;
+            const auto index = selectedTrackIndex();
+            const auto trackId = juce::isPositiveAndBelow(index, static_cast<int>(tracks.size())) ? tracks[static_cast<size_t>(index)].id
+                                 : ! tracks.empty() ? tracks.front().id : juce::Uuid::null();
+            for (auto& header : headers)
+                if (header != nullptr && ! trackId.isNull() && header->trackId() == trackId)
+                {
+                    timeline.revealTrack(controller.state().trackIndex(trackId));
+                    header->showMenu();
+                    return true;
+                }
+            return false;
+        }
         if (target == "addTrack") showAddTrackMenu(headerColumn->addButton());
         else if (target == "export") showExportMenu();
         else showProjectMenu();
+        return true;
+    });
+    // Not in the catalog: --tutorial-verify shows the track an anchor names ("track.mute/<uuid>") before it clicks.
+    actions.add("reveal", *this, [this](const juce::String& anchor)
+    {
+        const auto key = anchor.fromFirstOccurrenceOf("/", false, false);
+        const auto index = key.isNotEmpty() ? controller.state().trackIndex(juce::Uuid(key)) : -1;
+        if (index < 0 || ! timeline.isShowing())
+            return false;
+        timeline.revealTrack(index);
         return true;
     });
     actions.add("close", *this, [this](const juce::String& target)
@@ -758,7 +788,8 @@ void ArrangementView::rebuildHeaders()
                 auto header = std::make_unique<TrackHeaderComponent>(controller, track.id);
                 header->onSelect = [this](const juce::Uuid& id) { timeline.selectTrack(controller.state().trackIndex(id)); };
                 header->onExportTrack = [this](const juce::Uuid& id) { exportTo(false, id); };
-                header->onOpenFx = [this](const juce::Uuid& id) { openTrackFx(id); };
+                // FX selects its track: reopening the track FX (menu, tutorial route) shows the same track.
+                header->onOpenFx = [this](const juce::Uuid& id) { timeline.selectTrack(controller.state().trackIndex(id)); openTrackFx(id); };
                 header->onOpenDrums = [this](const juce::Uuid& id) { openDrumMachine(id, 0); };
                 header->onInstrumentMenu = [this](const juce::Uuid& id, juce::Component& target) { if (showInstrumentMenu) showInstrumentMenu(id, target); };
                 header->onEditAccompaniment = [this](const juce::Uuid& id) { openJamTrack(-1, id); };

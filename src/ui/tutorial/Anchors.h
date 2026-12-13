@@ -84,6 +84,7 @@ private:
 
     std::vector<Entry> entries;
     std::vector<MenuItem> menuItems;
+    mutable MenuItem anyEntry; // "menu.entry/<text>": any row of the open menu, by its text
     juce::String highlightedItem;
     bool highlightExact = false;
     std::vector<juce::Component::SafePointer<juce::Component>> menus;

@@ -34,9 +34,10 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     void mouseDown(const juce::MouseEvent&) override;
+    /** The context menu (right click), also for a tutorial's "openMenu trackHeader". */
+    void showMenu();
 
 private:
-    void showMenu();
     void rename();
 
 public:

@@ -39,6 +39,20 @@ const Anchors::MenuItem* Anchors::menuItem(const juce::String& anchor) const
     for (const auto& item : menuItems)
         if (item.id == anchor && item.owner != nullptr)
             return &item;
+    // Any entry of the open menu or list by its text ("menu.entry/Take 2"): the row with exactly
+    // this text if there is one (not "Take 10"), else the first that starts with it.
+    static const juce::String anyPrefix { "menu.entry/" };
+    if (anchor.startsWith(anyPrefix) && anchor.length() > anyPrefix.length())
+    {
+        const auto wanted = anchor.substring(anyPrefix.length());
+        auto exact = false;
+        if (auto* menu = openMenu())
+            for (auto* row : menu->getChildren())
+                if (auto* handler = row->getAccessibilityHandler(); handler != nullptr && row->isShowing() && menuItemMatches(handler->getTitle(), wanted, true))
+                    exact = true;
+        anyEntry = { anchor, wanted, exact, {} };
+        return &anyEntry;
+    }
     return nullptr;
 }
 

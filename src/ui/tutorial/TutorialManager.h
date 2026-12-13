@@ -21,6 +21,11 @@ class TutorialManager
 public:
     enum class Status { fresh, begun, finished };
 
+    /** The tutorial files of a folder as the manager reads them: its own, then those one
+        folder down (an imported tutorial lives in "<id>/"); hidden folders are left out.
+        --tutorial-check on a folder checks the same files. */
+    [[nodiscard]] static juce::Array<juce::File> filesIn(const juce::File& folder);
+
     struct Entry
     {
         juce::String id;           // the full id; empty if the file is broken before its id

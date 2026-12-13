@@ -275,7 +275,7 @@ Die Leiste über dem Lineal hat zwei Zeilen: oben die **SONGTEILE**, darunter di
 
 Rechtsklick in die Akkordleiste → **Akkordfolgen-Editor & Bibliothek …** (oder Klick auf „AKKORDE · Editor …“ links). Der Editor arbeitet mit den **Songteilen** der Leiste: eine Folge über einen Taktbereich, die dort wiederholt wird – z. B. „Strophe“ Takt 1–8 und „Refrain“ Takt 9–16. So muss man nichts doppelt eintippen.
 
-- **Songteile** (links): *+ Songteil*, *Duplizieren* (gleiche Folge direkt dahinter, z. B. die zweite Strophe), *Löschen*. Für den markierten Abschnitt: Name, *Ab Takt*, *Takte* und die **Folge** als Akkordnamen, z. B. `Am | F | C G/H | Dm7 G`. Takte werden mit `|` getrennt, zwei Akkorde in einem Takt sind halbe Takte, `%` wiederholt den Takt davor, `-` ist eine Pause. Unbekannte Akkordnamen werden sofort rot angezeigt.
+- **Songteile** (links): *+ Songteil* (hinter den letzten Teil und hinter Akkorde, die schon in der Leiste stehen – ein getipptes Intro bleibt), *Duplizieren* (gleiche Folge direkt dahinter, z. B. die zweite Strophe), *Löschen*. Für den markierten Abschnitt: Name, *Ab Takt*, *Takte* und die **Folge** als Akkordnamen, z. B. `Am | F | C G/H | Dm7 G`. Takte werden mit `|` getrennt, zwei Akkorde in einem Takt sind halbe Takte, `%` wiederholt den Takt davor, `-` ist eine Pause. Unbekannte Akkordnamen werden sofort rot angezeigt.
 - **Bibliothek** (rechts): **Grundton** und **Tonart** wählen – Ionisch (Dur), Dorisch, Phrygisch, Lydisch, Mixolydisch, Äolisch (Moll), Lokrisch, Harmonisch Moll, Melodisch Moll. Die Liste zeigt jede Folge als **Stufen** (z. B. `i | bVI | bIII | bVII`) und darunter als Akkorde in der gewählten Tonart (`Am | F | C | G`). Filter nach Länge (2, 4, 8, 12, 16 Takte) oder nur Kadenzen. Doppelklick oder *← In Songteil übernehmen* schreibt die Folge in den markierten Teil.
 - **Stufen-Schreibweise:** bezogen auf die Dur-Tonleiter wie in Pop und Jazz üblich – Großbuchstaben Dur, Kleinbuchstaben Moll, ° vermindert, ø halbvermindert, + übermäßig, b/# erniedrigt/erhöht. Also z. B. `bVII` in Mixolydisch und Moll, `II` in Lydisch, `bII` in Phrygisch, `V7` in harmonisch Moll, `i(maj7)` in melodisch Moll.
 - **Jede Änderung gilt sofort** und steht gleich in der Akkordleiste (je ein Schritt für Rückgängig; getippter Text mit Enter oder beim Verlassen des Felds). Einen Knopf zum Schreiben gibt es nicht mehr. Was in der Leiste verschoben oder rückgängig gemacht wird, zeigt der offene Editor ebenfalls. Akkorde, die in einem unveränderten Teil von Hand überschrieben wurden, bleiben stehen. Verknüpfte Begleitspuren ziehen sofort mit.
@@ -472,6 +472,7 @@ Für JDrummer oder jedes andere VST3-Drum-Instrument gibt es einen eigenen Test,
 **PITCH** im Live-Rig (neben GRAPHIC EQ) und der Pitch-Bereich im Spur-Effektfenster transponieren das Live-Signal mit der Rubber Band Library, z. B. **eine Oktave tiefer** (Schnellwahl −24, −12, −7, −5, +5, +7, +12).
 
 - Die Stufe sitzt am Anfang der Kette, vor Drive und NAM-Amp, wie ein Pitch-Pedal vor dem Verstärker.
+- Eingeschaltet wird sie wie jeder Block an ihrer Leuchte (im Spur-Effektfenster am Schalter **PITCH**); Halbtöne oder Schnellwahl einstellen schaltet sie nicht ein.
 - Einstellbar sind **Mix** (Original ↔ transponiert), **Formanten erhalten** und der Modus.
 - **Modus** wählbar wie bei jedem Intervall: **Niedrige Latenz (R2)**, **Hohe Qualität (R3)** und, nur bei genau −12, zusätzlich **Analog-Oktaver (Flip-Flop, 0 ms)**. Steht der Analog-Oktaver auf einem anderen Intervall, läuft dort Rubber Band mit niedriger Latenz, und die Infozeile sagt es.
   - Analog-Oktaver: Nachbau klassischer Oktavpedale (Flip-Flop-Teiler). Das Signal wird auf den Grundton gefiltert, ein Schmitt-Trigger macht daraus ein Rechteck, ein Flip-Flop teilt es durch zwei. Das Ergebnis folgt der Anschlagsdynamik und wird über ein Tonfilter abgerundet.
@@ -490,6 +491,18 @@ Für JDrummer oder jedes andere VST3-Drum-Instrument gibt es einen eigenen Test,
 Im Live-Rig über den Block **GRAPHIC EQ** der Signalkette (wird mit Sounds/A-B gespeichert); seine Regler erscheinen rechts neben der Amp-Karte, sobald der Block angeklickt ist – im Live-Rig wie im FX-Fenster der Spur.
 Er sitzt in der Kette nach dem Amp-EQ und vor Kompressor (Stellung „nach Amp“), Auto-Wah, Chorus, Delay und Reverb.
 Technisch sind es konstant-Q-RBJ-Peaking-Filter aus JUCEs `dsp::IIR::ArrayCoefficients`, die ohne Speicherallokation auskommen und damit echtzeitsicher sind.
+
+## VST3-Plugins im RIG <!-- id: vst3-plugins -->
+
+Ein VST3-Plugin ist ein Effekt oder Instrument eines anderen Herstellers als Datei; die Kette im RIG nimmt es wie einen eingebauten Block auf. JamFoundry bringt einige mit: **Ton Tuner** (Stimmgerät), **ValhallaSupermassive** (Hall und Delay) und **BYOD** (Verzerrer).
+- **Einsetzen:** **+** am Ende der Kette → **Effekt / Audio → MIDI** → Plugin; es sitzt dann hinter dem Amp, **Ziehen** verschiebt es. **Neben die Kette:** Der Effekt hört die Gitarre, liegt aber nicht im Klang (z. B. das Stimmgerät). **Instrument:** ein Synth oder Sampler, der auf MIDI-Noten wartet; Instrumente kommen immer neben die Kette.
+- **Bedienen:** Ein Klick auf den Block öffnet das Fenster des Plugins, die Leuchte schaltet es ein und aus, Rechtsklick verbindet, verschiebt oder entfernt.
+- **Plugin-Verwaltung** (**+** → *Plugins verwalten / importieren …* oder **Einstellungen**, Reiter **Plugins**): alle bekannten Plugins mit Hersteller, Art und Datei. **Plugin-Datei importieren …** oder einen entpackten Ordner `Name.vst3` auf die Liste ziehen; **Ordner hinzufügen …** für einen eigenen Suchordner; **Alle neu suchen** nach einer Installation. Der Haken **Menü** blendet ein Plugin im **+** aus.
+- **Wo die App von selbst sucht:** neben dem Programm (`plugins`), `C:\Program Files\Common Files\VST3` und `Dokumente\VST3` (Linux: `~/.vst3`, `/usr/lib/vst3`). Ein Plugin wird immer dort geladen, wo es liegt: Entpacken an einen Ort, der bleibt.
+- **Stolperfallen:** Nur **VST3** lädt (keine DLL von VST2, kein CLAP, AAX, AU). 32-Bit-Plugins laden nicht. Was beim Prüfen abstürzt oder hängt, steht rot oben in der Liste mit Grund; die App läuft weiter, weil jedes Plugin in einem eigenen Prozess geprüft wird.
+- **Sicher laden:** nur beim Hersteller, nie „Cracks“ bezahlter Plugins. Ein gespeicherter Sound merkt sich seine Plugins, enthält sie aber nicht: Wer ihn bekommt, braucht dieselben Plugins; fehlende stehen gestrichelt als „nicht geladen“ in der Kette.
+
+**Suchbegriffe:** Name des Plugins und „download“; für eine Art Effekt „free reverb VST3“, „free compressor plugin“, „best free guitar VST plugins“; Instrumente heißen oft „VSTi“. Linux: Name und „Linux VST3“, sonst die Windows-Fassung über yabridge.
 
 ## Neue Amps und Boxen (Bibliothek) <!-- id: neue-amps-und-boxen -->
 

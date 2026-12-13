@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "audio/setup/SimulatedDevices.h"
 #include "config/AppPaths.h"
 #include "daw/DrumStyles.h"
 #include "daw/Harmony.h"
@@ -163,7 +164,8 @@ void MainComponent::configureTutorials()
         },
         // Catalog revision 3 (arrangement tutorials).
         [this] { return arrangementView.timelineZoom(); },
-        [] { return ! juce::MidiInput::getAvailableDevices().isEmpty(); } });
+        // Simulated devices (checks, previews) have no keyboard, whatever is plugged into this computer.
+        [] { return ! setup::simulation::enabled() && ! juce::MidiInput::getAvailableDevices().isEmpty(); } });
     tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
     tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
 
@@ -331,6 +333,8 @@ void MainComponent::configureTutorials()
                     anchors.add(spec.id, *component, control);
     anchors.add("rig.pitch", pitchEditor.semitoneSlider(), "semitones");
     anchors.add("rig.pitch", pitchEditor.mixSlider(), "mix");
+    for (auto* button : pitchEditor.quickButtons())
+        anchors.add("rig.pitchQuick", *button, button->getButtonText());
     anchors.add("rig.soundSelector", presetBrowser.selector());
     anchors.add("rig.soundSave", presetBrowser.saveControl());
     anchors.add("rig.soundMenu", presetBrowser.menuControl());
@@ -354,6 +358,11 @@ void MainComponent::configureTutorials()
     anchors.addMenuItem("menu.libraryImport.files", namBrowser, uiText("Dateien importieren"));
     anchors.addMenuItem("menu.libraryImport.folder", namBrowser, uiText("Ordner importieren"));
     anchors.addMenuItem("menu.instrument.organ", *this, uiText("Zugriegel, Leslie und Zerre einstellen"));
+    for (const auto* preset : { "pad", "keys", "bass", "lead", "atmo", "swell", "sub", "glass" })
+        anchors.addMenuItem(juce::String("menu.instrument.synth/") + preset, *this,
+                            juce::String(preset).substring(0, 1).toUpperCase() + juce::String(preset).substring(1), true);
+    anchors.addMenuItem("menu.instrument.sampled/guitar", *this, uiText("E-Gitarre (DI)"));
+    anchors.addMenuItem("menu.instrument.sampled/bass", *this, uiText("E-Bass (Plektrum)"));
 
     // Navigation for walkthroughs.
     auto& actions = tutorial::actions();
@@ -403,6 +412,12 @@ void MainComponent::configureTutorials()
     });
     actions.add("close", *this, [this](const juce::String& target)
     {
+        if (target == "settings")
+        {
+            if (settingsWindow != nullptr)
+                settingsWindow->setVisible(false);
+            return true;
+        }
         if (target != "organ")
             return false;
         for (auto it = instrumentEditors.begin(); it != instrumentEditors.end();)
@@ -1317,8 +1332,55 @@ bool MainComponent::startTutorialFile(const juce::File& file)
     return startTutorial(entry.id);
 }
 
+void MainComponent::fitWindowForTutorialRun()
+{
+    // 1440 x 900 where the screen has room; never larger than its work area (synthetic clicks
+    // outside it would land on the taskbar or another program).
+    auto* window = getTopLevelComponent();
+    if (window == nullptr)
+        return;
+    const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+    auto area = display != nullptr ? display->userArea : juce::Rectangle<int>(0, 0, 1440, 900);
+    if (auto* peer = window->getPeer())
+        if (const auto frame = peer->getFrameSizeIfPresent())
+            area = frame->subtractedFrom(area);
+    window->setBounds(area.withSizeKeepingCentre(juce::jmin(1440, area.getWidth()), juce::jmin(900, area.getHeight())));
+}
+
+void MainComponent::searchPluginsForTutorialRun(std::function<void()> then)
+{
+    if (scanningPlugins)
+    {
+        // A first start searches already: wait for it.
+        juce::Timer::callAfterDelay(500, [self = juce::Component::SafePointer<MainComponent>(this), then = std::move(then)]() mutable
+        {
+            if (self != nullptr)
+                self->searchPluginsForTutorialRun(std::move(then));
+        });
+        return;
+    }
+    if (tutorialRunSearchedPlugins)
+    {
+        then();
+        return;
+    }
+    // The saved catalog may know only some plugins; a goal's "requires" is decided at its start.
+    tutorialRunSearchedPlugins = true;
+    audioEngine.diagnosticLog().log(Logger::Level::info, "[Tutorial] searching the plugins before the run");
+    scanPlugins({}, std::move(then));
+}
+
 void MainComponent::exportTutorialPreviews(const juce::File& folder, const juce::File& tutorialFile, std::function<void()> done)
 {
+    if (scanningPlugins || ! tutorialRunSearchedPlugins)
+    {
+        searchPluginsForTutorialRun([self = juce::Component::SafePointer<MainComponent>(this), folder, tutorialFile, done]
+        {
+            if (self != nullptr)
+                self->exportTutorialPreviews(folder, tutorialFile, done);
+        });
+        return;
+    }
     folder.createDirectory();
     const auto source = tutorialFile != juce::File() ? tutorialFile : defaultAssetsDirectory().getParentDirectory().getChildFile("tutorials").getChildFile("rundgang.tutorial.json");
     auto loaded = tutorial::loadTutorialForApp(source, tutorial::Catalog::instance(), tutorialManager->language());
@@ -1341,8 +1403,7 @@ void MainComponent::exportTutorialPreviews(const juce::File& folder, const juce:
     auto run = std::make_shared<Run>();
     juce::Component::SafePointer<MainComponent> self(this);
     tutorialPreviewRunning = true;
-    if (auto* window = getTopLevelComponent())
-        window->setSize(1440, 900);
+    fitWindowForTutorialRun();
     setView(View::rig);
     // As the user would start it: with its practice project and sound (extras in the output folder).
     enterPractice(*loaded.tutorial, false);
@@ -1556,8 +1617,7 @@ juce::var screenArray(juce::Rectangle<int> area)
 void MainComponent::auditTutorialAnchors(const juce::File& folder, std::function<void(bool)> done)
 {
     folder.createDirectory();
-    if (auto* window = getTopLevelComponent())
-        window->setSize(1440, 900);
+    fitWindowForTutorialRun();
     // A project with every kind of track: the track anchors are looked for on each.
     arrangementController.newProject();
     const auto drumTrack = arrangementController.addDrumTrack();
@@ -1732,10 +1792,10 @@ void MainComponent::auditTutorialAnchors(const juce::File& folder, std::function
 void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& tutorialFile, std::function<void(bool)> done)
 {
     using Kind = tutorial::SolutionStep::Kind;
-    if (scanningPlugins)
+    if (scanningPlugins || ! tutorialRunSearchedPlugins)
     {
-        // A first start searches the plugins: wait for it, a goal may need one (the Ton Tuner).
-        juce::Timer::callAfterDelay(500, [self = juce::Component::SafePointer<MainComponent>(this), folder, tutorialFile, done]
+        // A goal may need a bundled plugin (the Ton Tuner, Supermassive): search first.
+        searchPluginsForTutorialRun([self = juce::Component::SafePointer<MainComponent>(this), folder, tutorialFile, done]
         {
             if (self != nullptr)
                 self->verifyTutorial(folder, tutorialFile, done);
@@ -1753,8 +1813,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
             done(false);
         return;
     }
-    if (auto* window = getTopLevelComponent())
-        window->setSize(1440, 900);
+    fitWindowForTutorialRun();
     tutorialPreviewRunning = true;
     setView(View::rig);
     // As the user would start it: with its practice project and sound.
@@ -1849,14 +1908,15 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
             case Run::Phase::steps:
             {
                 const auto& goal = guide.tutorial().goals[static_cast<size_t>(run->goal)];
+                // The last step's wait counts too ("wait" at the end), unless the goal is reached already.
+                if (guide.currentGoal() == run->goal && now < run->waitUntil)
+                    break;
                 if (guide.currentGoal() != run->goal || run->step >= goal.solution.size())
                 {
                     run->phase = Run::Phase::settle;
                     run->since = now;
                     break;
                 }
-                if (now < run->waitUntil)
-                    break;
                 const auto& step = goal.solution[run->step];
                 const auto context = guide.context(*self->tutorialProbe);
                 auto anchor = step.anchor.isEmpty() ? juce::String() : context.concreteAnchor(step.anchor);
@@ -1864,6 +1924,9 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                 std::optional<tutorial::Anchors::Found> found;
                 if (anchor.isNotEmpty())
                 {
+                    // A track further down is scrolled into view first.
+                    if (anchor.containsChar('/'))
+                        tutorial::actions().run("reveal:" + anchor);
                     found = anchors.find(anchor);
                     if (! found.has_value())
                     {
@@ -1892,7 +1955,11 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                     case Kind::doubleClick:
                         ok = clickAt(found->screen.getCentre(), step.kind == Kind::doubleClick);
                         if (! ok) // another window covers the point, or it is off the screen
-                            anchor << " (no window of the app at " << found->screen.getCentre().toString() << ")";
+                        {
+                            const auto* window = self->getTopLevelComponent();
+                            const auto outside = window != nullptr && ! window->getScreenBounds().contains(found->screen.getCentre());
+                            anchor << (outside ? " (outside the app's window at " : " (no window of the app at ") << found->screen.getCentre().toString() << ")";
+                        }
                         settle = 400;
                         break;
                     case Kind::type:
@@ -1956,7 +2023,9 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                         {
                             const auto file = self->tutorialExtrasFolder(tutorialId).getChildFile(extras[static_cast<size_t>(step.extra)].file.getFileName());
                             const auto point = found->screen.getCentre();
-                            auto* target = juce::Desktop::getInstance().findComponentAt(point);
+                            // The anchor's own window, not what lies on top of it there (the walkthrough's bubble
+                            // over the middle of a large list would swallow the drop).
+                            auto* target = found->host != nullptr ? found->host : juce::Desktop::getInstance().findComponentAt(point);
                             if (auto* peer = target != nullptr ? target->getPeer() : nullptr; peer != nullptr && file.exists())
                             {
                                 juce::ComponentPeer::DragInfo info;
@@ -2100,8 +2169,7 @@ void MainComponent::buildTutorialProjects(const juce::File& folder, const juce::
         report->setProperty("error", why);
         done(false, juce::var(report));
     };
-    if (auto* window = getTopLevelComponent())
-        window->setSize(1440, 900);
+    fitWindowForTutorialRun();
     setView(View::arrangement);
 
     // The sound: the amp's defaults, effects off, the curated amp with its recommended cabinet.

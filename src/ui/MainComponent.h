@@ -97,6 +97,11 @@ public:
         on simulated devices and writes verify.json (and a picture per goal);
         done(true) if every goal was reached by its own solution. */
     void verifyTutorial(const juce::File& folder, const juce::File& tutorialFile, std::function<void(bool)> done);
+    /** Checks and previews know the plugins as a fresh install would: one full plugin search
+        (plugins next to the app, standard folders) before the first run, then calls then. */
+    void searchPluginsForTutorialRun(std::function<void()> then);
+    /** Checks and previews: the window as large as 1440 x 900, but inside the screen's work area. */
+    void fitWindowForTutorialRun();
     /** --tutorial-build-projects: builds the practice projects of A2-A9 (the song "Abendlicht")
         with the app's own logic and saves each with all its files to
         <folder>/<tutorial>/uebung/Abendlicht.tonproj; the guitar recordings are made from the
@@ -444,6 +449,7 @@ private:
     bool tutorialPreviewRunning = false;
     /** Set by --tutorial-verify and --tutorial-preview: extras go there instead of the documents folder. */
     juce::File tutorialExtrasRoot;
+    bool tutorialRunSearchedPlugins = false;
     std::shared_ptr<juce::FileChooser> tutorialChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;
     /** The live sound as tutorials read it: with the amp card's knobs and the pedal as they are now. */

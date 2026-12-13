@@ -1801,10 +1801,25 @@ int ArrangementController::finishMidiRecording()
 }
 
 //==============================================================================
+namespace
+{
+juce::File& newProjectFolder()
+{
+    static juce::File folder;
+    return folder;
+}
+} // namespace
+
+void ArrangementController::setNewProjectFolder(const juce::File& folder)
+{
+    newProjectFolder() = folder;
+}
+
 juce::File ArrangementController::defaultProjectFile()
 {
     const auto name = "Projekt " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S");
-    return apppaths::documentsFolder().getChildFile("Projekte").getChildFile(name).getChildFile(name + ".tonproj");
+    const auto root = newProjectFolder() != juce::File() ? newProjectFolder() : apppaths::documentsFolder().getChildFile("Projekte");
+    return root.getChildFile(name).getChildFile(name + ".tonproj");
 }
 
 void ArrangementController::newProject()

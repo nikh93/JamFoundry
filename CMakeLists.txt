@@ -475,6 +475,10 @@ if (JAMFOUNDRY_BUILD_TESTS)
         src/audio/plugins/WindowsPluginBridge.cpp
         src/tuner/PitchDetector.cpp
             src/ui/shortcuts/Shortcuts.cpp
+        # One window under test (DrumKitTests): the drum machine with its anchors and theme.
+        src/ui/arrangement/DrumMachineComponent.cpp
+        src/ui/tutorial/Anchors.cpp
+        src/ui/components/AmberTheme.cpp
         ${DAW_SOURCES}
         ${RUBBERBAND_SOURCES}
         ${NAM_CORE_SOURCES}

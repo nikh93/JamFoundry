@@ -147,8 +147,7 @@ ChordProgressionEditor::ChordProgressionEditor(daw::ArrangementController& c, in
     };
     button(addButton, text("+ Songteil"), [this]
     {
-        const auto first = sections.empty() ? 0 : sections.back().firstBar + sections.back().bars;
-        addSection(first, 4, {});
+        addSection(daw::edit::nextSectionBar(sections, controller.state().chords), 4, {});
     });
     button(duplicateButton, text("Duplizieren"), [this]
     {
@@ -251,7 +250,7 @@ ChordProgressionEditor::ChordProgressionEditor(daw::ArrangementController& c, in
         { "progression.sections", &sectionBox }, { "progression.add", &addButton }, { "progression.name", &nameEditor },
         { "progression.text", &textEditor }, { "progression.bars", &barsSlider }, { "progression.key", &tonicBox },
         { "progression.mode", &modeBox }, { "progression.library", &libraryBox }, { "progression.take", &takeButton },
-        { "progression.close", &closeButton } };
+        { "progression.close", &closeButton }, { "progression.from", &fromSlider } };
     for (const auto& [anchorId, part] : parts)
         anchors.add(anchorId, *part);
     anchors.add("progression.section", sectionBox, [this](const juce::String& name)
@@ -388,8 +387,7 @@ void ChordProgressionEditor::takeFromLibrary()
     const auto& entry = *libraryModel->entries[static_cast<size_t>(row)];
     if (selected < 0)
     {
-        const auto first = sections.empty() ? 0 : sections.back().firstBar + sections.back().bars;
-        addSection(first, entry.bars(), {});
+        addSection(daw::edit::nextSectionBar(sections, controller.state().chords), entry.bars(), {});
     }
     auto& section = sections[static_cast<size_t>(selected)];
     section.text = harmony::toChords(entry.degrees, key());

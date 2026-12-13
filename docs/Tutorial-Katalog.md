@@ -51,6 +51,7 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `jamtrack.scope` | – | Fenster Jam-Track | Umfang: Nur Akkorde, Akkorde + Schlagzeug, Ganze Band. |
 | `jamtrack.generate` | – | Fenster Jam-Track | Knopf „Erzeugen“. |
 | `jamtrack.cancel` | – | Fenster Jam-Track | Knopf „Abbrechen“. |
+| `jamtrack.option` | `option`: tonic, scale, length, dynamics, rollChords, groove, rollDrums, playing, riff, registration, range, colours, swell, rhythm | Fenster Jam-Track | Eine Einstellung eines Blocks (sichtbar, wenn seine Optionen offen sind, auch in „Stil ändern“ einer erzeugten Spur). Einträge einer Auswahl: menu.entry. Nur sichtbar, wenn die Optionen des Blocks offen sind (Klick auf die Plakette AKKORDE/SONGTEILE einer erzeugten Spur, oder „…“ eines Blocks). |
 | `menu.addTrack.jamTrack` | – | Menü „+ Spur“ | Eintrag „Jam-Track erstellen …“. |
 | `menu.addTrack.audio` | – | Menü „+ Spur“ | Eintrag „Audiospur mit Live-Rig“. |
 | `menu.addTrack.drum` | – | Menü „+ Spur“ | Eintrag „Drum-Spur“. |
@@ -78,6 +79,7 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `rig.delay` | `control`: time, feedback, mix, lowCut, highCut | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „delay“. |
 | `rig.reverb` | `control`: size, decay, damping, preDelay, mix, lowCut, highCut | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „reverb“. |
 | `rig.pitch` | `control`: semitones, mix | RIG, Block-Editor | Ein Schieberegler im Editor des PITCH-Blocks: Halbtöne oder Mix. |
+| `rig.pitchQuick` | `interval`: -24, -12, -7, -5, +5, +7, +12 | RIG, Block-Editor | Ein Schnellwahl-Knopf im Editor des PITCH-Blocks (stellt die Halbtöne ein, schaltet nicht ein). |
 | `rig.soundSelector` | – | RIG, Sound-Leiste | Auswahl der Sounds: eigene Sounds und Werks-Sounds (komplette Rigs). Wählen lädt. |
 | `rig.soundSave` | – | RIG, Sound-Leiste | Knopf „Speichern“. |
 | `rig.soundMenu` | – | RIG, Sound-Leiste | Knopf „…“: Speichern unter, Umbenennen, Löschen. |
@@ -104,13 +106,13 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `menu.libraryImport.files` | – | Menü „Importieren“ | Eintrag „Dateien importieren …“. |
 | `menu.libraryImport.folder` | – | Menü „Importieren“ | Eintrag „Ordner importieren …“. |
 | `dialog.text` | – | Namensdialog | Textfeld des offenen Namensdialogs (Sound speichern unter, Umbenennen, Tags). Nur sichtbar, wenn ein Namensdialog offen ist. |
-| `dialog.ok` | – | Namensdialog | Knopf „OK“ des offenen Namensdialogs. Nur sichtbar, wenn ein Namensdialog offen ist. |
+| `dialog.ok` | – | Namensdialog | Knopf „OK“ des offenen Namensdialogs (auch der Clip-Eigenschaften). Nur sichtbar, wenn ein Namensdialog offen ist. |
 | `arrangement.zoomIn` | – | ARRANGEMENT | Hineinzoomen (Lupe +). |
 | `arrangement.zoomOut` | – | ARRANGEMENT | Herauszoomen (Lupe −). |
 | `arrangement.zoomFit` | – | ARRANGEMENT | Alles zeigen. |
 | `arrangement.loopLane` | – | ARRANGEMENT | Loop-Spur über den Spuren: ziehen setzt den Loop, Doppelklick legt ihn auf den Songteil darunter. |
 | `loopLane.section` | `name`: Text | ARRANGEMENT | Die Loop-Spur über einem Songteil: Doppelklick legt den Loop genau auf diesen Teil. |
-| `loopBar.count` | `bars`: 1, 2, 3, 4, 6, 8, 12, 16, 24, 32 | ARRANGEMENT, Loop-Leiste | Eine Taktzahl hinter „zählt als“: Der Loop zählt so viele Takte, das Tempo folgt. Nur sichtbar, wenn eine freie Aufnahme ihren Loop geschlossen hat (nur sinnvolle Taktzahlen stehen da). |
+| `loopBar.count` | `bars`: 1, 2, 3, 4, 6, 8, 12, 16, 24, 32 | ARRANGEMENT, Loop-Leiste | Eine Taktzahl hinter „zählt als“: Der Loop zählt so viele Takte, das Tempo folgt. Nur sichtbar, wenn ein Loop gesetzt ist, dessen Tempo noch frei ist: nach einer freien Aufnahme, oder wenn das Projekt nur Audio enthält (dann auch bei einem gezogenen oder per Doppelklick gesetzten Loop; nur sinnvolle Taktzahlen stehen da). |
 | `chords.bar` | `bar`: 1, 2, 3, 4 | ARRANGEMENT, AKKORDE-Zeile | Ein Takt der AKKORDE-Zeile: Klick, Akkord tippen, Enter (Tab: nächster Takt). |
 | `chords.section` | `name`: Text | ARRANGEMENT, AKKORDE-Zeile | Ein Songteil im Streifen über den Akkorden: Klick öffnet sein Menü (Dynamik), ziehen verschiebt. |
 | `menu.section.verySoft` | – | Menü eines Songteils | Eintrag „Sehr leise“ (Dynamik des Songteils). Nur sichtbar, wenn das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile). |
@@ -121,6 +123,12 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `send.amount` | `return`: A, B, C, D | SEND-Fenster einer Spur | Regler des Anteils zu einer Return-Spur, in dB (−60 = aus; „set“ mit dB-Wert). Nur sichtbar, wenn das SEND-Fenster einer Spur offen ist (Klick auf SEND im Spurkopf). |
 | `menu.take.next` | – | Take-Menü eines Clips | Eintrag „Nächster Take“ (gilt für die ausgewählten Clips). Nur sichtbar, wenn das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips). |
 | `menu.take.previous` | – | Take-Menü eines Clips | Eintrag „Vorheriger Take“ (gilt für die ausgewählten Clips). Nur sichtbar, wenn das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips). |
+| `menu.entry` | `text`: Text | Offenes Menü oder offene Auswahlliste | Ein Eintrag des offenen Menüs, nach seinem Text: der Eintrag mit genau diesem Text, sonst der erste, der so beginnt (z. B. „Take 2“, ein Riff, „Rock“). Nur sichtbar, wenn ein Menü oder eine Auswahlliste offen ist. |
+| `menu.trackHeader.drumArrangement` | – | Kontextmenü einer Drum-Spur | Eintrag „Drum-Arrangement: Editor & Groove-Bibliothek …“. Nur sichtbar, wenn das Kontextmenü (Rechtsklick) im Spurkopf einer Drum-Spur offen ist. |
+| `menu.trackHeader.reamp` | – | Kontextmenü einer Spur | Eintrag „Re-Amp: ins Live-Rig spielen“ (Audiospuren). Nur sichtbar, wenn das Kontextmenü (Rechtsklick) im Spurkopf einer Audiospur offen ist. |
+| `menu.trackHeader.freeze` | – | Kontextmenü einer Spur | Eintrag „Spur eingefroren“ (Häkchen: einfrieren oder auftauen). Nur sichtbar, wenn das Kontextmenü (Rechtsklick) im Spurkopf einer Spur mit Effekten oder Instrument offen ist. |
+| `menu.instrument.synth` | `preset`: pad, keys, bass, lead, atmo, swell, sub, glass | Instrument-Menü einer MIDI-Spur | Ein Klang des eingebauten Synths (Pad, Keys, Bass, Lead, Atmo, Swell, Sub, Glass). Nur sichtbar, wenn das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll). |
+| `menu.instrument.sampled` | `bank`: guitar, bass | Instrument-Menü einer MIDI-Spur | Ein gesampeltes Instrument: E-Gitarre (DI) oder E-Bass (Plektrum). Nur sichtbar, wenn das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll). |
 | `menu.instrument.organ` | – | Instrument-Menü einer MIDI-Spur | Eintrag „Zugriegel, Leslie und Zerre einstellen …“: Orgel wählen und ihren Editor öffnen. Nur sichtbar, wenn das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll). |
 | `track.pan` | `track`: Spurauswahl | ARRANGEMENT, Spurkopf | Panorama. |
 | `track.lane` | `track`: Spurauswahl | ARRANGEMENT, SpurflÃ¤che | Die Spur in der Spurfläche (Doppelklick in eine leere MIDI-Spur legt einen Clip an). |
@@ -129,6 +137,12 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `track.follow` | `track`: Spurauswahl | ARRANGEMENT, Spurkopf | Plakette AKKORDE/SONGTEILE einer erzeugten Spur: Klick ändert den Stil. Nur sichtbar, wenn die Spur den Akkorden oder Songteilen folgt (Jam-Track). |
 | `track.thaw` | `track`: Spurauswahl | ARRANGEMENT, Spurkopf | Schneeflocke einer eingefrorenen Spur: Klick taut sie auf. Nur sichtbar, wenn die Spur eingefroren ist. |
 | `track.clip` | `track`: Spurauswahl | ARRANGEMENT, SpurflÃ¤che | Ein Clip der Spur: der ausgewählte, sonst der erste sichtbare. Ecken oben: Fades, Ränder: kürzen. Nur sichtbar, wenn die Spur einen sichtbaren Clip hat. |
+| `track.fadeIn` | `track`: Spurauswahl | ARRANGEMENT, SpurflÃ¤che | Griff des Fade-In oben links am Clip der Spur (ausgewählter Clip, sonst der erste sichtbare): nach rechts ziehen. Nur sichtbar, wenn die Spur einen sichtbaren Clip hat. |
+| `track.fadeOut` | `track`: Spurauswahl | ARRANGEMENT, SpurflÃ¤che | Griff des Fade-Out oben rechts am Clip der Spur (ausgewählter Clip, sonst der erste sichtbare): nach links ziehen. Nur sichtbar, wenn die Spur einen sichtbaren Clip hat. |
+| `clipProps.gain` | – | Dialog Clip-Eigenschaften | Feld „Gain (dB)“. Nur sichtbar, wenn die Clip-Eigenschaften offen sind (Doppelklick auf einen Audio-Clip oder Rechtsklick → Eigenschaften …). |
+| `clipProps.stretch` | – | Dialog Clip-Eigenschaften | Feld „Time-Stretch (%)“ (100 = Originaltempo, 125 = länger und langsamer); „type“ ohne Enter, dann dialog.ok. Nur sichtbar, wenn die Clip-Eigenschaften offen sind (Doppelklick auf einen Audio-Clip oder Rechtsklick → Eigenschaften …). |
+| `clipProps.pitch` | – | Dialog Clip-Eigenschaften | Feld „Transponieren (Halbtöne)“. Nur sichtbar, wenn die Clip-Eigenschaften offen sind (Doppelklick auf einen Audio-Clip oder Rechtsklick → Eigenschaften …). |
+| `arrangement.pointer` | – | ARRANGEMENT | Werkzeug Zeiger (V): verschieben, kürzen, Fades. |
 | `track.take` | `track`: Spurauswahl | ARRANGEMENT, SpurflÃ¤che | Feld TAKE eines Clips der Spur (ausgewählter Clip, sonst der erste sichtbare mit Takes): Klick wählt einen Take. Nur sichtbar, wenn ein Clip der Spur Takes hat (Loop-Aufnahme). |
 | `progression.sections` | – | Fenster Akkordfolgen | Liste der Songteile. |
 | `progression.add` | – | Fenster Akkordfolgen | Knopf „+ Songteil“. |
@@ -141,6 +155,7 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `progression.take` | – | Fenster Akkordfolgen | Knopf „← In Songteil übernehmen“. |
 | `progression.close` | – | Fenster Akkordfolgen | Knopf „Schließen“. |
 | `progression.section` | `name`: Text | Fenster Akkordfolgen | Ein Songteil in der Liste (Klick wählt ihn). |
+| `progression.from` | – | Fenster Akkordfolgen | Feld „Ab Takt“ des markierten Songteils (1 = Songanfang; „set“ mit der Taktnummer). |
 | `trackfx.chain` | – | Fenster Spur-Effekte | Signalkette der Spur. |
 | `trackfx.amp` | – | Fenster Spur-Effekte | Auswahl des Amps. |
 | `trackfx.configuration` | – | Fenster Spur-Effekte | Auswahl der Amp-Konfiguration. |
@@ -167,6 +182,8 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `drummachine.source` | – | Fenster Drumcomputer | Klangquelle (Kit oder VST3-Instrument). |
 | `drummachine.audition` | – | Fenster Drumcomputer | Pattern vorhören. |
 | `drummachine.insert` | – | Fenster Drumcomputer | Pattern als Clip einfügen. |
+| `drummachine.arrangement` | – | Fenster Drumcomputer | Knopf „Drum-Arrangement …“: öffnet den Editor der Abschnitte mit der Groove-Bibliothek. |
+| `drummachine.more` | – | Fenster Drumcomputer | Auswahl „Weitere: …“: die Patterns nach H, etwa die Grooves des Songs aus dem Jam-Track. Nur sichtbar, wenn die Spur mehr als acht Patterns hat (Schlagzeug aus dem Jam-Track). |
 | `pianoroll.grid` | – | Fenster Piano-Roll | Notenfläche (Klick setzt eine Note, ziehen verschiebt, rechter Rand ändert die Länge). |
 | `pianoroll.velocity` | – | Fenster Piano-Roll | Anschlagstärken unter den Noten. |
 | `pianoroll.snap` | – | Fenster Piano-Roll | Raster. |
@@ -282,9 +299,9 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 |---|---|---|
 | `view` | `view`: rig, arrangement, library | Ansicht wechseln. |
 | `openWindow` | `window`: jamTrack, progressionEditor, drumArrangement, drumMachine, trackFx, pianoRoll, organ | Fenster im Arrangement öffnen (Spur-FX: ausgewählte Audiospur, sonst erste Audiospur, sonst ausgewählte Spur – für eine bestimmte Spur besser auf ihr FX klicken; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel). |
-| `closeWindow` | `window`: jamTrack, progressionEditor, drumArrangement, drumMachine, trackFx, pianoRoll, organ | Fenster schließen. |
+| `closeWindow` | `window`: jamTrack, progressionEditor, drumArrangement, drumMachine, trackFx, pianoRoll, organ, settings | Fenster schließen (settings: die Einstellungen mit der Plugin-Verwaltung). |
 | `openBlock` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, ampEq, geq, autoWah, chorus, delay, reverb | Regler eines Kettenblocks öffnen (wechselt ins RIG). |
-| `openMenu` | `menu`: addTrack, export, project | Menü öffnen, wenn noch keines offen ist. |
+| `openMenu` | `menu`: addTrack, export, project, trackHeader | Menü öffnen, wenn noch keines offen ist (trackHeader: Kontextmenü der ausgewählten Spur, sonst der ersten; eine Spur wählt man mit einem Klick auf ihren Spurkopf). |
 | `openPluginManager` | – | Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins). |
 | `showExtras` | – | Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt. |
 | `showWholeSong` | – | Das ganze Projekt in die Spurfläche einpassen (wie die Lupe „Alles zeigen“; ändert nur die Ansicht). |
@@ -310,7 +327,7 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `transport.started` | – | Wiedergabe oder Aufnahme hat begonnen, gleich wie (Play, Leertaste, REC). |
 | `transport.stopped` | – | Wiedergabe oder Aufnahme ist angehalten. |
 | `loop.counted` | – | Hinter „zählt als“ wurde eine Taktzahl gewählt; das Tempo ist angepasst. |
-| `clip.edited` | `edit`: move, trim, stretch, fade | Ein Clip wurde mit der Maus bearbeitet (Ziehen beendet). |
+| `clip.edited` | `edit`: move, trim, stretch, fade | Ein Clip wurde mit der Maus bearbeitet (Ziehen beendet); stretch auch über „Time-Stretch (%)“ der Clip-Eigenschaften. |
 | `track.solo` | – | Solo einer Spur wurde umgeschaltet. |
 | `pianoRoll.quantized` | – | In der Piano-Roll wurde quantisiert. |
 | `project.saved` | – | Das Projekt wurde gespeichert (auch unter neuem Namen). |

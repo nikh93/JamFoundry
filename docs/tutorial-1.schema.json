@@ -2465,6 +2465,39 @@
         },
         {
           "type": "object",
+          "description": "Eine Einstellung eines Blocks (sichtbar, wenn seine Optionen offen sind, auch in „Stil ändern“ einer erzeugten Spur). Einträge einer Auswahl: menu.entry.",
+          "properties": {
+            "id": {
+              "const": "jamtrack.option"
+            },
+            "option": {
+              "enum": [
+                "tonic",
+                "scale",
+                "length",
+                "dynamics",
+                "rollChords",
+                "groove",
+                "rollDrums",
+                "playing",
+                "riff",
+                "registration",
+                "range",
+                "colours",
+                "swell",
+                "rhythm"
+              ],
+              "description": "Welche Einstellung."
+            }
+          },
+          "required": [
+            "id",
+            "option"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Eintrag „Jam-Track erstellen …“.",
           "properties": {
             "id": {
@@ -2926,6 +2959,32 @@
         },
         {
           "type": "object",
+          "description": "Ein Schnellwahl-Knopf im Editor des PITCH-Blocks (stellt die Halbtöne ein, schaltet nicht ein).",
+          "properties": {
+            "id": {
+              "const": "rig.pitchQuick"
+            },
+            "interval": {
+              "enum": [
+                "-24",
+                "-12",
+                "-7",
+                "-5",
+                "+5",
+                "+7",
+                "+12"
+              ],
+              "description": "Welches Intervall."
+            }
+          },
+          "required": [
+            "id",
+            "interval"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Auswahl der Sounds: eigene Sounds und Werks-Sounds (komplette Rigs). Wählen lädt.",
           "properties": {
             "id": {
@@ -3294,7 +3353,7 @@
         },
         {
           "type": "object",
-          "description": "Knopf „OK“ des offenen Namensdialogs.",
+          "description": "Knopf „OK“ des offenen Namensdialogs (auch der Clip-Eigenschaften).",
           "properties": {
             "id": {
               "const": "dialog.ok"
@@ -3563,6 +3622,112 @@
         },
         {
           "type": "object",
+          "description": "Ein Eintrag des offenen Menüs, nach seinem Text: der Eintrag mit genau diesem Text, sonst der erste, der so beginnt (z. B. „Take 2“, ein Riff, „Rock“).",
+          "properties": {
+            "id": {
+              "const": "menu.entry"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Text des Eintrags (ohne Tastenkürzel)."
+            }
+          },
+          "required": [
+            "id",
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Drum-Arrangement: Editor & Groove-Bibliothek …“.",
+          "properties": {
+            "id": {
+              "const": "menu.trackHeader.drumArrangement"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Re-Amp: ins Live-Rig spielen“ (Audiospuren).",
+          "properties": {
+            "id": {
+              "const": "menu.trackHeader.reamp"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Spur eingefroren“ (Häkchen: einfrieren oder auftauen).",
+          "properties": {
+            "id": {
+              "const": "menu.trackHeader.freeze"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Klang des eingebauten Synths (Pad, Keys, Bass, Lead, Atmo, Swell, Sub, Glass).",
+          "properties": {
+            "id": {
+              "const": "menu.instrument.synth"
+            },
+            "preset": {
+              "enum": [
+                "pad",
+                "keys",
+                "bass",
+                "lead",
+                "atmo",
+                "swell",
+                "sub",
+                "glass"
+              ],
+              "description": "Welcher Klang."
+            }
+          },
+          "required": [
+            "id",
+            "preset"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein gesampeltes Instrument: E-Gitarre (DI) oder E-Bass (Plektrum).",
+          "properties": {
+            "id": {
+              "const": "menu.instrument.sampled"
+            },
+            "bank": {
+              "enum": [
+                "guitar",
+                "bass"
+              ],
+              "description": "Welches Instrument."
+            }
+          },
+          "required": [
+            "id",
+            "bank"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Eintrag „Zugriegel, Leslie und Zerre einstellen …“: Orgel wählen und ihren Editor öffnen.",
           "properties": {
             "id": {
@@ -3690,6 +3855,92 @@
           "required": [
             "id",
             "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Griff des Fade-In oben links am Clip der Spur (ausgewählter Clip, sonst der erste sichtbare): nach rechts ziehen.",
+          "properties": {
+            "id": {
+              "const": "track.fadeIn"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Griff des Fade-Out oben rechts am Clip der Spur (ausgewählter Clip, sonst der erste sichtbare): nach links ziehen.",
+          "properties": {
+            "id": {
+              "const": "track.fadeOut"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Feld „Gain (dB)“.",
+          "properties": {
+            "id": {
+              "const": "clipProps.gain"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Feld „Time-Stretch (%)“ (100 = Originaltempo, 125 = länger und langsamer); „type“ ohne Enter, dann dialog.ok.",
+          "properties": {
+            "id": {
+              "const": "clipProps.stretch"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Feld „Transponieren (Halbtöne)“.",
+          "properties": {
+            "id": {
+              "const": "clipProps.pitch"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Werkzeug Zeiger (V): verschieben, kürzen, Fades.",
+          "properties": {
+            "id": {
+              "const": "arrangement.pointer"
+            }
+          },
+          "required": [
+            "id"
           ],
           "additionalProperties": false
         },
@@ -3856,6 +4107,19 @@
           "required": [
             "id",
             "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Feld „Ab Takt“ des markierten Songteils (1 = Songanfang; „set“ mit der Taktnummer).",
+          "properties": {
+            "id": {
+              "const": "progression.from"
+            }
+          },
+          "required": [
+            "id"
           ],
           "additionalProperties": false
         },
@@ -4242,6 +4506,32 @@
         },
         {
           "type": "object",
+          "description": "Knopf „Drum-Arrangement …“: öffnet den Editor der Abschnitte mit der Groove-Bibliothek.",
+          "properties": {
+            "id": {
+              "const": "drummachine.arrangement"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Auswahl „Weitere: …“: die Patterns nach H, etwa die Grooves des Songs aus dem Jam-Track.",
+          "properties": {
+            "id": {
+              "const": "drummachine.more"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Notenfläche (Klick setzt eine Note, ziehen verschiebt, rechter Rand ändert die Länge).",
           "properties": {
             "id": {
@@ -4411,7 +4701,7 @@
         },
         {
           "type": "object",
-          "description": "Fenster schließen.",
+          "description": "Fenster schließen (settings: die Einstellungen mit der Plugin-Verwaltung).",
           "properties": {
             "id": {
               "const": "closeWindow"
@@ -4424,7 +4714,8 @@
                 "drumMachine",
                 "trackFx",
                 "pianoRoll",
-                "organ"
+                "organ",
+                "settings"
               ],
               "description": "Welches Fenster."
             }
@@ -4469,7 +4760,7 @@
         },
         {
           "type": "object",
-          "description": "Menü öffnen, wenn noch keines offen ist.",
+          "description": "Menü öffnen, wenn noch keines offen ist (trackHeader: Kontextmenü der ausgewählten Spur, sonst der ersten; eine Spur wählt man mit einem Klick auf ihren Spurkopf).",
           "properties": {
             "id": {
               "const": "openMenu"
@@ -4478,7 +4769,8 @@
               "enum": [
                 "addTrack",
                 "export",
-                "project"
+                "project",
+                "trackHeader"
               ],
               "description": "Welches Menü."
             }
@@ -4829,7 +5121,7 @@
         },
         {
           "type": "object",
-          "description": "Ein Clip wurde mit der Maus bearbeitet (Ziehen beendet).",
+          "description": "Ein Clip wurde mit der Maus bearbeitet (Ziehen beendet); stretch auch über „Time-Stretch (%)“ der Clip-Eigenschaften.",
           "properties": {
             "id": {
               "const": "clip.edited"

@@ -217,6 +217,9 @@ public:
 
     // Project.
     void newProject();
+    /** Where new projects go (Documents/JamFoundry/Projekte if not set). Checks and previews
+        (--tutorial-verify, --tutorial-anchors, ...) set their output folder: no user data. */
+    static void setNewProjectFolder(const juce::File& folder);
     juce::Result openProject(const juce::File& file);
     juce::Result save();
     /** Writes the project as it is now to another file without changing which

@@ -519,6 +519,26 @@ public:
         for (const auto* bad : { "X", "Am7x", "C//G", "" })
             expect(! edit::isChordName(bad), bad);
 
+        beginTest("A new song part goes behind the parts and the chords already there");
+        {
+            std::vector<ChordSection> parts;
+            std::vector<ChordSymbol> chords;
+            expectEquals(edit::nextSectionBar(parts, chords), 0);
+            chords.push_back({ 0.0, 1.0, "G" });
+            chords.push_back({ 3.0, 0.5, "C" }); // the intro typed into bars 1-4 stays
+            expectEquals(edit::nextSectionBar(parts, chords), 4);
+            ChordSection verse;
+            verse.firstBar = 4;
+            verse.bars = 8;
+            parts.push_back(verse);
+            expectEquals(edit::nextSectionBar(parts, chords), 12);
+            ChordSection early;
+            early.firstBar = 0;
+            early.bars = 2;
+            parts.push_back(early); // the last in the list is not the last in the song
+            expectEquals(edit::nextSectionBar(parts, chords), 12);
+        }
+
         beginTest("Chords are saved with the project");
         edit::setChord(state, 3.0, 0.5, "Dm");
         const auto loaded = fromValueTree(toValueTree(state, {}), {});
