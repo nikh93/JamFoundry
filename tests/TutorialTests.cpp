@@ -499,7 +499,7 @@ private:
             options.manualSections = { "Loop", "Export" };
             const auto withPractice = tutorialJson(goalJson("a", never,
                 R"(,"keys":[{"key":"T","ctrl":true,"shift":false,"alt":false},{"key":"space","ctrl":false,"shift":false,"alt":false}])"
-                R"(,"listen":[{"label":"Riff","file":"riff.wav"}],"manual":{"section":"Loop"})"
+                R"(,"listen":[{"label":"Riff","file":"riff.wav","play":"throughRig"}],"manual":{"section":"Loop"})"
                 R"(,"nudge":{"tipAfterSeconds":10,"showMeAfterSeconds":20,"missedClicks":2})"
                 R"(,"solution":[{"do":"click","anchor":{"id":"arrangement.play"}},{"do":"key","key":{"key":"tab","ctrl":false,"shift":false,"alt":false}},)"
                 R"({"do":"type","anchor":{"id":"arrangement.tempo"},"text":"90","enter":true},{"do":"post","event":{"id":"sound.ab"}},)"
@@ -520,7 +520,7 @@ private:
                 expect(g.nudge.has_value() && g.nudge->missedClicks == 2);
                 expect(g.keys.size() == 2 && g.keys[0].caps() == juce::StringArray { "Strg", "T" } && g.keys[1].caps() == juce::StringArray { "Leertaste" });
                 expect(g.keys[0].toKeyPress() == juce::KeyPress('T', juce::ModifierKeys::commandModifier, 0));
-                expect(g.listen.size() == 1 && g.listen[0].file == folder.getChildFile("riff.wav"));
+                expect(g.listen.size() == 1 && g.listen[0].file == folder.getChildFile("riff.wav") && ! g.listen[0].asIs);
                 expectEquals(g.manualSection, juce::String("Loop"));
                 expectEquals(static_cast<int>(g.solution.size()), 7);
                 expect(g.solution[2].kind == SolutionStep::Kind::type && g.solution[2].text == "90" && g.solution[2].enter);
@@ -1374,7 +1374,7 @@ private:
         const auto source = root.getChildFile("quelle"), user = root.getChildFile("user"), scratch = root.getChildFile("scratch");
         source.createDirectory();
         const auto json = tutorialJson(goalJson("g", R"({"type":"never"})",
-                                                R"(,"image":{"file":"bilder/schritt.png","alt":"Bild"},"listen":[{"label":"Hören","file":"audio/di.wav"}])"))
+                                                R"(,"image":{"file":"bilder/schritt.png","alt":"Bild"},"listen":[{"label":"Hören","file":"audio/di.wav","play":"asIs"}])"))
                               .replace(R"("id":"t")", R"("id":"paket")")
                               .replace(R"("practice":{"project":{"from":"current"},"sound":{"from":"current"}})",
                                        R"("practice":{"project":{"from":"file","file":"uebung/song.tonproj"},"sound":{"from":"file","file":"uebung/sound.json"}})");

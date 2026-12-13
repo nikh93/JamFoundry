@@ -52,6 +52,9 @@ public:
     juce::Result loadWav(const juce::File& file) { return filePlayer.load(file); }
     void setSourceMode(SourceMode mode) noexcept { sourceMode.store(mode, std::memory_order_release); }
     SourceMode getSourceMode() const noexcept { return sourceMode.load(std::memory_order_acquire); }
+    /** With the WAV source: its mono signal goes to the output unchanged and the rig stays silent
+        (a tutorial's example of how it should sound). Off: the file replaces the guitar in front of the rig. */
+    void setFilePassesRig(bool passes) noexcept { filePassesRig.store(passes, std::memory_order_release); }
     FilePlayer& player() noexcept { return filePlayer; }
     juce::Result startRecording(const juce::File& target);
     /** Stops the rig recording and completes its WAV file. Message thread. */
@@ -190,6 +193,7 @@ private:
     juce::AudioBuffer<float> stereoBuffer;
     std::atomic<double> activeSampleRate { 48000.0 };
     std::atomic<SourceMode> sourceMode { SourceMode::live };
+    std::atomic<bool> filePassesRig { false };
     FilePlayer filePlayer;
     Recorder recorder;
     double recordingSampleRate = 0.0; // rate in the header of the running rig recording

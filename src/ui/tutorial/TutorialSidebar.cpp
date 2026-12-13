@@ -11,9 +11,9 @@ bool SidebarContent::operator==(const SidebarContent& other) const
 {
     const auto sameGoals = goals.size() == other.goals.size()
                         && std::equal(goals.begin(), goals.end(), other.goals.begin(), [](const GoalRow& a, const GoalRow& b)
-                                      { return a.title == b.title && a.state == b.state && a.optional == b.optional && a.justReached == b.justReached; });
+                                      { return a.title == b.title && a.state == b.state && a.optional == b.optional && a.justReached == b.justReached && a.note == b.note; });
     return sameGoals && title == other.title && intro == other.intro && reached == other.reached && goalText == other.goalText
-        && keys == other.keys && image == other.image && imageText == other.imageText && listen == other.listen && listening == other.listening
+        && keys == other.keys && media == other.media && stepMedia == other.stepMedia && confirmable == other.confirmable && listen == other.listen && listening == other.listening
         && manualSection == other.manualSection && tips == other.tips && moreTips == other.moreTips && canShow == other.canShow
         && nudgeTip == other.nudgeTip && nudgeShowMe == other.nudgeShowMe && notice == other.notice && paused == other.paused
         && showing == other.showing && step == other.step && steps == other.steps && stepCaption == other.stepCaption
@@ -39,14 +39,14 @@ TutorialSidebar::TutorialSidebar()
     const std::pair<juce::TextButton*, const char*> buttons[] {
         { &tipButton, "Tipp" }, { &showButton, "Zeig es mir" }, { &skipButton, "Überspringen" }, { &nextButton, "Weiter" },
         { &stopButton, "Stopp" }, { &closeButton, "×" }, { &foldButton, "›" }, { &doneButton, "Schließen" },
-        { &manualButton, "Im Handbuch" }, { &nextTutorialButton, "Als Nächstes" } };
+        { &manualButton, "Im Handbuch" }, { &nextTutorialButton, "Als Nächstes" }, { &confirmButton, "Weiter" }, { &pauseButton, "Pause" } };
     for (auto& [button, label] : buttons)
     {
         button->setButtonText(text(label));
         prepare(*button);
         addChildComponent(*button);
     }
-    for (auto* accent : { &showButton, &nextButton, &doneButton, &nextTutorialButton })
+    for (auto* accent : { &showButton, &nextButton, &doneButton, &nextTutorialButton, &confirmButton })
     {
         accent->setColour(juce::TextButton::buttonColourId, Theme::amber());
         accent->setColour(juce::TextButton::textColourOffId, Theme::onText());
@@ -62,6 +62,11 @@ TutorialSidebar::TutorialSidebar()
     showButton.onClick = [this] { if (onShowMe) onShowMe(); };
     skipButton.onClick = [this] { if (onSkip) onSkip(); };
     nextButton.onClick = [this] { if (onNext) onNext(); };
+    confirmButton.onClick = [this] { if (onConfirm) onConfirm(); };
+    confirmButton.setTooltip(text("Weiter zum nächsten Ziel (F4)."));
+    pauseButton.setTooltip(text("Hält die Animation an oder spielt sie weiter."));
+    pauseButton.onClick = [this] { setAnimationsPaused(! animationPaused); };
+    animationClock.tick = [this] { advanceAnimations(); };
     stopButton.onClick = [this] { if (onStop) onStop(); };
     closeButton.onClick = [this] { if (onClose) onClose(); };
     doneButton.onClick = [this] { if (onClose) onClose(); };
@@ -76,6 +81,21 @@ void TutorialSidebar::setContent(const SidebarContent& content)
 {
     if (content == shown)
         return;
+    const auto animationOf = [](const SidebarContent& c)
+    {
+        std::vector<const GifAnimation*> all;
+        for (const auto* list : { &c.media, &c.stepMedia })
+            for (const auto& item : *list)
+                all.push_back(item.animation.get());
+        return all;
+    };
+    if (animationOf(content) != animationOf(shown))
+    {
+        animationMs = 0.0;
+        animationPaused = false;
+        shownFrameSum = -1;
+        pauseButton.setButtonText(text("Pause"));
+    }
     shown = content;
     if (shown.nudgeTip || shown.nudgeShowMe)
     {
@@ -136,7 +156,40 @@ void TutorialSidebar::setTextScale(float newScale)
 void TutorialSidebar::mouseUp(const juce::MouseEvent& event)
 {
     if (folded && getLocalBounds().contains(event.getPosition()))
+    {
         setFolded(false);
+        return;
+    }
+    if (! event.mouseWasClicked())
+        return;
+    for (const auto& slot : slots)
+        if (slot.media->video != juce::File() && slot.area.contains(event.getPosition()))
+        {
+            if (onVideo)
+                onVideo(slot.media->video);
+            return;
+        }
+    for (const auto& block : texts)
+        if (block.area.contains(event.position))
+            if (const auto* link = block.rich.linkAt(event.position - block.area.getPosition()))
+            {
+                if (onLink)
+                    onLink(link->url);
+                return;
+            }
+}
+
+void TutorialSidebar::mouseMove(const juce::MouseEvent& event)
+{
+    auto overLink = false;
+    if (! folded)
+    {
+        for (const auto& slot : slots)
+            overLink = overLink || (slot.media->video != juce::File() && slot.area.contains(event.getPosition()));
+        for (const auto& block : texts)
+            overLink = overLink || (block.area.contains(event.position) && block.rich.linkAt(event.position - block.area.getPosition()) != nullptr);
+    }
+    setMouseCursor(overLink ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
 }
 
 void TutorialSidebar::resized()
@@ -144,16 +197,97 @@ void TutorialSidebar::resized()
     layoutContent();
 }
 
-TutorialSidebar::Block TutorialSidebar::paragraph(const juce::String& string, float height, juce::Colour colour, int x, int& y, int columnWidth, bool bold)
+TutorialSidebar::Block TutorialSidebar::paragraph(const juce::String& string, float height, juce::Colour colour, int x, int& y, int columnWidth,
+                                                  bool bold, bool marked)
 {
-    juce::AttributedString attributed;
-    attributed.append(string, Theme::font(height * scale, bold), colour);
-    attributed.setLineSpacing(2.0f * scale);
     Block block;
-    block.layout.createLayout(attributed, static_cast<float>(columnWidth));
-    block.area = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y), static_cast<float>(columnWidth), block.layout.getHeight() + 1.0f);
-    y += juce::roundToInt(block.layout.getHeight()) + 1;
+    if (marked)
+        block.rich = RichText::build(string, Theme::font(height * scale, bold), colour, Theme::amberBright(), static_cast<float>(columnWidth), 2.0f * scale);
+    else
+    {
+        juce::AttributedString attributed;
+        attributed.append(string, Theme::font(height * scale, bold), colour);
+        attributed.setLineSpacing(2.0f * scale);
+        block.rich.layout.createLayout(attributed, static_cast<float>(columnWidth));
+        block.rich.height = block.rich.layout.getHeight();
+    }
+    block.area = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y), static_cast<float>(columnWidth), block.rich.height + 1.0f);
+    y += juce::roundToInt(block.rich.height) + 1;
     return block;
+}
+
+void TutorialSidebar::mediaBlock(const std::vector<SidebarContent::Media>& media, int x, int& y, int columnWidth)
+{
+    for (const auto& item : media)
+    {
+        if (! item.image.isValid())
+            continue;
+        const auto ratio = static_cast<float>(item.image.getHeight()) / static_cast<float>(juce::jmax(1, item.image.getWidth()));
+        const auto height = juce::jmin(maximumImageHeight * scale, static_cast<float>(columnWidth) * ratio);
+        const juce::Rectangle<int> area(x, y, columnWidth, juce::roundToInt(height));
+        slots.push_back({ area, &item });
+        y += area.getHeight() + px(4.0f);
+        const auto controls = item.animation != nullptr && ! pauseButton.isVisible();
+        auto textWidth = columnWidth;
+        const auto rowTop = y;
+        if (controls)
+        {
+            pauseButton.setBounds(x + columnWidth - px(96.0f), y, px(96.0f), px(22.0f));
+            pauseButton.setVisible(true);
+            textWidth -= px(102.0f);
+        }
+        if (item.alt.isNotEmpty())
+            texts.push_back(paragraph(item.alt, 11.5f, Theme::faintText(), x, y, textWidth));
+        if (controls)
+            y = juce::jmax(y, rowTop + px(22.0f));
+        y += px(10.0f);
+    }
+}
+
+void TutorialSidebar::setAnimationsPaused(bool paused)
+{
+    if (animationPaused == paused)
+        return;
+    animationPaused = paused;
+    pauseButton.setButtonText(paused ? text("Abspielen") : text("Pause"));
+    updateAnimationClock();
+}
+
+void TutorialSidebar::updateAnimationClock()
+{
+    const auto animated = std::any_of(slots.begin(), slots.end(), [](const MediaSlot& slot) { return slot.media->animation != nullptr; });
+    if (animated && ! animationPaused && ! folded)
+    {
+        if (! animationClock.isTimerRunning())
+        {
+            lastClockMs = juce::Time::getMillisecondCounterHiRes();
+            animationClock.startTimerHz(30);
+        }
+    }
+    else
+        animationClock.stopTimer();
+}
+
+void TutorialSidebar::advanceAnimations()
+{
+    const auto now = juce::Time::getMillisecondCounterHiRes();
+    if (! isShowing())
+    {
+        lastClockMs = now; // not on screen: the clock waits
+        return;
+    }
+    animationMs += now - lastClockMs;
+    lastClockMs = now;
+    auto sum = 0;
+    for (const auto& slot : slots)
+        if (slot.media->animation != nullptr)
+            sum = sum * 31 + slot.media->animation->frameAt(static_cast<juce::int64>(animationMs));
+    if (sum == shownFrameSum)
+        return;
+    shownFrameSum = sum;
+    for (const auto& slot : slots)
+        if (slot.media->animation != nullptr)
+            repaint(slot.area);
 }
 
 int TutorialSidebar::keyRow(const std::vector<juce::StringArray>& combos, int x, int y, int columnWidth)
@@ -185,8 +319,9 @@ void TutorialSidebar::layoutContent()
     marks.clear();
     tipCards.clear();
     caps.clear();
-    goalCard = stepCard = outroCard = noticeCard = imageArea = {};
-    for (auto* button : { &tipButton, &showButton, &skipButton, &nextButton, &stopButton, &doneButton, &manualButton, &nextTutorialButton })
+    goalCard = stepCard = outroCard = noticeCard = {};
+    slots.clear();
+    for (auto* button : { &tipButton, &showButton, &skipButton, &nextButton, &stopButton, &doneButton, &manualButton, &nextTutorialButton, &confirmButton, &pauseButton })
         button->setVisible(false);
     for (auto* button : listenButtons)
         button->setVisible(false);
@@ -197,7 +332,10 @@ void TutorialSidebar::layoutContent()
     if (! shown.nudgeShowMe)
         showButton.setColour(juce::TextButton::buttonColourId, Theme::amber());
     if (folded)
+    {
+        updateAnimationClock();
         return;
+    }
 
     const auto buttonHeight = px(28.0f);
     const auto inner = getLocalBounds().reduced(px(margin), 0);
@@ -213,7 +351,7 @@ void TutorialSidebar::layoutContent()
     const auto column = inner.getWidth();
     if (shown.intro.isNotEmpty())
     {
-        texts.push_back(paragraph(shown.intro, 13.5f, Theme::subduedText(), x, y, column));
+        texts.push_back(paragraph(shown.intro, 13.5f, Theme::subduedText(), x, y, column, false, true));
         y += px(14.0f);
     }
     if (shown.notice.isNotEmpty())
@@ -241,6 +379,12 @@ void TutorialSidebar::layoutContent()
                               : goal.state == SidebarContent::GoalState::reached ? Theme::subduedText()
                                                                                 : Theme::text().withAlpha(0.8f);
             texts.push_back(paragraph(label, 14.0f, colour, x + px(30.0f), titleY, column - px(30.0f)));
+            if (goal.note.isNotEmpty() && goal.state == SidebarContent::GoalState::reached)
+            {
+                titleY += 2;
+                texts.push_back(paragraph(goal.note, 12.5f, Theme::positive(), x + px(30.0f), titleY, column - px(30.0f), false, true));
+                titleY += px(4.0f);
+            }
             y = juce::jmax(y + px(rowHeight), titleY + 4);
             continue;
         }
@@ -254,7 +398,7 @@ void TutorialSidebar::layoutContent()
         y += px(6.0f);
         if (shown.goalText.isNotEmpty())
         {
-            texts.push_back(paragraph(shown.goalText, 13.5f, Theme::text(), cardX, y, cardWidth));
+            texts.push_back(paragraph(shown.goalText, 13.5f, Theme::text(), cardX, y, cardWidth, false, true));
             y += px(10.0f);
         }
         if (! shown.keys.empty())
@@ -262,17 +406,7 @@ void TutorialSidebar::layoutContent()
             y += keyRow(shown.keys, cardX, y, cardWidth);
             y += px(10.0f);
         }
-        if (shown.image.isValid())
-        {
-            const auto imageWidth = static_cast<float>(cardWidth);
-            const auto ratio = static_cast<float>(shown.image.getHeight()) / static_cast<float>(juce::jmax(1, shown.image.getWidth()));
-            const auto height = juce::jmin(maximumImageHeight * scale, imageWidth * ratio);
-            imageArea = { cardX, y, cardWidth, juce::roundToInt(height) };
-            y += imageArea.getHeight() + px(4.0f);
-            if (shown.imageText.isNotEmpty())
-                texts.push_back(paragraph(shown.imageText, 11.5f, Theme::faintText(), cardX, y, cardWidth));
-            y += px(10.0f);
-        }
+        mediaBlock(shown.media, cardX, y, cardWidth);
         if (! shown.listen.isEmpty())
         {
             while (listenButtons.size() < shown.listen.size())
@@ -307,7 +441,7 @@ void TutorialSidebar::layoutContent()
             y += px(8.0f);
             texts.push_back(paragraph(text("TIPP ") + juce::String(index + 1), 10.5f, Theme::amber(), cardX + px(10.0f), y, cardWidth - px(20.0f), true));
             y += 2;
-            texts.push_back(paragraph(shown.tips[index], 13.0f, Theme::text(), cardX + px(10.0f), y, cardWidth - px(20.0f)));
+            texts.push_back(paragraph(shown.tips[index], 13.0f, Theme::text(), cardX + px(10.0f), y, cardWidth - px(20.0f), false, true));
             y += px(8.0f);
             tipCards.emplace_back(cardX, tipTop, cardWidth, y - tipTop);
             y += px(6.0f);
@@ -326,11 +460,16 @@ void TutorialSidebar::layoutContent()
             texts.push_back(paragraph(text("ZEIG ES MIR · SCHRITT ") + juce::String(shown.step + 1) + " / " + juce::String(shown.steps),
                                       10.5f, Theme::amber(), cardX + px(10.0f), y, cardWidth - px(20.0f), true));
             y += 4;
-            texts.push_back(paragraph(shown.stepCaption, 13.5f, Theme::text(), cardX + px(10.0f), y, cardWidth - px(20.0f)));
+            texts.push_back(paragraph(shown.stepCaption, 13.5f, Theme::text(), cardX + px(10.0f), y, cardWidth - px(20.0f), false, true));
             if (! shown.stepKeys.empty())
             {
                 y += px(6.0f);
                 y += keyRow(shown.stepKeys, cardX + px(10.0f), y, cardWidth - px(20.0f));
+            }
+            if (! shown.stepMedia.empty())
+            {
+                y += px(6.0f);
+                mediaBlock(shown.stepMedia, cardX + px(10.0f), y, cardWidth - px(20.0f));
             }
             if (shown.stepOffScreen)
             {
@@ -364,8 +503,17 @@ void TutorialSidebar::layoutContent()
                 showButton.setVisible(true);
                 buttons.removeFromLeft(6);
             }
-            skipButton.setBounds(buttons);
-            skipButton.setVisible(true);
+            if (shown.confirmable)
+            {
+                // A goal that ends with "Weiter": nothing to skip.
+                confirmButton.setBounds(buttons);
+                confirmButton.setVisible(true);
+            }
+            else
+            {
+                skipButton.setBounds(buttons);
+                skipButton.setVisible(true);
+            }
             y += 2 + buttonHeight + 2;
         }
         y += px(12.0f);
@@ -386,7 +534,7 @@ void TutorialSidebar::layoutContent()
             y += px(6.0f);
         }
         if (shown.outro.isNotEmpty())
-            texts.push_back(paragraph(shown.outro, 13.5f, Theme::text(), x + px(14.0f), y, column - px(28.0f)));
+            texts.push_back(paragraph(shown.outro, 13.5f, Theme::text(), x + px(14.0f), y, column - px(28.0f), false, true));
         y += px(12.0f);
         if (shown.nextTutorial.isNotEmpty())
         {
@@ -400,6 +548,7 @@ void TutorialSidebar::layoutContent()
         y += buttonHeight + px(14.0f);
         outroCard = { x, top, column, y - top };
     }
+    updateAnimationClock();
 }
 
 void TutorialSidebar::paint(juce::Graphics& g)
@@ -492,8 +641,27 @@ void TutorialSidebar::paint(juce::Graphics& g)
                 break;
         }
     }
-    if (! imageArea.isEmpty() && shown.image.isValid())
-        g.drawImage(shown.image, imageArea.toFloat(), juce::RectanglePlacement::centred);
+    for (const auto& slot : slots)
+    {
+        const auto& media = *slot.media;
+        const auto& frame = media.animation != nullptr ? media.animation->frames[static_cast<size_t>(media.animation->frameAt(static_cast<juce::int64>(animationMs)))].image
+                                                       : media.image;
+        g.drawImage(frame, slot.area.toFloat(), juce::RectanglePlacement::centred);
+        if (media.video != juce::File())
+        {
+            // A poster: a round play button in the middle.
+            const auto centre = slot.area.toFloat().getCentre();
+            const auto radius = 22.0f * scale;
+            g.setColour(juce::Colours::black.withAlpha(0.6f));
+            g.fillEllipse(centre.x - radius, centre.y - radius, 2.0f * radius, 2.0f * radius);
+            g.setColour(Theme::amberBright());
+            g.drawEllipse(centre.x - radius, centre.y - radius, 2.0f * radius, 2.0f * radius, 1.5f);
+            juce::Path triangle;
+            triangle.addTriangle(centre.x - 7.0f * scale, centre.y - 10.0f * scale, centre.x - 7.0f * scale, centre.y + 10.0f * scale,
+                                 centre.x + 11.0f * scale, centre.y);
+            g.fillPath(triangle);
+        }
+    }
     for (const auto& cap : caps)
     {
         Theme::drawWell(g, cap.area, 4.0f * scale);
@@ -504,6 +672,6 @@ void TutorialSidebar::paint(juce::Graphics& g)
         g.drawText(cap.text, cap.area, juce::Justification::centred);
     }
     for (const auto& block : texts)
-        block.layout.draw(g, block.area);
+        block.rich.draw(g, block.area, Theme::amberBright());
 }
 } // namespace tutorial

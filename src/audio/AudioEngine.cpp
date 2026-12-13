@@ -435,7 +435,15 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* inputChan
     // An armed MIDI track takes the keyboards; otherwise they play the rig's instruments.
     const auto keysToArrangement = arrangementEngine.takesKeyboard();
     const auto rigStartNs = FlightRecorder::now();
-    inPeak = rig.processWithInputPeak(mono, left, right, numSamples, keysToArrangement ? nullptr : &keyboardMidi);
+    if (sourceMode.load(std::memory_order_relaxed) == SourceMode::wav && filePassesRig.load(std::memory_order_relaxed))
+    {
+        // The file as it is (a tutorial's example): the rig stays out of it.
+        juce::FloatVectorOperations::copy(left, mono, numSamples);
+        juce::FloatVectorOperations::copy(right, mono, numSamples);
+        inPeak = juce::FloatVectorOperations::findMaximum(mono, numSamples);
+    }
+    else
+        inPeak = rig.processWithInputPeak(mono, left, right, numSamples, keysToArrangement ? nullptr : &keyboardMidi);
     const auto rigNs = FlightRecorder::now() - rigStartNs;
     crashlog::setAudioStage("recorder");
     float* stereoChannels[] { left, right };

@@ -209,6 +209,16 @@ struct KeyCombo
     static const juce::StringArray& namedKeys();
 };
 
+/** A video next to a poster: the sidebar shows the poster with a play button,
+    which opens the file in the system's player. */
+struct Video
+{
+    juce::File file;
+    juce::String alt;
+    juce::File poster;
+    [[nodiscard]] bool isEmpty() const noexcept { return file == juce::File(); }
+};
+
 /** When a walkthrough moves on to its next hint. */
 enum class Advance
 {
@@ -235,6 +245,9 @@ struct Hint
     std::optional<Condition> skipIf; // already true when the step comes up: left out
     int holdMs = 2500;               // Advance::time
     std::vector<KeyCombo> keys;      // shown as key caps with the caption
+    juce::File image;                // shown in the sidebar under the caption (.png, .jpg, .gif)
+    juce::String imageText;
+    Video video;
 };
 
 /** Something a tutorial or goal needs (an audio input, a plugin): a tutorial's
@@ -252,11 +265,13 @@ struct Remember
     TrackSelection track;
 };
 
-/** An example to listen to: a DI recording played through the live rig instead of the guitar. */
+/** An example to listen to: a DI recording played through the live rig instead
+    of the guitar, or (asIs) a file played unchanged while the rig is silent. */
 struct Listen
 {
     juce::String label;
     juce::File file;
+    bool asIs = false;
 };
 
 /** When help offers itself while a goal stays open. */
@@ -289,6 +304,10 @@ struct Goal
     juce::String id;
     juce::String title;
     juce::String text;
+    /** Shown in the goal's row when it is reached, until the next goal is reached. */
+    juce::String reachedText;
+    /** Reached when the user presses "Weiter" (done is never true then). */
+    bool confirmed = false;
     /** Shown one after another when the user asks for a tip. */
     std::vector<juce::String> tips;
     /** "Zeig es mir": the controls involved, in order. */
@@ -311,6 +330,7 @@ struct Goal
     std::vector<KeyCombo> keys;
     juce::File image;
     juce::String imageText;      // what the picture shows (alternative text)
+    Video video;
     std::vector<Listen> listen;
     juce::String manualSection;  // a heading of the handbook
     /** For --tutorial-verify only. */

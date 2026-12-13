@@ -148,6 +148,14 @@ namespace
         for (const auto& goal : tutorial.goals)
         {
             add(goal.image);
+            add(goal.video.file);
+            add(goal.video.poster);
+            for (const auto& step : goal.walkthrough)
+            {
+                add(step.image);
+                add(step.video.file);
+                add(step.video.poster);
+            }
             for (const auto& listen : goal.listen)
                 add(listen.file);
             for (const auto& step : goal.solution)

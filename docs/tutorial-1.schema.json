@@ -3024,6 +3024,68 @@
         }
       ]
     },
+    "doneCondition": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/condition"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "confirmed"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(png|jpg|jpeg|gif)$"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "file",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "video": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(mp4|webm)$"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "poster": {
+          "type": "string",
+          "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(png|jpg|jpeg)$"
+        }
+      },
+      "required": [
+        "file",
+        "alt",
+        "poster"
+      ],
+      "additionalProperties": false
+    },
     "requirement": {
       "type": "object",
       "properties": {
@@ -3566,6 +3628,12 @@
             "$ref": "#/$defs/key"
           },
           "minItems": 1
+        },
+        "image": {
+          "$ref": "#/$defs/image"
+        },
+        "video": {
+          "$ref": "#/$defs/video"
         }
       },
       "required": [
@@ -3628,7 +3696,7 @@
           "maxItems": 20
         },
         "done": {
-          "$ref": "#/$defs/condition"
+          "$ref": "#/$defs/doneCondition"
         },
         "requires": {
           "type": "array",
@@ -3666,23 +3734,15 @@
           "minItems": 1
         },
         "image": {
-          "type": "object",
-          "properties": {
-            "file": {
-              "type": "string",
-              "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(png|jpg|jpeg)$"
-            },
-            "alt": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 4000
-            }
-          },
-          "required": [
-            "file",
-            "alt"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/image"
+        },
+        "video": {
+          "$ref": "#/$defs/video"
+        },
+        "reached": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
         },
         "listen": {
           "type": "array",
@@ -3697,11 +3757,18 @@
               "file": {
                 "type": "string",
                 "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*\\.(wav|flac)$"
+              },
+              "play": {
+                "enum": [
+                  "throughRig",
+                  "asIs"
+                ]
               }
             },
             "required": [
               "label",
-              "file"
+              "file",
+              "play"
             ],
             "additionalProperties": false
           },

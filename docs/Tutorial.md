@@ -24,6 +24,7 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `Anchors.h` | Registry der Anker (Bauteile, gezeichnete Flächen, Menüeinträge) und Aktionen; Ereignisse mit `tutorial::post` |
 | `Spotlight.h` | Schleier, Ring und Sprechblase über dem Fenster des Ankers |
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
+| `Markup.h`, `RichText.h`, `GifDecoder.h` | Auszeichnung der Texte (Prüfung ohne Oberfläche), ihr Satz für Sidebar und Sprechblase, GIF-Dekoder |
 | `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
 | `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackage` (entpacken, prüfen, Dateiliste), `writePackage`, `installPackage` nach `tutorials/<autor>.<id>/`, `removeInstalled`; ohne Oberfläche |
 | `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
@@ -200,3 +201,11 @@ Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprac
 - Eine gemerkte Spur, die der Nutzer löscht, ist weg; Anker und Abfragen über sie gelten dann
   als nicht vorhanden. Mit `lostIf` wird das Ziel dann wieder offen.
 - Hörbeispiele ersetzen die Datei im Dateiplayer der Quelle; danach gilt wieder die vorige Quelle.
+  `asIs` schaltet im Audiothread (`AudioEngine::setFilePassesRig`) nur das Rig aus: Das Mono-Signal
+  des Players geht unverändert auf beide Kanäle; ein atomarer Schalter, ohne Zuteilung.
+- Videos öffnet die Sidebar nur mit `File::startAsProcess()` im Systemprogramm; eingebettet wird nichts.
+- GIFs liest `GifDecoder` (alle Bilder voll komponiert, Grenzen in `GifDecoder.h`); die Sidebar spielt
+  sie mit einem eigenen Takt (30 Hz) und hält ihn an, wenn pausiert, eingeklappt oder nicht sichtbar.
+- Auszeichnung: `Markup` zerlegt und prüft Texte (reine Daten, mit Tests), `RichText` setzt sie für
+  Sidebar und Sprechblase. Links der Sprechblase sind nur unterstrichen (die Ebene lässt Klicks durch).
+  Die App öffnet Links nie ohne Rückfrage (`TutorialHost::openLink`).
