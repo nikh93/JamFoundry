@@ -9,14 +9,14 @@
   "description": "Ein kurzer Rundgang durch JamFoundry: Arrangement, Effekte und Tipps, wie du mit den Tutorials arbeitest.",
   "minutes": 5,
   "difficulty": "beginner",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Rundgang",
   "chapter": "Einstieg",
   "order": 0,
   "intro": "Ein kurzer Rundgang durch JamFoundry. Rechts steht, was zu tun ist. Kommst du nicht weiter, hilft „Tipp“ – und „Zeig es mir“ führt dich Schritt für Schritt hin.",
-  "outro": "So funktionieren alle Tutorials: Ziel lesen, ausprobieren, bei Bedarf einen Tipp holen oder es dir zeigen lassen.",
+  "outro": "So funktionieren alle Tutorials: Ziel lesen, ausprobieren, bei Bedarf einen Tipp holen oder es dir zeigen lassen.\n\nAls Nächstes: **Dein Amp, dein Ton**. Dort baust du aus Amp, Konfiguration und Box deinen Grundklang. Alle Tutorials findest du im Menü **Tutorial**.",
   "offer": "afterSetup",
   "practice": {
     "project": {
