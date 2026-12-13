@@ -1,0 +1,236 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "mischen",
+  "description": "Die Gitarre gegen die Band ausbalancieren, ihren Sound nachträglich ändern, ohne neu zu spielen, und sie über eine Return-Spur in einen gemeinsamen Hall schicken.",
+  "minutes": 12,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Mischen und nachträglich formen",
+  "chapter": "Mischen und abgeben",
+  "order": 80,
+  "after": ["jamfoundry.takes"],
+  "intro": "Die Aufnahme ist nicht das Ende. Hier ordnest du die Lautstärken von „Abendlicht“ und änderst den Klang der Gitarre, ohne sie neu zu spielen.\n\n- Du brauchst: nur die App, keine Gitarre. Das Übungsprojekt bringt die Band und eine fertige Gitarrenaufnahme mit.\n- Deine eigene Aufnahme aus „Der beste Take“ wird nicht übernommen. Dein Projekt und dein Sound bleiben, wie sie sind.",
+  "outro": "Dein Mix steht: Die Gitarre sitzt neben der Band, klingt anders als bei der Aufnahme, ohne dass du neu gespielt hast, und hat über die Return-Spur ihren eigenen Raum. Du kennst jetzt den Spurkopf als Mischpult, die Spur-FX, Auftauen und Einfrieren, Return-Spur und SEND.\n\nAls Nächstes machst du in „Fertig machen“ das Lied fertig: sichern und als Datei exportieren.",
+  "offer": "never",
+  "practice": { "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" }, "sound": { "from": "project" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "balance",
+      "title": "Die Gitarre gegen die Band abstimmen",
+      "text": "Der Spurkopf links ist dein Mischpult. Stell die Lautstärke der Gitarre so ein, dass sie neben der Band gut zu hören ist, und prüf sie einmal allein mit **S** (Solo).",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Regler der Gitarre stehen in ihrem Spurkopf, der untersten Spur **Gitarre**.",
+        "Der lange Regler ist die Lautstärke, der runde daneben das Panorama. **S** spielt die Spur allein, **M** schaltet sie stumm. Spiel das Lied mit der **Leertaste** ab, während du regelst.",
+        "Zieh im Spurkopf **Gitarre** den Lautstärkeregler, zum Beispiel auf −4 dB. Klick dann auf **S**, hör kurz hin und klick noch einmal auf **S**, damit die Band wieder mitspielt."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "changed", "query": { "id": "track.volume", "track": { "by": "index", "index": 5 } } },
+          { "type": "event", "event": { "id": "track.solo" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.volume", "track": { "by": "index", "index": 5 } },
+          "say": "Die Lautstärke der Gitarre: Regler ziehen.",
+          "advance": { "on": "condition", "until": { "type": "changed", "query": { "id": "track.volume", "track": { "by": "index", "index": 5 } } } },
+          "skipIf": { "type": "compare", "query": { "id": "track.volume", "track": { "by": "index", "index": 5 } }, "op": "ne", "value": 0 }
+        },
+        {
+          "anchor": { "id": "track.solo", "track": { "by": "index", "index": 5 } },
+          "say": "S spielt die Gitarre allein. Danach wieder aus.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Die Gitarre hat jetzt ihren Platz neben der Band; mit Solo hörst du sie jederzeit allein.",
+      "solution": [
+        { "do": "set", "anchor": { "id": "track.volume", "track": { "by": "index", "index": 5 } }, "value": -4 },
+        { "do": "click", "anchor": { "id": "track.solo", "track": { "by": "index", "index": 5 } } },
+        { "do": "wait", "ms": 600 },
+        { "do": "click", "anchor": { "id": "track.solo", "track": { "by": "index", "index": 5 } } }
+      ]
+    },
+    {
+      "id": "auftauen",
+      "title": "Die Gitarrenspur auftauen",
+      "text": "Die Schneeflocke im Spurkopf heißt: Die Spur ist eingefroren und spielt die fertige Aufnahme. Daneben hat die App das trockene Gitarrensignal gespeichert. Tau die Spur auf, damit es wieder live durch ihre Kette läuft.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Schneeflocke sitzt im Spurkopf der **Gitarre**.",
+        "Aufgetaut spielt die Spur das trockene Signal durch ihre eigene Effektkette. Zu hören ist dabei noch kein Unterschied.",
+        "Klick im Spurkopf **Gitarre** auf die **Schneeflocke**. Oder klick einen Clip der Gitarre an und drück **Strg+Umschalt+U**."
+      ],
+      "done": { "type": "compare", "query": { "id": "track.thawed", "track": { "by": "index", "index": 5 } }, "op": "eq", "value": true },
+      "steps": [
+        {
+          "anchor": { "id": "track.thaw", "track": { "by": "index", "index": 5 } },
+          "say": "Die Schneeflocke taut die Spur auf.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [{ "key": "U", "ctrl": true, "shift": true, "alt": false }],
+      "reached": "Die Spur ist aufgetaut: Das trockene Signal läuft jetzt live durch ihre Kette und klingt noch wie die Aufnahme.",
+      "manual": { "section": "spuren-einfrieren-freeze" },
+      "solution": [{ "do": "click", "anchor": { "id": "track.thaw", "track": { "by": "index", "index": 5 } } }]
+    },
+    {
+      "id": "nachformen",
+      "title": "Den Gitarrensound nachträglich ändern",
+      "text": "Weil die Spur jetzt live spielt, änderst du ihren Klang, ohne neu zu spielen. Öffne **FX**, die eigene Effektkette der Spur, und wähl einen anderen Amp oder schalte einen Effekt dazu.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "**FX** sitzt im Spurkopf der **Gitarre**, neben **SEND**.",
+        "Das Fenster ist aufgebaut wie das RIG: links Amp und Box, oben die Kette mit einer Leuchte je Block. Spiel dabei ab, dann hörst du jede Änderung sofort.",
+        "Klick im Spurkopf **Gitarre** auf **FX**. Wähl links einen anderen Amp, oder schalte in der Kette die Leuchte von **Delay** ein."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "track.thawed", "track": { "by": "index", "index": 5 } }, "op": "eq", "value": true },
+          { "type": "changed", "query": { "id": "track.fx.state", "track": { "by": "index", "index": 5 } } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.fx", "track": { "by": "index", "index": 5 } },
+          "say": "FX öffnet die Effektkette der Spur.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "trackfx.chain" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "trackfx.chain" } }
+        },
+        { "anchor": { "id": "trackfx.blockSwitch", "block": "delay" }, "say": "Die Leuchte schaltet das Delay ein.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Die Gitarre klingt jetzt anders, obwohl niemand neu gespielt hat: Das trockene Signal läuft live durch die geänderte Kette.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.fx", "track": { "by": "index", "index": 5 } } },
+        { "do": "wait", "ms": 1500 },
+        { "do": "click", "anchor": { "id": "trackfx.blockSwitch", "block": "delay" } }
+      ]
+    },
+    {
+      "id": "return",
+      "title": "Eine Return-Spur mit Hall anlegen",
+      "text": "Ein gemeinsamer Hall klingt wie ein Raum, in dem alle spielen. Leg dafür eine Return-Spur an: eine Spur ohne Clips, die nur einen Effekt trägt, hier einen Hall.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Neue Spuren kommen über **+ Spur** oben in der Spurspalte.",
+        "Im Menü steht unter den neuen Spuren **Return-Spur (Send-Effekt: Hall, Delay …)**. Die erste bringt schon einen Hall mit.",
+        "Klick auf **+ Spur** und dann auf **Return-Spur (Send-Effekt: Hall, Delay …)**, oder drück **Strg+Umschalt+R**. Die neue Spur steht ganz unten."
+      ],
+      "done": { "type": "increased", "query": { "id": "tracks.count", "kind": "return" }, "atLeast": 1 },
+      "steps": [
+        { "anchor": { "id": "arrangement.addTrack" }, "say": "+ Spur öffnet das Menü der Spurarten.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.addTrack.return" }, "say": "Die Return-Spur trägt den Hall für alle.", "advance": { "on": "goalDone" } }
+      ],
+      "keys": [{ "key": "R", "ctrl": true, "shift": true, "alt": false }],
+      "reached": "Unten steht jetzt eine Return-Spur mit Hall. Noch ist sie still: Keine Spur schickt ihr etwas.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.addTrack" } },
+        { "do": "click", "anchor": { "id": "menu.addTrack.return" } }
+      ]
+    },
+    {
+      "id": "send",
+      "title": "Die Gitarre in den Hall schicken",
+      "text": "Mit **SEND** gibt eine Spur einen Anteil an die Return-Spur ab, keine Kopie: Der trockene Klang bleibt, der Raum kommt dazu. Dreh den Anteil der Gitarre zur Return-Spur auf.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "**SEND** sitzt im Spurkopf der **Gitarre**, neben **FX**.",
+        "Ein Klick auf **SEND** öffnet je Return-Spur einen Regler. Ganz links steht **aus**; je weiter rechts, desto mehr Hall.",
+        "Klick im Spurkopf **Gitarre** auf **SEND** und zieh den Regler der Return-Spur auf etwa −10 dB. Spiel dabei ab: Die Gitarre bekommt Raum."
+      ],
+      "done": { "type": "compare", "query": { "id": "track.send", "track": { "by": "index", "index": 5 }, "return": "A" }, "op": "gt", "value": 0 },
+      "steps": [
+        {
+          "anchor": { "id": "track.send", "track": { "by": "index", "index": 5 } },
+          "say": "SEND öffnet die Anteile zu den Returns.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "send.amount", "return": "A" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "send.amount", "return": "A" } }
+        },
+        { "anchor": { "id": "send.amount", "return": "A" }, "say": "Zieh den Regler auf, etwa auf −10 dB.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Die Gitarre klingt jetzt in einem Raum: Der Hall kommt aus der Return-Spur dazu.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.send", "track": { "by": "index", "index": 5 } } },
+        { "do": "set", "anchor": { "id": "send.amount", "return": "A" }, "value": -10 }
+      ]
+    },
+    {
+      "id": "einfrieren",
+      "title": "Die Spur wieder einfrieren",
+      "text": "Aufgetaut rechnet die Kette ständig mit. Bist du mit dem Klang zufrieden, frier die Spur wieder ein: Dann spielt sie wieder eine fertige Datei und schont den Rechner.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Einfrieren geht über das Menü der Spur: Rechtsklick auf den Spurkopf der **Gitarre**.",
+        "Im Menü ist **Spur eingefroren** ein Schalter mit Haken. Hast du an der Kette etwas geändert, rechnet die App die Spur einmal neu; das dauert einen Moment.",
+        "Rechtsklick auf den Spurkopf **Gitarre** → **Spur eingefroren**. Oder einen Clip der Gitarre anklicken und **Strg+Umschalt+F** drücken. Danach zeigt der Spurkopf wieder die Schneeflocke."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "index", "index": 5 } }, "op": "eq", "value": true },
+          { "type": "compare", "query": { "id": "track.thawed", "track": { "by": "index", "index": 5 } }, "op": "eq", "value": false }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.header", "track": { "by": "index", "index": 5 } },
+          "say": "Rechtsklick hier, dann Spur eingefroren.",
+          "keys": [{ "key": "F", "ctrl": true, "shift": true, "alt": false }],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [{ "key": "F", "ctrl": true, "shift": true, "alt": false }],
+      "reached": "Die Gitarre friert ein: Sie klingt wie eben, kostet aber kaum noch Rechenleistung.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.clip", "track": { "by": "index", "index": 5 } } },
+        { "do": "key", "key": { "key": "F", "ctrl": true, "shift": true, "alt": false } },
+        { "do": "wait", "ms": 45000 },
+        { "do": "wait", "ms": 100 }
+      ]
+    },
+    {
+      "id": "reamping",
+      "title": "Extra: Re-Amping ausprobieren",
+      "text": "Für Fortgeschrittene: Beim Re-Amping spielt die Aufnahme statt der Gitarre durch das Live-Rig. So probierst du ganze Sounds am fertigen Take aus und nimmst das Ergebnis auf einer neuen Spur auf. Probier es aus und drück dann **Weiter**.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Re-Amping startest du im Menü der Spur (Rechtsklick auf den Spurkopf). Eine eingefrorene Spur taust du vorher mit der Schneeflocke auf.",
+        "Rechtsklick auf **Gitarre** → **Re-Amp: ins Live-Rig spielen**, dann abspielen und im RIG den Sound ändern. **RE-AMP** im Spurkopf schaltet es wieder aus."
+      ],
+      "done": { "type": "confirmed" },
+      "steps": [
+        {
+          "anchor": { "id": "track.thaw", "track": { "by": "index", "index": 5 } },
+          "say": "Erst auftauen: Klick auf die Schneeflocke.",
+          "advance": {
+            "on": "condition",
+            "until": { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "index", "index": 5 } }, "op": "eq", "value": false }
+          },
+          "skipIf": { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "index", "index": 5 } }, "op": "eq", "value": false }
+        },
+        {
+          "anchor": { "id": "track.header", "track": { "by": "index", "index": 5 } },
+          "say": "Rechtsklick, dann Re-Amp: ins Live-Rig spielen.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "reamp.active" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "reamp.active" }, "op": "eq", "value": true }
+        },
+        { "anchor": { "id": "tabs.tab", "tab": "rig" }, "say": "Spiel ab und ändere im RIG den Sound.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "re-amping" }
+    }
+  ]
+}

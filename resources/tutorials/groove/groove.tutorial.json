@@ -1,0 +1,205 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "groove",
+  "description": "Das Schlagzeug selbst in die Hand nehmen: welcher Groove in welchem Songteil spielt, wie oft Fills kommen und einzelne Schläge im Drumcomputer.",
+  "minutes": 12,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Groove nach Maß",
+  "chapter": "Vertiefung",
+  "order": 100,
+  "after": ["jamfoundry.band"],
+  "intro": "Im Lied „Abendlicht“ spielt die Band, das Schlagzeug hat der Jam-Track gesetzt. Jetzt nimmst du es selbst in die Hand: erst grob, welcher Groove in welchem Songteil spielt, dann fein, Schlag für Schlag.\n\n- Du brauchst: keine Gitarre, nur Kopfhörer oder Boxen.\n- Du übst am Stand nach „Deine Band“; deine eigene Arbeit von dort wird nicht übernommen. Dein Projekt und dein Sound bleiben, wie sie sind.\n- Wer von Hand ändert, löst die Drum-Spur von der automatischen Begleitung: Sie folgt den Songteilen dann nicht mehr von selbst, das Schild **SONGTEILE** verschwindet.",
+  "outro": "Dein Schlagzeug spielt jetzt nach deinem Plan: ein anderer Groove im Refrain, Fills so oft, wie du sie willst, und ein Pattern, das du selbst bearbeitet hast. Du weißt jetzt, wo du grob arbeitest (Drum-Arrangement) und wo fein (Drumcomputer).\n\nSoll die Drum-Spur wieder von selbst den Songteilen folgen: Rechtsklick auf ihren Spurkopf, **Wieder den Songteilen folgen**. Als Nächstes setzt du in „Tasten und MIDI“ selbst Noten für Orgel und Synth.",
+  "offer": "never",
+  "practice": {
+    "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" },
+    "sound": { "from": "project" }
+  },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "abschnitte",
+      "title": "Sehen, welcher Groove wo spielt",
+      "text": "Das Schlagzeug ist nach Songteilen gegliedert: Jeder Abschnitt hat seinen Groove, das Grundmuster der Drums. Öffne das Drum-Arrangement der Drum-Spur und sieh nach, was wo spielt.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Das Drum-Arrangement gehört zur obersten Spur, **Drums (Rock)**.",
+        "Du öffnest es über das Kontextmenü der Drum-Spur oder aus ihrem Drumcomputer heraus.",
+        "Rechtsklick auf den Kopf der Spur **Drums (Rock)**, dann **Drum-Arrangement: Editor & Groove-Bibliothek …**. Oder im Drumcomputer oben **Drum-Arrangement …**."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "event", "event": { "id": "window.opened", "window": "drumArrangement" }, "count": 1 },
+          { "type": "showing", "anchor": { "id": "drumarr.sections" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.header", "track": { "by": "index", "index": 1 } },
+          "say": "Rechtsklick auf den Kopf der Drum-Spur.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Links stehen die Abschnitte Intro, Strophe, Refrain und Schluss, jeder mit seinem Groove und Fill.",
+      "manual": { "section": "drum-arrangement-editor-und-groove-bibliothek" },
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "drumArrangement" } },
+        { "do": "wait", "ms": 800 }
+      ]
+    },
+    {
+      "id": "refrain",
+      "title": "Dem Refrain einen anderen Groove geben",
+      "text": "Grooves sind austauschbare Bausteine. Gib dem Refrain einen anderen Groove aus der Groove-Bibliothek und hör dir den Song an.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Links markierst du den Abschnitt, rechts steht die **GROOVE-BIBLIOTHEK** mit Stilen von Rock bis Jazz.",
+        "Ein Klick in der Bibliothek wählt einen Groove, das kleine Raster zeigt seine Schläge. **← Als Groove** oder ein Doppelklick übernimmt ihn in den markierten Abschnitt.",
+        "Klick links auf **Refrain**, rechts auf einen Groove (über **Stil** auch Funk oder Pop), dann auf **← Als Groove**. Starte danach den Song mit Play."
+      ],
+      "done": {
+        "type": "changed",
+        "query": { "id": "track.drumGroove", "track": { "by": "index", "index": 1 }, "name": "Refrain" }
+      },
+      "steps": [
+        {
+          "anchor": { "id": "drumarr.section", "name": "Refrain" },
+          "say": "Markier links den Refrain.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "drumarr.library" },
+          "say": "Such dir rechts einen Groove aus.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "drumarr.asGroove" },
+          "say": "Übernimm ihn mit „← Als Groove“.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Der Refrain spielt jetzt den neuen Groove. Die Drum-Spur folgt den Songteilen nicht mehr von selbst, sie gehört jetzt dir.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "drumarr.section", "name": "Refrain" } },
+        { "do": "click", "anchor": { "id": "drumarr.library" } },
+        { "do": "click", "anchor": { "id": "drumarr.asGroove" } },
+        { "do": "wait", "ms": 500 }
+      ]
+    },
+    {
+      "id": "fills",
+      "title": "Fills häufiger oder seltener machen",
+      "text": "Ein Fill ist ein kurzer Wirbel, der in den nächsten Takt oder Teil überleitet. Stell bei einem Abschnitt ein, wie oft sein Fill kommt: öfter, seltener oder gar nicht.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Der Fill steht links unter dem Groove des markierten Abschnitts.",
+        "Rechts daneben, bei **Wann**, wählst du, wie oft er kommt: von **Kein Fill** über **Nur im letzten Takt** bis **Alle 2 Takte**. Das wirkt nur bei einem Abschnitt, der einen Fill hat.",
+        "Markier links den **Refrain** und stell **Wann** von **Alle 4 Takte** auf **Alle 2 Takte**. Oder gib dem **Intro**, das noch keinen Fill hat, mit **← Als Fill** einen aus der Bibliothek."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "changed", "query": { "id": "track.drumFillEvery", "track": { "by": "index", "index": 1 }, "name": "Intro" } },
+          { "type": "changed", "query": { "id": "track.drumFillEvery", "track": { "by": "index", "index": 1 }, "name": "Strophe" } },
+          { "type": "changed", "query": { "id": "track.drumFillEvery", "track": { "by": "index", "index": 1 }, "name": "Refrain" } },
+          { "type": "changed", "query": { "id": "track.drumFillEvery", "track": { "by": "index", "index": 1 }, "name": "Schluss" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "drumarr.section", "name": "Refrain" },
+          "say": "Markier den Refrain, er hat schon einen Fill.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "drumarr.fillEvery" },
+          "say": "Stell bei „Wann“ ein, wie oft der Fill kommt.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Die Fills kommen jetzt so oft, wie du es eingestellt hast. Hör auf die Übergänge.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "drumarr.section", "name": "Refrain" } },
+        { "do": "select", "anchor": { "id": "drumarr.fillEvery" }, "item": "Alle 2 Takte" },
+        { "do": "wait", "ms": 500 }
+      ]
+    },
+    {
+      "id": "pattern",
+      "title": "Im Drumcomputer ein Pattern ändern",
+      "text": "Im Drumcomputer arbeitest du Schlag für Schlag. Ändere ein Pattern: setz oder lösch einen Schlag, gib ihm **Swing** oder schalte **Menschlich** um, maschinell gegen lebendig.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Den Drumcomputer öffnet der Knopf **Drumcomputer** im Kopf der Drum-Spur.",
+        "Oben wählst du das Pattern: **A** bis **H** oder die Grooves deines Songs unter **Weitere**. Ein Klick ins Raster setzt oder löscht einen Schlag, **Swing** verschiebt jede zweite Sechzehntel.",
+        "Wähl unter **Weitere** den Groove des Refrains und klick ins Raster. Oder schalte **Menschlich** aus (es ist an) und hör, wie maschinell es dann klingt. **▶ Vorhören** spielt das Pattern."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "changed", "query": { "id": "track.patterns", "track": { "by": "index", "index": 1 } } },
+          { "type": "changed", "query": { "id": "track.humanise", "track": { "by": "index", "index": 1 } } }
+        ]
+      },
+      "steps": [
+        {
+          "before": [ { "id": "closeWindow", "window": "drumArrangement" } ],
+          "anchor": { "id": "track.drums", "track": { "by": "index", "index": 1 } },
+          "say": "Öffne den Drumcomputer der Drum-Spur.",
+          "skipIf": { "type": "showing", "anchor": { "id": "drummachine.grid" } },
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "drummachine.grid" } } }
+        },
+        {
+          "anchor": { "id": "drummachine.grid" },
+          "say": "Klick ins Raster: ein Schlag mehr oder weniger.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Das Pattern ist geändert. Wo es im Song liegt, spielt die Drum-Spur es ab jetzt so.",
+      "manual": { "section": "drumcomputer" },
+      "solution": [
+        { "do": "action", "action": { "id": "closeWindow", "window": "drumArrangement" } },
+        { "do": "click", "anchor": { "id": "track.drums", "track": { "by": "index", "index": 1 } } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "drummachine.grid" } }
+      ]
+    },
+    {
+      "id": "kit",
+      "title": "Extra: Ein anderes Kit wählen",
+      "text": "Derselbe Groove klingt mit einem anderen Schlagzeug ganz anders. Wähl im Drumcomputer eine andere Klangquelle und hör den Unterschied.",
+      "optional": true,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Klangquelle wählst du oben rechts im Drumcomputer. Unter **Eingebaute Kits** stehen drei akustische Kits und ein Synth-Kit.",
+        "Wähl zum Beispiel **Akustik: Black Pearl (Pearl, Sabian)** oder für elektronische Drums **Synth-Kit (elektronisch, 808/909)**, dann Play."
+      ],
+      "done": {
+        "type": "changed",
+        "query": { "id": "track.sound", "track": { "by": "index", "index": 1 } }
+      },
+      "steps": [
+        {
+          "anchor": { "id": "drummachine.source" },
+          "say": "Wähl hier ein anderes Kit.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Derselbe Groove spielt jetzt auf einem anderen Schlagzeug.",
+      "solution": [
+        { "do": "select", "anchor": { "id": "drummachine.source" }, "item": "Akustik: Black Pearl (Pearl, Sabian)" },
+        { "do": "wait", "ms": 1500 }
+      ]
+    }
+  ]
+}
