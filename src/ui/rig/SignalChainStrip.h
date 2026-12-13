@@ -63,6 +63,12 @@ public:
     [[nodiscard]] std::optional<juce::Rectangle<int>> blockArea(const juce::String& id) const;
     [[nodiscard]] std::optional<juce::Rectangle<int>> switchArea(const juce::String& id) const;
     void setSelected(const juce::String& id);
+    /** The "+" menu of the chain, under its button (a tutorial's walkthrough opens it). */
+    void openAddMenu();
+    /** The "+" of the chain or of the lower row; nothing if there is none. Local coordinates. */
+    [[nodiscard]] std::optional<juce::Rectangle<int>> addArea(bool side) const;
+    /** The block of the first VST3 plugin with this name, in the chain or beside it. */
+    [[nodiscard]] std::optional<juce::Rectangle<int>> pluginArea(const juce::String& name) const;
 
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -90,7 +96,7 @@ private:
     [[nodiscard]] bool hasSideRow() const;
     [[nodiscard]] juce::String nameOf(const juce::String& id) const;
     void change(const chain::Layout&);
-    void showAddMenu(bool side);
+    void showAddMenu(bool side, bool atButton = false);
     void showBlockMenu(const juce::String& id);
     void showConnections(const juce::String& id);
     [[nodiscard]] int dropIndex(juce::Point<float>, bool& toSide) const;

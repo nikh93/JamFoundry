@@ -93,7 +93,12 @@ void MainComponent::configureTutorials()
 {
     tutorialProbe = std::make_unique<tutorial::AppProbe>(tutorial::AppProbe::Sources {
         [this] { return juce::String(view == View::rig ? "rig" : view == View::arrangement ? "arrangement" : "library"); },
-        [this]() -> const SoundState& { return currentSound; },
+        [this]() -> const SoundState&
+        {
+            // currentSound lags behind the amp card's knobs and the pedal window; the capture does not.
+            tutorialSound = captureSoundState(false);
+            return tutorialSound;
+        },
         [this]() -> const daw::ArrangementState& { return arrangementController.state(); },
         [this]
         {
@@ -121,7 +126,30 @@ void MainComponent::configureTutorials()
             return false;
         },
         [this] { return juce::String(arrangementController.projectGeneration()); },
-        [this] { return arrangementController.projectFile().getFullPathName(); } });
+        [this] { return arrangementController.projectFile().getFullPathName(); },
+        [this]
+        {
+            tutorial::RigExtras extras;
+            extras.knownPlugins = pluginCatalog.plugins.size();
+            for (const auto& [block, window] : pluginEditors)
+                if (window != nullptr && window->isVisible())
+                    if (const auto* node = currentSound.layout.find(block))
+                        extras.openPluginWindows.add(node->name);
+            extras.ownSounds = presetManager.presets().size();
+            return extras;
+        },
+        [this]
+        {
+            tutorial::LibraryState library;
+            const auto list = [](const nam::ui::LibraryBrowser& browser, const LibraryManager& manager)
+            {
+                return tutorial::LibraryList { manager.items().size(), browser.shownCount(), browser.searchText() };
+            };
+            library.models = list(namBrowser, namLibrary);
+            library.irs = list(irBrowser, irLibrary);
+            library.active = activeLibrary == &irBrowser ? "irs" : "models";
+            return library;
+        } });
     tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
     tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
 
@@ -261,6 +289,43 @@ void MainComponent::configureTutorials()
     anchors.add("rig.blockEditor", effectParameters);
     anchors.add("app.settings", settingsButton);
     anchors.add("app.tutorial", tutorialButton);
+    // Revision 3: the rest of the rig, the sound bar and the library.
+    anchors.add("chain.add", chainStrip, [this](const juce::String&) { return chainStrip.addArea(false); });
+    anchors.add("chain.addSide", chainStrip, [this](const juce::String&) { return chainStrip.addArea(true); });
+    anchors.add("chain.plugin", chainStrip, [this](const juce::String& name) { return chainStrip.pluginArea(name); });
+    const std::pair<const char*, nam::ui::RotaryParameterControl*> ampKnobs[] {
+        { "input", &inputGain }, { "bass", &bass }, { "mid", &mid }, { "treble", &treble }, { "output", &outputGain } };
+    for (const auto& [name, knob] : ampKnobs)
+        anchors.add("rig.ampKnob", *knob, name);
+    for (const auto& spec : tutorial::Catalog::instance().anchors())
+        if (spec.place == "RIG, Block-Editor" && spec.id != "rig.pitch" && ! spec.keys.empty())
+            for (const auto& control : spec.keys.front().choices)
+                if (auto* component = effectParameters.control(spec.id.fromFirstOccurrenceOf("rig.", false, false), control))
+                    anchors.add(spec.id, *component, control);
+    anchors.add("rig.pitch", pitchEditor.semitoneSlider(), "semitones");
+    anchors.add("rig.pitch", pitchEditor.mixSlider(), "mix");
+    anchors.add("rig.soundSelector", presetBrowser.selector());
+    anchors.add("rig.soundSave", presetBrowser.saveControl());
+    anchors.add("rig.soundMenu", presetBrowser.menuControl());
+    anchors.add("rig.soundAB", presetBrowser.abControl(true), "A");
+    anchors.add("rig.soundAB", presetBrowser.abControl(false), "B");
+    anchors.addMenuItem("menu.chainAdd.effect", chainStrip, uiText("Effekt / Audio"));
+    anchors.addMenuItem("menu.chainAdd.beside", chainStrip, uiText("Neben die Kette (hört"));
+    anchors.addMenuItem("menu.chainAdd.instrument", chainStrip, uiText("Instrument"));
+    anchors.addMenuItem("menu.chainAdd.rescan", chainStrip, uiText("VST3-Plugins"));
+    anchors.addMenuItem("menu.chainAdd.manage", chainStrip, uiText("Plugins verwalten"));
+    anchors.addMenuItem("menu.block.toSide", chainStrip, uiText("Neben die Kette stellen"));
+    anchors.addMenuItem("menu.block.toChain", chainStrip, uiText("In die Kette (ans Ende) stellen"));
+    anchors.addMenuItem("menu.sound.saveAs", presetBrowser, uiText("Speichern unter"));
+    anchors.add("library.list", namBrowser, "models");
+    anchors.add("library.list", irBrowser, "irs");
+    anchors.add("library.search", namBrowser.searchField(), "models");
+    anchors.add("library.search", irBrowser.searchField(), "irs");
+    anchors.add("library.import", libraryImport);
+    anchors.add("library.rename", libraryRename);
+    anchors.add("library.tags", libraryTags);
+    anchors.addMenuItem("menu.libraryImport.files", namBrowser, uiText("Dateien importieren"));
+    anchors.addMenuItem("menu.libraryImport.folder", namBrowser, uiText("Ordner importieren"));
 
     // Navigation for walkthroughs.
     auto& actions = tutorial::actions();
@@ -274,6 +339,11 @@ void MainComponent::configureTutorials()
     });
     actions.add("open", *this, [this](const juce::String& target)
     {
+        if (target == "pluginManager")
+        {
+            showPluginManager();
+            return true;
+        }
         if (! target.startsWith("block:"))
             return false;
         const auto block = target.fromFirstOccurrenceOf("block:", false, false);
@@ -281,6 +351,29 @@ void MainComponent::configureTutorials()
             return false;
         setView(View::rig);
         openChainBlock(block);
+        return true;
+    });
+    actions.add("menu", *this, [this](const juce::String& target)
+    {
+        if (target != "chainAdd" && target != "sound" && target != "libraryImport")
+            return false;
+        if (tutorial::anchors().openMenu() != nullptr)
+            return true; // the user opened it already (the click a walkthrough asked for)
+        if (target == "chainAdd")
+        {
+            setView(View::rig);
+            chainStrip.openAddMenu();
+        }
+        else if (target == "sound")
+        {
+            setView(View::rig);
+            presetBrowser.showMenu();
+        }
+        else
+        {
+            setView(View::library);
+            activeLibrary->showImportMenu(libraryImport);
+        }
         return true;
     });
 }

@@ -423,6 +423,8 @@ private:
     bool tutorialPreviewRunning = false;
     std::shared_ptr<juce::FileChooser> tutorialChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;
+    /** The live sound as tutorials read it: with the amp card's knobs and the pedal as they are now. */
+    SoundState tutorialSound;
     std::unique_ptr<tutorial::TutorialHost> tutorialHost;
     std::unique_ptr<tutorial::UsageLog> tutorialUsage;
     std::unique_ptr<juce::DocumentWindow> handbookWindow;

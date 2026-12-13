@@ -61,6 +61,10 @@ public:
 
     std::function<void(const SoundState&)> onStateChanged;
 
+    /** A control of a block's card by block id and control name ("drive", "mix"), e.g. for
+        tutorials to point at; null if there is none. The names: tutorial::Catalog ("rig.drive" …). */
+    [[nodiscard]] juce::Component* control(const juce::String& block, const juce::String& name);
+
     void paint(juce::Graphics&) override;
     void resized() override;
 

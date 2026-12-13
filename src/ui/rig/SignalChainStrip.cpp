@@ -6,6 +6,7 @@
 
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -651,10 +652,33 @@ void SignalChainStrip::mouseUp(const juce::MouseEvent& event)
 }
 
 //==============================================================================
-void SignalChainStrip::showAddMenu(bool side)
+void SignalChainStrip::openAddMenu()
 {
+    showAddMenu(false, true);
+}
+
+std::optional<juce::Rectangle<int>> SignalChainStrip::addArea(bool side) const
+{
+    for (const auto& item : items)
+        if (item.type == (side ? ItemType::addSide : ItemType::addSerial))
+            return item.bounds.toNearestInt();
+    return std::nullopt;
+}
+
+std::optional<juce::Rectangle<int>> SignalChainStrip::pluginArea(const juce::String& name) const
+{
+    for (const auto* list : { &current.serial, &current.side })
+        for (const auto& node : *list)
+            if (node.kind == "vst3" && node.name == name)
+                return blockArea(node.id);
+    return std::nullopt;
+}
+
+void SignalChainStrip::showAddMenu(bool side, bool atButton)
+{
+    constexpr int besideOffset = 10000; // "Neben die Kette": the effects again, placed in the lower row
     const auto list = plugins ? plugins() : juce::Array<juce::PluginDescription>();
-    juce::PopupMenu effects, instruments, menu;
+    juce::PopupMenu effects, beside, instruments, menu;
     std::vector<juce::PluginDescription> choices;
     for (const auto& description : list)
     {
@@ -662,16 +686,27 @@ void SignalChainStrip::showAddMenu(bool side)
         const auto id = static_cast<int>(choices.size());
         const auto label = description.name + (description.manufacturerName.isNotEmpty() ? "  (" + description.manufacturerName + ")" : juce::String());
         (description.isInstrument ? instruments : effects).addItem(id, label);
+        if (! description.isInstrument)
+            beside.addItem(besideOffset + id, label);
+        // Tutorials point at a plugin's entry by its name.
+        tutorial::anchors().addMenuItem("menu.chainAdd.plugin/" + description.name, *this, description.name);
     }
     menu.addSectionHeader(side ? text("Neben der Kette einfügen") : text("In die Kette einfügen"));
     menu.addSubMenu(text("Effekt / Audio → MIDI (z. B. TONIQ)"), effects, effects.getNumItems() > 0);
+    if (! side)
+        menu.addSubMenu(text("Neben die Kette (hört mit, nicht im Ausgang, z. B. Stimmgerät)"), beside, beside.getNumItems() > 0);
     menu.addSubMenu(text("Instrument (z. B. Vital)"), instruments, instruments.getNumItems() > 0);
     menu.addItem(9001, text("MIDI transponieren"));
     menu.addSeparator();
     menu.addItem(9002, list.isEmpty() ? text("VST3-Plugins suchen … (noch keine gefunden)") : text("VST3-Plugins neu suchen"));
     menu.addItem(9003, text("Plugins verwalten / importieren …"), managePlugins != nullptr);
+    auto options = juce::PopupMenu::Options().withTargetComponent(this);
+    if (const auto button = addArea(side); atButton && button.has_value())
+        options = options.withTargetScreenArea(localAreaToGlobal(*button));
+    else
+        options = options.withMousePosition();
     const juce::Component::SafePointer<SignalChainStrip> self(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(), [self, side, choices](int result)
+    menu.showMenuAsync(options, [self, side, choices](int result)
     {
         if (self == nullptr || result == 0)
             return;
@@ -686,12 +721,15 @@ void SignalChainStrip::showAddMenu(bool side)
                 self->rescanPlugins([self] { if (self != nullptr) self->refresh(); });
             return;
         }
+        const auto putBeside = result > besideOffset;
+        if (putBeside)
+            result -= besideOffset;
         auto layout = self->current;
         chain::Node node;
         // Instruments make their own sound: beside the chain, into the output,
         // played by the MIDI keyboards until a tracker is connected.
         const auto instrument = result != 9001 && choices[static_cast<size_t>(result - 1)].isInstrument;
-        const auto beside = side || instrument;
+        const auto beside = side || putBeside || instrument;
         if (result == 9001)
         {
             node.kind = "transpose";
@@ -715,8 +753,8 @@ void SignalChainStrip::showAddMenu(bool side)
             if (self->offerKeyboards)
                 layout.addLink({ chain::keys, id, true, 0.0f });
         }
-        else if (side && node.kind == "vst3")
-            layout.addLink({ chain::input, id, false, 0.0f }); // e.g. a tracker listening to the guitar
+        else if (beside && node.kind == "vst3")
+            layout.addLink({ chain::input, id, false, 0.0f }); // e.g. a tracker or tuner listening to the guitar
         self->change(layout);
     });
 }

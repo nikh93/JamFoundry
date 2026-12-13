@@ -38,6 +38,29 @@ struct Transport
     bool unsaved = false;
 };
 
+/** The live rig beyond its sound, as far as tutorials read it. */
+struct RigExtras
+{
+    int knownPlugins = 0;                // VST3 plugins the plugin search knows
+    juce::StringArray openPluginWindows; // names of the chain's plugins whose window is open
+    int ownSounds = 0;                   // sounds in the user's list
+};
+
+/** One list of the library (NAM models or IRs). */
+struct LibraryList
+{
+    int count = 0;       // entries
+    int shown = 0;       // entries the search lets through
+    juce::String search; // the search text
+};
+
+/** The library view: both lists and the one the action buttons act on ("models" or "irs"). */
+struct LibraryState
+{
+    LibraryList models, irs;
+    juce::String active { "models" };
+};
+
 /** Read-only view of the app. The app implements it; tests fake it. */
 class Probe
 {
@@ -62,6 +85,10 @@ public:
     [[nodiscard]] virtual juce::String projectIdentity() const { return {}; }
     /** The open project's file, stable across restarts (the identity above is not); empty if it has none. */
     [[nodiscard]] virtual juce::String projectPath() const { return {}; }
+    /** Plugins known and open, own sounds. */
+    [[nodiscard]] virtual RigExtras rigExtras() const { return {}; }
+    /** The NAM and IR lists of the library. */
+    [[nodiscard]] virtual LibraryState library() const { return {}; }
 };
 
 /** What a running tutorial keeps about the project: the tracks that were added

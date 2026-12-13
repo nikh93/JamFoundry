@@ -1,5 +1,6 @@
 #include "LibraryBrowser.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -341,8 +342,12 @@ void LibraryBrowser::showTextEditor(const juce::String& prompt, const juce::Stri
 {
     auto dialog = std::make_unique<juce::AlertWindow>(prompt, juce::String{}, juce::MessageBoxIconType::NoIcon);
     dialog->addTextEditor("value", value);
-    dialog->addButton("Abbrechen", 0);
-    dialog->addButton("OK", 1);
+    dialog->addButton("Abbrechen", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    dialog->addButton("OK", 1, juce::KeyPress(juce::KeyPress::returnKey));
+    if (auto* field = dialog->getTextEditor("value"))
+        tutorial::anchors().add("dialog.text", *field);
+    if (auto* ok = dialog->getButton("OK"))
+        tutorial::anchors().add("dialog.ok", *ok);
     auto* raw = dialog.release();
     raw->enterModalState(true, juce::ModalCallbackFunction::create([raw, accepted = std::move(accepted)](int result)
     {

@@ -65,6 +65,11 @@ public:
     void editTags();
     void eraseSelected();
     void mouseDown(const juce::MouseEvent&) override;
+    /** The search field, e.g. for tutorials to point at. */
+    [[nodiscard]] juce::Component& searchField() noexcept { return search; }
+    [[nodiscard]] juce::String searchText() const { return search.getText(); }
+    /** Entries the search lets through. */
+    [[nodiscard]] int shownCount() const noexcept { return rows.size(); }
 
     void resized() override;
     void paint(juce::Graphics&) override;
