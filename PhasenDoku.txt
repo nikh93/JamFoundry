@@ -208,3 +208,12 @@ Phase 75 abgeschlossen – Projekt mit Sound und Ansicht, Startzustände für Tu
 - Grenzen: Offene Fenster (Jam-Track, Editoren) gehören nicht zum gespeicherten Zustand; ein Tutorial öffnet sie mit `prepare`. Eigene Modelle und VST3-Plugins müssen auf dem Rechner vorhanden sein.
 - Geprüft unter Linux: Build und Tests (Sitzung im Projekt, ältere Projekte, Speichern mit allen Dateien, Prüfung der Übungsprojekte); in der App ein Startzustand mit Bibliotheks-Ansicht, eingeschaltetem Delay und einem Modell nur über den mitgelieferten Pfad, samt Gegenprobe; gespeicherte Übung enthält Sound und Ansicht; Rundgang-Lösungswege und Vorschau weiter fehlerfrei.
 - Nicht geprüft: Windows-Build, Öffnen und Speichern über die Dateidialoge von Hand.
+
+Phase 80 abgeschlossen – Tutorial-Inhalte: Rückmeldung, Weiter-Ziele, Auszeichnung, Bilder, Video, Klang
+- Tutorial-Texte dürfen **fett**, *kursiv*, Absätze, Listen und Links enthalten. Ein Klick auf einen Link zeigt erst die Adresse und fragt; erst „Öffnen“ startet den Browser. Nicht geschlossene Auszeichnung und Links ohne `https` meldet die Prüfung (`invalidMarkup`); Übersetzungen müssen dieselben Links enthalten.
+- Ein Ziel kann eine Rückmeldung (`reached`) tragen, die in seiner Zeile steht, bis das nächste erreicht ist, und mit `{"type": "confirmed"}` nur durch „Weiter“ (auch F4) enden, für Erklärungen und „hör dir das an“.
+- Schritte haben wie Ziele ein Bild; Bilder dürfen GIF sein (eigener Dekoder, Schleife, Knopf „Pause“). Ein Video ist ein Vorschaubild mit Abspielknopf, der es im Abspielprogramm des Systems öffnet; eingebettet wird nichts.
+- Hörbeispiele haben das Pflichtfeld `play`: `throughRig` wie bisher, `asIs` spielt die Datei unverändert und schaltet das Rig solange stumm (ein atomarer Schalter im Audiothread).
+- Grenzen: GIFs höchstens 4096 × 4096 Punkte, 500 Bilder und 48 Millionen Punkte insgesamt. Links in der Sprechblase sind unterstrichen, aber dort nicht klickbar. Der Rundgang nutzt `listen` nicht und blieb unverändert.
+- Geprüft unter Linux: Build und Tests (Auszeichnung, GIF mit zwei Bildern und kaputten Dateien, Weiter-Ziele, Pflichtfelder, Übersetzungs-Links); Schema und Katalog-Doku neu erzeugt.
+- Nicht geprüft: Windows-Build, Ton von `asIs` mit echtem Audio-Interface, Öffnen eines Videos im Systemprogramm und des Browsers nach der Rückfrage.

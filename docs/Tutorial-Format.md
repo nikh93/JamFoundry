@@ -62,8 +62,28 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
 | Auswahlwerte (`enum`) nur aus der angegebenen Liste. | `invalidValue` |
 | Ziel-Ids und Merker-Namen sind je Datei eindeutig. | `duplicateId` |
 
-Texte sind reiner Text (Deutsch, `language` = `"de"`), ohne Auszeichnung. Zeilenumbrüche
-bricht die Sidebar selbst um.
+Texte sind Deutsch (`language` = `"de"`). Zeilenumbrüche bricht die Sidebar selbst um. Die Texte
+für Menschen außer `title`, `chapter`, `label` und `alt` kennen die **Auszeichnung** aus 2a; in allen
+anderen ist `*` ein gewöhnliches Zeichen.
+
+### 2a. Auszeichnung
+
+Genau diese Mittel gibt es; alles andere ist reiner Text:
+
+| Schreibweise | Wirkung |
+|---|---|
+| `**fett**` | fett |
+| `*kursiv*` | kursiv |
+| `[Text](https://adresse)` | Link. Nur `https` (ohne Leerzeichen und Klammern in der Adresse); der Linktext ist einfacher Text. Ein Klick fragt zuerst („Link öffnen?“, mit der vollen Adresse) und öffnet dann den Browser. |
+| Leerzeile | neuer Absatz |
+| Zeilen mit `- ` am Anfang | Aufzählung (ein Eintrag je Zeile) |
+| `\*`, `\[`, `\\` | ein wörtliches `*`, `[` oder `\` |
+
+Eine Auszeichnung muss im selben Absatz bzw. Aufzählungseintrag geschlossen werden; ein nicht
+geschlossenes `**` oder `*`, ein `[` ohne `](https://…)` oder eine Adresse ohne `https://` ist
+`invalidMarkup`. (Soll ein einzelnes `*` Text sein, schreibt man `\*`.) Wo kein Platz für
+Auszeichnung ist (Fenstertitel, Rückfragen), zeigt die App den Text ohne ihre Zeichen. Eine
+Übersetzung (15) muss dieselben Links enthalten wie das Original, sonst `linkMismatch`.
 
 ## 3. Wurzelobjekt (Tutorial)
 
@@ -95,23 +115,26 @@ bricht die Sidebar selbst um.
 | `id` | Id | ja | Eindeutig im Tutorial; der Fortschritt merkt sich erreichte Ziel-Ids. |
 | `title` | Text | ja | Zeile in der Sidebar. |
 | `text` | Text | ja | Aufgabe, aufgeklappt beim aktuellen Ziel. |
+| `reached` | Text | nein | Rückmeldung: erscheint beim Erreichen in der Zeile des Ziels, bis das nächste Ziel erreicht ist. |
 | `optional` | Wahrheitswert | ja | `true`: hält den Ablauf nicht auf (siehe 9). |
 | `baseline` | `"tutorialStart"` oder `"goalCurrent"` | ja | Ab wann `done` misst (siehe 9). |
 | `tips` | Liste von Texten | nein | Ein Text pro Klick auf „Tipp“. |
-| `done` | Bedingung | ja | Wann das Ziel erreicht ist. |
+| `done` | Bedingung | ja | Wann das Ziel erreicht ist. Nur hier erlaubt: `{"type": "confirmed"}` (siehe 9). |
 | `requires` | Liste von Voraussetzungen | nein | Beim Start nicht erfüllt: Das Ziel wird übersprungen. |
 | `remember` | Liste von Merkern | nein | Beim Erreichen gemerkte Spuren (siehe 8). |
 | `steps` | Liste von Schritten | nein | Die Vorführung „Zeig es mir“. |
 | `lostIf` | Bedingung | nein | Wird sie wahr, nachdem das Ziel erreicht ist, ist es wieder offen (siehe 11). Darf die eigenen Merker des Ziels nennen. |
 | `nudge` | Anstoß | nein | Ersetzt für dieses Ziel den Anstoß des Tutorials. |
 | `keys` | Liste von Tasten | nein | Tastenkürzel, die zum Ziel führen; die Sidebar zeigt sie als Tasten (siehe 13). |
-| `image` | `{"file": Pfad .png/.jpg/.jpeg, "alt": Text}` | nein | Bild unter dem Text; `alt` beschreibt es für Vorleser. |
-| `listen` | Liste von `{"label": Text, "file": Pfad .wav/.flac}` | nein | Hörbeispiele: Die DI-Aufnahme läuft statt der Gitarre durch das Live-Rig. |
+| `image` | `{"file": Pfad .png/.jpg/.jpeg/.gif, "alt": Text}` | nein | Bild unter dem Text; `alt` beschreibt es für Vorleser. Ein GIF läuft in der Sidebar als Schleife, mit Pause-Knopf (siehe 13). |
+| `video` | `{"file": Pfad .mp4/.webm, "alt": Text, "poster": Pfad .png/.jpg/.jpeg}` | nein | Vorschaubild mit Abspielknopf; öffnet das Video im Abspielprogramm des Systems (siehe 13). |
+| `listen` | Liste von `{"label": Text, "file": Pfad .wav/.flac, "play": "throughRig" oder "asIs"}` | nein | Hörbeispiele; `play` ist Pflicht: `throughRig` lässt die DI-Aufnahme statt der Gitarre durch das Live-Rig laufen, `asIs` spielt die Datei unverändert („so soll es klingen“), das Rig schweigt solange. |
 | `manual` | `{"section": Text}` | nein | Knopf „Im Handbuch: …“: zeigt diesen Abschnitt des Handbuchs (Überschrift `##` oder `###` in `docs/Arrangement.md`, wörtlich; sonst `unknownManualSection`). |
 | `solution` | Liste von Lösungsschritten | nein | Was ein Nutzer tut, um das Ziel zu erreichen; `--tutorial-verify` führt es aus (siehe 14). |
 
 Ein Ziel ohne `tips` und ohne `steps` ist gültig, ergibt aber die Warnung `noHelp`; eines ohne
-`solution` die Warnung `noSolution`.
+`solution` die Warnung `noSolution`. Beides gilt nicht für ein Ziel mit `{"type": "confirmed"}`:
+`--tutorial-verify` drückt dort selbst „Weiter“.
 
 ## 5. Schritt (Vorführung)
 
@@ -123,6 +146,8 @@ Ein Ziel ohne `tips` und ohne `steps` ist gültig, ergibt aber die Warnung `noHe
 | `before` | Liste von Aktionen | nein | Laufen immer zuerst, in dieser Reihenfolge. |
 | `skipIf` | Bedingung | nein | Gilt sie, wenn der Schritt an der Reihe ist, entfällt er. |
 | `keys` | Liste von Tasten | nein | Tasten, die diesen Schritt ersetzen; in der Sprechblase gezeigt. |
+| `image` | wie beim Ziel | nein | Bild (auch GIF) unter dem Text des Schritts in der Sidebar. |
+| `video` | wie beim Ziel | nein | Video mit Vorschaubild unter dem Text des Schritts. |
 
 `advance` ist genau eine dieser Formen:
 
@@ -204,6 +229,7 @@ Jede Bedingung ist ein Objekt mit `type` und genau den Feldern dieses Typs:
 | `any` | `of` (≥ 2 Bedingungen) | mindestens eine gilt. |
 | `not` | `condition` | die innere nicht gilt. |
 | `never` | – | nie (das Ziel lässt sich nur überspringen). |
+| `confirmed` | – | der Nutzer in der Sidebar „Weiter“ (oder F4) drückt. Nur als ganze Bedingung `done` eines Ziels (sonst `invalidValue`); für Erklärungen und „hör dir das an“. Ein solches Ziel hat statt „Überspringen“ den Knopf „Weiter“. |
 
 Zu `compare`:
 - `op` ist `eq`, `ne`, `lt`, `le`, `gt` oder `ge`. Nur Abfragen vom Typ `number` erlauben die
@@ -333,6 +359,18 @@ alle vier Felder Pflicht. `key` ist `A` … `Z`, `0` … `9` oder einer dieser N
 `F12`, `+`, `-`, `[`, `]` (sonst `invalidValue`). `ctrl` ist unter macOS die Befehlstaste. Die
 Sidebar zeigt sie deutsch („Strg + Umschalt + R“).
 
+**Bilder, Animationen, Videos.** `image` (am Ziel und am Schritt) zeigt `.png`, `.jpg` oder `.gif`
+in der Breite der Sidebar (höchstens 170 Punkte hoch); `alt` ist Pflicht. Ein GIF liest die App
+mit einem eigenen Dekoder (JUCE liest nur das erste Bild): Es läuft in einer Schleife, ein Knopf
+„Pause“ hält es an. Grenzen: höchstens 4096 × 4096 Punkte, 500 Bilder und 48 Millionen Punkte
+insgesamt (Bilder mal Fläche); sonst `invalidMedia`. `video` hat `file` (`.mp4` oder `.webm`),
+`alt` und `poster`; die Sidebar zeigt das Vorschaubild mit einem Abspielknopf, der die Datei im
+Abspielprogramm des Systems öffnet. Ein eingebettetes Video gibt es nicht.
+
+**Hörbeispiele.** `listen[].play` ist Pflicht: `throughRig` (die DI-Aufnahme ersetzt die Gitarre
+vor dem Live-Rig, in einer Schleife) oder `asIs` (die Datei geht unverändert zum Ausgang, das Rig
+ist solange still). Ein zweiter Klick auf den Knopf hält an; mit dem Ziel endet auch das Beispiel.
+
 **Handbuch.** Die App liefert `docs/Arrangement.md` als `resources/Handbuch.md` mit. `manual`
 zeigt den Abschnitt (bis zur nächsten Überschrift gleicher oder höherer Ebene) in einem eigenen
 Fenster, mit „Ganzes Handbuch öffnen“.
@@ -374,8 +412,8 @@ Die Tutorial-Datei bleibt deutsch. Eine Übersetzung ist eine Datei daneben,
 ```
 
 - `texts` hat für **jeden** Text für Menschen genau einen Eintrag, adressiert mit JSON-Pointer:
-  `title`, `chapter`, `intro`, `outro`, `text`, `say`, `reason`, `label`, `alt` und jeder Eintrag
-  von `tips`. Fehlt einer: `missingTranslation`; einer, den es nicht gibt: `unknownTranslation`.
+  `title`, `chapter`, `intro`, `outro`, `text`, `reached`, `say`, `reason`, `label`, `alt` und
+  jeder Eintrag von `tips`. Die Links (2a) einer Übersetzung müssen dieselben sein wie im Original (`linkMismatch`). Fehlt einer: `missingTranslation`; einer, den es nicht gibt: `unknownTranslation`.
 - `version` muss die des Tutorials sein, sonst `translationOutdated`: Ändert sich das Tutorial,
   muss die Übersetzung nachziehen.
 - Die App zeigt ein Tutorial in der eingestellten Sprache, wenn es dafür eine Übersetzung gibt,
@@ -390,7 +428,7 @@ Ein Tutorial, das man weitergibt, ist ein **Paket**: die Tutorial-Datei mit alle
 - die Tutorial-Datei;
 - ihre Übersetzungen daneben (`<name>.<sprache>.texts.json`, siehe 15);
 - jede Datei, die sie nennt: `practice.project.file` samt dem Ordner `Audio` daneben,
-  `practice.sound.file`, `image.file`, `listen[].file`, `solution[].file` (Schritt `playInput`).
+  `practice.sound.file`, `image.file` (auch an Schritten), `video.file` und `video.poster`, `listen[].file`, `solution[].file` (Schritt `playInput`).
 
 **Paket als Archiv** `<id>.tutorial.zip` (ZIP):
 - Die Tutorial-Datei liegt oben im Archiv. Liegt oben nur ein einziger Ordner, gilt dessen oberste
@@ -461,10 +499,13 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `clickWithoutAnchor` | error | `click` ohne Anker. |
 | `unknownMemory` | error | Verweis auf einen Merker, den kein früheres Ziel setzt. |
 | `catalogTooNew` | error | `catalog` ist größer als die Revision der App; sonst wird nichts geprüft. |
-| `mediaNotFound` | error | Bild, Hörbeispiel oder Übungsdatei fehlt neben der Datei, oder eine Audiodatei des Übungsprojekts fehlt. |
+| `mediaNotFound` | error | Bild, Video, Vorschaubild, Hörbeispiel oder Übungsdatei fehlt neben der Datei, oder eine Audiodatei des Übungsprojekts fehlt. |
 | `projectNotSelfContained` | error | Das Übungsprojekt spielt eine Datei außerhalb seines Ordners. |
 | `projectWithoutSound` | error | `sound` `project`, aber das Projekt wurde ohne Sound gespeichert. |
 | `unknownManualSection` | error | Das Handbuch hat keine solche Überschrift. |
+| `invalidMarkup` | error | Auszeichnung nicht geschlossen oder Link ohne `https` (2a). |
+| `invalidMedia` | error | Ein GIF lässt sich nicht lesen oder ist zu groß (Grenzen in 13). |
+| `linkMismatch` | error | Die Übersetzung enthält andere Links als das Original. |
 | `missingTranslation` | error | Übersetzung oder ein Text darin fehlt. |
 | `unknownTranslation` | error | Übersetzter Text für eine Stelle, die kein Text ist. |
 | `translationOutdated` | error | Die Übersetzung gehört zu einer anderen `version`. |
@@ -548,6 +589,9 @@ Empfohlener Ablauf für einen Agenten:
 Katalog-Revisionen:
 - **1:** erste Fassung.
 - **2:** `practice.sound` `{"from": "project"}`.
+
+Format 1 bekam vor der Veröffentlichung dazu: `reached`, die Bedingung `confirmed`, die Auszeichnung
+(2a), `image` an Schritten, GIF-Bilder, `video` und das Pflichtfeld `listen[].play`.
 
 - Neue Katalogeinträge (Anker, Abfragen, Aktionen, Ereignisse, Auswahlwerte) ändern `format` nicht,
   erhöhen aber `Catalog::revision`. Eine Datei, die sie nutzt, nennt diese Revision in `catalog`.

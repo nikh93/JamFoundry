@@ -69,10 +69,12 @@ public:
     // What the app supplies --------------------------------------------------------
     /** Why the walkthrough must wait now (the first-run assistant is open …); empty: it need not. */
     std::function<juce::String()> blockedReason;
-    /** Plays a DI recording through the live rig instead of the guitar; false if it cannot. */
-    std::function<bool(const juce::File&)> playInput;
+    /** Plays a DI recording through the live rig instead of the guitar, or (asIs) unchanged with the rig silent; false if it cannot. */
+    std::function<bool(const juce::File&, bool asIs)> playInput;
     std::function<void()> stopInput;
     std::function<void(const juce::String& section)> openManual;
+    /** A link in a text was clicked: the app asks (it shows the address) and then opens the browser. */
+    std::function<void(const juce::String& url)> openLink;
     /** The title of the tutorial to recommend after this one ({} for none), and starting it. */
     std::function<juce::String(const Tutorial&)> recommendNext;
     std::function<void(const Tutorial&)> onNextTutorial;
@@ -84,6 +86,8 @@ public:
     void tip();
     void showMe();
     void skip();
+    /** "Weiter" on a goal that ends with it; false if the current goal is not one. */
+    bool confirm();
     void next();
     void stopWalkthrough();
     /** F3: shows the walkthrough, or stops the one running. */
@@ -137,7 +141,9 @@ private:
     double noticeUntil = 0.0;
     int seenLost = -1, seenSwitches = 0;
     int listening = -1;
-    juce::File imageFile;
-    juce::Image image;
+    /** A picture, animation or poster for the sidebar, loaded once per file. */
+    [[nodiscard]] const SidebarContent::Media& cachedMedia(const juce::File& file);
+    void fillMedia(std::vector<SidebarContent::Media>&, const juce::File& image, const juce::String& alt, const Video&);
+    std::map<juce::String, SidebarContent::Media> mediaCache;
 };
 } // namespace tutorial

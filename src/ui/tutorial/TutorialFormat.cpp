@@ -1,4 +1,6 @@
 #include "TutorialFormat.h"
+#include "GifDecoder.h"
+#include "Markup.h"
 #include "config/AppPaths.h"
 
 #include <cmath>
@@ -13,7 +15,7 @@ using Object = juce::DynamicObject;
 
 const juce::StringArray goalBaselines { "tutorialStart", "goalCurrent" };
 const juce::StringArray advanceKinds { "click", "next", "goalDone", "condition", "time" };
-const juce::StringArray conditionTypes { "compare", "changed", "increased", "decreased", "event", "showing", "all", "any", "not", "never" };
+const juce::StringArray conditionTypes { "compare", "changed", "increased", "decreased", "event", "showing", "all", "any", "not", "never", "confirmed" };
 const juce::StringArray operators { "eq", "ne", "lt", "le", "gt", "ge" };
 const juce::StringArray trackByKinds { "index", "selected", "firstOfKind", "returnSlot", "added", "remembered" };
 const juce::StringArray trackKinds { "audio", "drum", "midi" };
@@ -23,10 +25,13 @@ const juce::StringArray offers { "never", "afterSetup" };
 const juce::StringArray projectSources { "current", "blank", "file" };
 const juce::StringArray soundSources { "current", "cleanEffects", "file", "project" };
 const juce::StringArray solutionKinds { "click", "doubleClick", "type", "key", "select", "set", "action", "post", "playInput", "wait" };
-const juce::StringArray imageExtensions { ".png", ".jpg", ".jpeg" };
+const juce::StringArray imageExtensions { ".png", ".jpg", ".jpeg", ".gif" };
+const juce::StringArray posterExtensions { ".png", ".jpg", ".jpeg" };
+const juce::StringArray videoExtensions { ".mp4", ".webm" };
+const juce::StringArray playModes { "throughRig", "asIs" };
 const juce::StringArray audioExtensions { ".wav", ".flac" };
 /** Fields whose strings are texts for people (translated per language). */
-const juce::StringArray textFields { "title", "chapter", "intro", "outro", "text", "say", "reason", "label", "alt" };
+const juce::StringArray textFields { "title", "chapter", "intro", "outro", "text", "say", "reason", "label", "alt", "reached" };
 constexpr int minimumHoldMs = 100, maximumHoldMs = 600000;
 constexpr int minimumNudgeSeconds = 5, maximumNudgeSeconds = 3600;
 
@@ -234,8 +239,8 @@ public:
         tutorial.title = string(*object, "", "title");
         tutorial.chapter = string(*object, "", "chapter");
         tutorial.order = integer(*object, "", "order", 0, std::numeric_limits<int>::max());
-        tutorial.intro = string(*object, "", "intro");
-        tutorial.outro = string(*object, "", "outro");
+        tutorial.intro = richString(*object, "", "intro");
+        tutorial.outro = richString(*object, "", "outro");
         if (const auto* list = optionalList(*object, "", "after"))
             for (int index = 0; index < list->size(); ++index)
             {
@@ -331,6 +336,21 @@ private:
         if (value->toString().trim().isEmpty())
             error(path + "/" + name, "emptyText", text("„") + name + text("“ darf nicht leer sein."));
         return value->toString();
+    }
+    /** Reports marks that are not closed or links that are not https. */
+    void checkMarkup(const juce::String& value, const juce::String& place)
+    {
+        if (value.isEmpty())
+            return;
+        if (const auto parsed = markup::parse(value); ! parsed.ok())
+            error(place, "invalidMarkup", parsed.error);
+    }
+    /** A text for people that may carry marks (docs/Tutorial-Format.md, "Auszeichnung"). */
+    juce::String richString(const Object& object, const juce::String& path, const juce::String& name)
+    {
+        auto value = string(object, path, name);
+        checkMarkup(value, path + "/" + name);
+        return value;
     }
     juce::String identifier(const Object& object, const juce::String& path, const juce::String& name)
     {
@@ -810,6 +830,13 @@ private:
             onlyFields(*object, path, { "type" });
             return when::never();
         }
+        if (type == "confirmed")
+        {
+            onlyFields(*object, path, { "type" });
+            if (path != confirmedPlace)
+                error(path + "/type", "invalidValue", text("„confirmed“ ist nur als ganze Bedingung „done“ eines Ziels erlaubt."));
+            return when::never();
+        }
         return std::nullopt;
     }
 
@@ -908,7 +935,7 @@ private:
         if (object == nullptr)
             return std::nullopt;
         onlyFields(*object, path, { "check", "reason" });
-        const auto reason = string(*object, path, "reason");
+        const auto reason = richString(*object, path, "reason");
         const auto* check = field(*object, path, "check");
         auto parsed = check != nullptr ? condition(*check, path + "/check") : std::nullopt;
         if (! parsed.has_value())
@@ -917,6 +944,41 @@ private:
     }
 
     // Goals and steps ------------------------------------------------------------
+    /** `image`: {"file", "alt"}; a GIF must decode (it is played by the app's own decoder). */
+    void image(const Object& object, const juce::String& path, juce::File& file, juce::String& alt)
+    {
+        if (! object.hasProperty("image"))
+            return;
+        const auto place = path + "/image";
+        const auto* image = asObject(object.getProperty("image"), place);
+        if (image == nullptr)
+            return;
+        onlyFields(*image, place, { "file", "alt" });
+        file = relativeFile(*image, place, "file", imageExtensions);
+        alt = string(*image, place, "alt");
+        if (file.getFileExtension() == ".gif" && options.folder != juce::File() && file.existsAsFile())
+        {
+            juce::String reason;
+            if (decodeGif(file, &reason) == nullptr)
+                error(place + "/file", "invalidMedia", text("Das GIF lässt sich nicht lesen: ") + reason);
+        }
+    }
+
+    /** `video`: {"file", "alt", "poster"}. */
+    void video(const Object& object, const juce::String& path, Video& result)
+    {
+        if (! object.hasProperty("video"))
+            return;
+        const auto place = path + "/video";
+        const auto* entry = asObject(object.getProperty("video"), place);
+        if (entry == nullptr)
+            return;
+        onlyFields(*entry, place, { "file", "alt", "poster" });
+        result.file = relativeFile(*entry, place, "file", videoExtensions);
+        result.alt = string(*entry, place, "alt");
+        result.poster = relativeFile(*entry, place, "poster", posterExtensions);
+    }
+
     Goal goal(const juce::var& value, const juce::String& path)
     {
         Goal result;
@@ -924,10 +986,12 @@ private:
         if (object == nullptr)
             return result;
         onlyFields(*object, path, { "id", "title", "text", "optional", "baseline", "tips", "done", "requires", "remember", "steps",
-                                    "lostIf", "nudge", "keys", "image", "listen", "manual", "solution" });
+                                    "lostIf", "nudge", "keys", "image", "video", "listen", "manual", "solution", "reached" });
         result.id = identifier(*object, path, "id");
         result.title = string(*object, path, "title");
-        result.text = string(*object, path, "text");
+        result.text = richString(*object, path, "text");
+        if (object->hasProperty("reached"))
+            result.reachedText = richString(*object, path, "reached");
         result.optional = boolean(*object, path, "optional");
         result.beginsWhenCurrent = choice(*object, path, "baseline", goalBaselines) == "goalCurrent";
         if (const auto* tips = optionalList(*object, path, "tips"))
@@ -940,11 +1004,19 @@ private:
                 else if (tip.toString().trim().isEmpty())
                     error(tipPath, "emptyText", text("Ein Tipp darf nicht leer sein."));
                 else
+                {
+                    checkMarkup(tip.toString(), tipPath);
                     result.tips.push_back(tip.toString());
+                }
             }
         if (const auto* done = field(*object, path, "done"))
+        {
+            confirmedPlace = path + "/done";
             if (auto parsed = condition(*done, path + "/done"))
                 result.done = std::move(*parsed);
+            confirmedPlace = {};
+            result.confirmed = done->getProperty("type", {}).toString() == "confirmed";
+        }
         if (const auto* list = optionalList(*object, path, "requires"))
             for (int index = 0; index < list->size(); ++index)
                 if (auto need = requirement((*list)[index], path + "/requires/" + juce::String(index)))
@@ -982,21 +1054,19 @@ private:
         if (object->hasProperty("nudge"))
             result.nudge = nudge(object->getProperty("nudge"), path + "/nudge");
         result.keys = keyList(*object, path);
-        if (object->hasProperty("image"))
-            if (const auto* image = asObject(object->getProperty("image"), path + "/image"))
-            {
-                onlyFields(*image, path + "/image", { "file", "alt" });
-                result.image = relativeFile(*image, path + "/image", "file", imageExtensions);
-                result.imageText = string(*image, path + "/image", "alt");
-            }
+        image(*object, path, result.image, result.imageText);
+        video(*object, path, result.video);
         if (const auto* list = optionalList(*object, path, "listen"))
             for (int index = 0; index < list->size(); ++index)
             {
                 const auto entryPath = path + "/listen/" + juce::String(index);
                 if (const auto* entry = asObject((*list)[index], entryPath))
                 {
-                    onlyFields(*entry, entryPath, { "label", "file" });
-                    result.listen.push_back({ string(*entry, entryPath, "label"), relativeFile(*entry, entryPath, "file", audioExtensions) });
+                    onlyFields(*entry, entryPath, { "label", "file", "play" });
+                    const auto label = string(*entry, entryPath, "label");
+                    const auto file = relativeFile(*entry, entryPath, "file", audioExtensions);
+                    const auto play = choice(*entry, entryPath, "play", playModes);
+                    result.listen.push_back({ label, file, play == "asIs" });
                 }
             }
         if (object->hasProperty("manual"))
@@ -1011,9 +1081,9 @@ private:
             for (int index = 0; index < list->size(); ++index)
                 if (auto parsed = solutionStep((*list)[index], path + "/solution/" + juce::String(index)))
                     result.solution.push_back(std::move(*parsed));
-        if (result.tips.empty() && result.walkthrough.empty())
+        if (result.tips.empty() && result.walkthrough.empty() && ! result.confirmed)
             warning(path, "noHelp", text("Das Ziel hat weder Tipps noch Schritte: wer hängt, bekommt keine Hilfe."));
-        if (result.solution.empty())
+        if (result.solution.empty() && ! result.confirmed)
             warning(path, "noSolution", text("Das Ziel hat keinen Lösungsweg: --tutorial-verify kann es nicht prüfen."));
         return result;
     }
@@ -1098,8 +1168,10 @@ private:
         const auto* object = asObject(value, path);
         if (object == nullptr)
             return hint;
-        onlyFields(*object, path, { "anchor", "say", "advance", "before", "skipIf", "keys" });
+        onlyFields(*object, path, { "anchor", "say", "advance", "before", "skipIf", "keys", "image", "video" });
         hint.keys = keyList(*object, path);
+        image(*object, path, hint.image, hint.imageText);
+        video(*object, path, hint.video);
         if (object->hasProperty("anchor"))
         {
             const AnchorSpec* spec = nullptr;
@@ -1109,7 +1181,7 @@ private:
                 hint.route = spec->route;
             }
         }
-        hint.caption = string(*object, path, "say");
+        hint.caption = richString(*object, path, "say");
         if (const auto* list = optionalList(*object, path, "before"))
             for (int index = 0; index < list->size(); ++index)
                 hint.before.push_back(action((*list)[index], path + "/before/" + juce::String(index)));
@@ -1150,6 +1222,7 @@ private:
     int catalogRevision = 1;
     std::vector<Diagnostic>& out;
     std::set<juce::String> rememberedNames;
+    juce::String confirmedPlace;   // the one place "confirmed" is allowed: the goal's own "done"
 };
 
 //==============================================================================
@@ -1291,6 +1364,22 @@ void collectTexts(const juce::var& value, const juce::String& path, const juce::
                 collectTexts(property.value, childPath, name, out);
         }
     }
+}
+
+/** The text at a pointer that textPointers() listed. */
+juce::String textAt(const juce::var& root, const juce::String& pointer)
+{
+    auto parts = juce::StringArray::fromTokens(pointer.substring(1), "/", "");
+    juce::var node = root;
+    for (const auto& raw : parts)
+    {
+        const auto part = raw.replace("~1", "/").replace("~0", "~");
+        if (const auto* list = node.getArray())
+            node = (*list)[part.getIntValue()];
+        else
+            node = node.getProperty(part, {});
+    }
+    return node.toString();
 }
 
 /** Puts `text` at a pointer that textPointers() listed (so it exists). */
@@ -1459,7 +1548,16 @@ Loaded loadTutorial(const juce::File& file, const Catalog& catalog, const juce::
                 else if (! property.value.isString() || property.value.toString().trim().isEmpty())
                     fail("/texts/" + pointerPart(pointer), "emptyText", text("Übersetzter Text fehlt: ") + pointer);
                 else
+                {
+                    auto original = markup::links(textAt(root, pointer));
+                    auto translatedLinks = markup::links(property.value.toString());
+                    original.sort(false);
+                    translatedLinks.sort(false);
+                    if (original != translatedLinks)
+                        fail("/texts/" + pointerPart(pointer), "linkMismatch",
+                             text("Die Übersetzung muss dieselben Links enthalten wie das Original: ") + original.joinIntoString(", "));
                     setAt(root, pointer, property.value.toString());
+                }
             }
         }
     }
@@ -1547,6 +1645,11 @@ juce::String tutorialSchema(const Catalog& catalog)
     conditions.push_back(strictObject({ { "type", object({ { "const", "not" } }) }, { "condition", ref("condition") } }, { "type", "condition" }));
     conditions.push_back(strictObject({ { "type", object({ { "const", "never" } }) } }, { "type" }));
     defs->setProperty("condition", object({ { "oneOf", array(conditions) } }));
+    // "confirmed" only as the whole condition `done` of a goal.
+    defs->setProperty("doneCondition", object({ { "oneOf", array({ ref("condition"), strictObject({ { "type", object({ { "const", "confirmed" } }) } }, { "type" }) }) } }));
+    defs->setProperty("image", strictObject({ { "file", fileSchema(imageExtensions) }, { "alt", nonEmptyText() } }, { "file", "alt" }));
+    defs->setProperty("video", strictObject({ { "file", fileSchema(videoExtensions) }, { "alt", nonEmptyText() }, { "poster", fileSchema(posterExtensions) } },
+                                            { "file", "alt", "poster" }));
 
     defs->setProperty("requirement", strictObject({ { "check", ref("condition") }, { "reason", nonEmptyText() } }, { "check", "reason" }));
     defs->setProperty("advance", object({ { "oneOf", array({
@@ -1601,16 +1704,18 @@ juce::String tutorialSchema(const Catalog& catalog)
         doing("playInput", { { "file", fileSchema(audioExtensions) }, { "ms", holdSchema } }),
         doing("wait", { { "ms", holdSchema } }) }) } }));
     defs->setProperty("step", strictObject({ { "anchor", ref("anchor") }, { "say", nonEmptyText() }, { "advance", ref("advance") },
-                                             { "before", listOf(ref("action")) }, { "skipIf", ref("condition") }, { "keys", listOf(ref("key")) } },
+                                             { "before", listOf(ref("action")) }, { "skipIf", ref("condition") }, { "keys", listOf(ref("key")) },
+                                             { "image", ref("image") }, { "video", ref("video") } },
                                            { "say", "advance" }));
     defs->setProperty("remember", strictObject({ { "name", identifierSchema() }, { "track", ref("trackSelection") } }, { "name", "track" }));
     defs->setProperty("goal", strictObject({ { "id", identifierSchema() }, { "title", nonEmptyText() }, { "text", nonEmptyText() },
                                              { "optional", object({ { "type", "boolean" } }) }, { "baseline", object({ { "enum", array(goalBaselines) } }) },
-                                             { "tips", listOf(nonEmptyText()) }, { "done", ref("condition") }, { "requires", listOf(ref("requirement")) },
+                                             { "tips", listOf(nonEmptyText()) }, { "done", ref("doneCondition") }, { "requires", listOf(ref("requirement")) },
                                              { "remember", listOf(ref("remember")) }, { "steps", listOf(ref("step")) },
                                              { "lostIf", ref("condition") }, { "nudge", ref("nudge") }, { "keys", listOf(ref("key")) },
-                                             { "image", strictObject({ { "file", fileSchema(imageExtensions) }, { "alt", nonEmptyText() } }, { "file", "alt" }) },
-                                             { "listen", listOf(strictObject({ { "label", nonEmptyText() }, { "file", fileSchema(audioExtensions) } }, { "label", "file" })) },
+                                             { "image", ref("image") }, { "video", ref("video") }, { "reached", nonEmptyText() },
+                                             { "listen", listOf(strictObject({ { "label", nonEmptyText() }, { "file", fileSchema(audioExtensions) },
+                                                                               { "play", object({ { "enum", array(playModes) } }) } }, { "label", "file", "play" })) },
                                              { "manual", strictObject({ { "section", nonEmptyText() } }, { "section" }) },
                                              { "solution", listOf(ref("solutionStep")) } },
                                            { "id", "title", "text", "optional", "baseline", "done" }));

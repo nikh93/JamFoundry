@@ -46,6 +46,8 @@ public:
 
     /** Leaves the current goal open and moves on. */
     void skipGoal();
+    /** "Weiter" on a goal that is confirmed by the user: it is reached. False if the current goal is not one. */
+    bool confirmGoal(const Probe&);
 
     /** Tips of the current goal shown so far. */
     [[nodiscard]] int tipsShown() const noexcept { return tips; }
@@ -63,6 +65,7 @@ public:
 
 private:
     void begin(int goal, const Probe&);
+    void reach(int goal, const Probe&);
     void updateCurrent(const Probe&);
     void remember(int goal, const Probe&);
     void lose(int goal, const Probe&);

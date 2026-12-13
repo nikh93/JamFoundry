@@ -147,20 +147,34 @@ bool Guide::tick(const Probe& probe)
             continue;
         if (current.goals[static_cast<size_t>(goal)].done.holds(ctx))
         {
-            goalState = GoalState::reached; // also a skipped goal that is reached after all
-            lastReachedGoal = goal;
-            remember(goal, probe);
-            if (const auto& lostIf = current.goals[static_cast<size_t>(goal)].lostIf)
-                lostIf->start(context(probe));
+            reach(goal, probe);
             changed = true;
-            // Optional goals in front of a reached one are passed by.
-            for (int earlier = 0; earlier < goal; ++earlier)
-                if (states[static_cast<size_t>(earlier)] == GoalState::open && current.goals[static_cast<size_t>(earlier)].optional)
-                    states[static_cast<size_t>(earlier)] = GoalState::skipped;
         }
     }
     updateCurrent(probe);
     return changed || before != currentIndex;
+}
+
+void Guide::reach(int goal, const Probe& probe)
+{
+    states[static_cast<size_t>(goal)] = GoalState::reached; // also a skipped goal that is reached after all
+    lastReachedGoal = goal;
+    remember(goal, probe);
+    if (const auto& lostIf = current.goals[static_cast<size_t>(goal)].lostIf)
+        lostIf->start(context(probe));
+    // Optional goals in front of a reached one are passed by.
+    for (int earlier = 0; earlier < goal; ++earlier)
+        if (states[static_cast<size_t>(earlier)] == GoalState::open && current.goals[static_cast<size_t>(earlier)].optional)
+            states[static_cast<size_t>(earlier)] = GoalState::skipped;
+}
+
+bool Guide::confirmGoal(const Probe& probe)
+{
+    if (! active || currentIndex < 0 || ! current.goals[static_cast<size_t>(currentIndex)].confirmed)
+        return false;
+    reach(currentIndex, probe);
+    updateCurrent(probe);
+    return true;
 }
 
 void Guide::updateCurrent(const Probe& probe)

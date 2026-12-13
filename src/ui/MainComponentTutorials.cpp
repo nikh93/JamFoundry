@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "tutorial/Markup.h"
 #include "tutorial/TutorialPackage.h"
 
 // The tutorials in the app: the anchors and actions of the main window, the
@@ -152,13 +153,14 @@ void MainComponent::configureTutorials()
             return uiText("Einen Moment, die Animation läuft.");
         return juce::String();
     };
-    tutorialHost->playInput = [this](const juce::File& file)
+    tutorialHost->playInput = [this](const juce::File& file, bool asIs)
     {
         if (! sourceBeforeListening.has_value())
             sourceBeforeListening = audioEngine.getSourceMode();
         if (audioEngine.loadWav(file).failed())
             return false;
         audioEngine.player().setLooping(true);
+        audioEngine.setFilePassesRig(asIs);
         audioEngine.setSourceMode(AudioEngine::SourceMode::wav);
         audioEngine.player().play();
         return true;
@@ -166,10 +168,30 @@ void MainComponent::configureTutorials()
     tutorialHost->stopInput = [this]
     {
         audioEngine.player().stop();
+        audioEngine.setFilePassesRig(false);
         if (sourceBeforeListening.has_value())
             audioEngine.setSourceMode(*std::exchange(sourceBeforeListening, std::nullopt));
     };
     tutorialHost->openManual = [this](const juce::String& section) { showHandbookSection(section); };
+    tutorialHost->openLink = [this](const juce::String& url)
+    {
+        // Never straight to the browser: the person sees where it goes first.
+        auto options = juce::MessageBoxOptions()
+                           .withIconType(juce::MessageBoxIconType::QuestionIcon)
+                           .withTitle(uiText("Link öffnen?"))
+                           .withMessage(uiText("Das Tutorial möchte diese Adresse im Browser öffnen:\n\n") + url)
+                           .withButton(uiText("Öffnen"))
+                           .withButton(uiText("Abbrechen"))
+                           .withAssociatedComponent(this);
+        juce::AlertWindow::showAsync(options, [safe = juce::Component::SafePointer<MainComponent>(this), url](int button)
+        {
+            if (safe == nullptr)
+                return;
+            safe->grabKeyboardFocus();
+            if (button == 1)
+                juce::URL(url).launchInDefaultBrowser();
+        });
+    };
     tutorialHost->recommendNext = [this](const tutorial::Tutorial& done)
     {
         const auto* next = tutorialManager->find(tutorialManager->recommendedAfter(done.id));
@@ -358,7 +380,10 @@ bool MainComponent::startTutorial(const juce::String& id)
     const auto unmet = tutorial::unmetRequirements(running.needs, tutorial::Context(*tutorialProbe, noEvents));
     if (! unmet.isEmpty())
     {
-        showTutorialProblems(running.title + uiText(": noch nicht möglich"), unmet);
+        juce::StringArray reasons;
+        for (const auto& reason : unmet)
+            reasons.add(tutorial::markup::plain(reason));
+        showTutorialProblems(running.title + uiText(": noch nicht möglich"), reasons);
         return false;
     }
     // A finished tutorial starts over; a begun one goes on where it was.
@@ -1228,6 +1253,14 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                 run->step = 0;
                 run->stepErrors.clear();
                 run->waitUntil = 0.0;
+                if (guide.tutorial().goals[static_cast<size_t>(run->goal)].confirmed)
+                {
+                    // Reached by "Weiter": press it.
+                    host.confirm();
+                    record("reached");
+                    run->phase = Run::Phase::goal;
+                    break;
+                }
                 if (guide.tutorial().goals[static_cast<size_t>(run->goal)].solution.empty())
                 {
                     record("noSolution");
@@ -1331,7 +1364,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                     case Kind::action: ok = tutorial::actions().run(step.action); break;
                     case Kind::post: tutorial::post(step.event); break;
                     case Kind::playInput:
-                        ok = host.playInput != nullptr && host.playInput(step.file);
+                        ok = host.playInput != nullptr && host.playInput(step.file, false);
                         settle = juce::jmax(settle, step.ms);
                         break;
                     case Kind::wait: settle = step.ms; break;
