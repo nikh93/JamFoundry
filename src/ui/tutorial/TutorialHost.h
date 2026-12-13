@@ -44,14 +44,16 @@ private:
 /** Runs a tutorial in the app: the sidebar in the parent component, the
     guide checked ten times a second, tips, and the walkthrough with its
     spotlight. The parent places the sidebar with place() in its resized(). */
-class TutorialHost final : private juce::Timer
+class TutorialHost final : private juce::Timer, private juce::MouseListener
 {
 public:
     TutorialHost(juce::Component& parent, const Probe&);
     ~TutorialHost() override;
 
-    /** Starts the tutorial; goals in `alreadyReached` (earlier progress) count as reached. */
-    void start(Tutorial, const Progress& resume = {});
+    /** Starts the tutorial; goals in `resume` (earlier progress) count as reached. `runPrepare`
+        is false when the tutorial is only swapped for a changed file (hot reload): its prepare
+        actions ran at the start and must not move the app's view again. */
+    void start(Tutorial, const Progress& resume = {}, bool runPrepare = true);
     void stop();
     [[nodiscard]] bool isActive() const noexcept { return guide.isActive(); }
 
@@ -91,6 +93,8 @@ public:
     /** F4: "Weiter" when the step has it. */
     bool nextIfOffered();
     void listen(int example);
+    /** Mouse or keyboard input in the app now: the "Tipp" nudge counts from the last one. */
+    void noteInput() noexcept { lastInput = now(); }
     /** One check now (it otherwise runs ten times a second). */
     void update();
     /** Whether the walkthrough waits for a dialog to close (and why). */
@@ -104,7 +108,14 @@ public:
     static constexpr int minimumAppWidth = 1020;
 
 private:
-    void timerCallback() override { update(); }
+    void timerCallback() override { pollInput(); update(); }
+    void mouseDown(const juce::MouseEvent&) override { noteInput(); }
+    void mouseUp(const juce::MouseEvent&) override { noteInput(); }
+    void mouseMove(const juce::MouseEvent&) override { noteInput(); }
+    void mouseDrag(const juce::MouseEvent&) override { noteInput(); }
+    void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override { noteInput(); }
+    /** Keys held down at this moment count as input (there is no global key listener). */
+    void pollInput() noexcept;
     void refreshSidebar();
     void showCurrentStep();
     void log(const juce::String& event, int goal = -1, const juce::NamedValueSet& details = {});
@@ -129,7 +140,8 @@ private:
     int shownGoal = -1;
     Progress saved;
     UsageLog* usage = nullptr;
-    double startedAt = 0.0, goalSince = 0.0, lastActivity = 0.0;
+    double startedAt = 0.0, goalSince = 0.0, lastActivity = 0.0, lastInput = 0.0;
+    bool listeningToInput = false;
     int tipsThisGoal = 0;
     bool walkthroughThisGoal = false, nudgedTip = false, nudgedShowMe = false;
     int missedClicks = 0, missedStep = -1;

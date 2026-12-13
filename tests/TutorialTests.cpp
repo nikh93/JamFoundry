@@ -90,6 +90,7 @@ public:
         extendedFormat();
         files();
         manager();
+        managerOrder();
         packages();
         startStates();
     }
@@ -196,6 +197,30 @@ private:
         expectEquals(guided.currentGoal(), 2);
         guided.skipGoal();
         expect(guided.isFinished(), "a skipped goal counts as dealt with");
+
+        beginTest("A goal's requirements are checked when it is up, not only at the start");
+        {
+            FakeProbe app;
+            app.input = true;
+            Tutorial tutorial;
+            tutorial.goals.push_back(goal("first", when::never()));
+            auto needy = goal("needy", when::never());
+            needy.needs.push_back({ when::state([](const Context& c) { return c.app.audioInput(); }), "Kein Eingang" });
+            tutorial.goals.push_back(std::move(needy));
+            tutorial.goals.push_back(goal("last", when::never()));
+            Guide guide;
+            guide.start(tutorial, app);
+            expect(guide.state(1) == Guide::GoalState::open, "met at the start");
+            app.input = false;   // the interface is gone while the user works on the first goal
+            guide.tick(app);
+            expectEquals(guide.currentGoal(), 0);
+            guide.skipGoal();
+            guide.tick(app);
+            expect(guide.state(1) == Guide::GoalState::skipped, "skipped when its turn comes");
+            expectEquals(guide.currentGoal(), 2);
+            expect(guide.skippedIds() == juce::StringArray { "needy", "first" } || guide.skippedIds() == juce::StringArray { "first", "needy" });
+            expect(guide.progress().skipped.size() == 2, "the progress names the skipped required goals");
+        }
 
         beginTest("A goal that begins when current compares with that moment");
         FakeProbe third;
@@ -1027,13 +1052,19 @@ private:
 
             expectEquals(manager.offerAfterSetup(), juce::String("eins"));
             expectEquals(manager.recommendedAfter("eins"), juce::String("zwei"), "drei still needs zwei");
-            expect(manager.missingBefore("drei") == juce::StringArray { "Eins", "Zwei" });
+            expect(manager.missingBefore("drei") == juce::StringArray { "eins", "zwei" }, "ids, not titles");
             manager.saveProgress("eins", 1, { {}, {}, true });
             expectEquals(manager.offerAfterSetup(), juce::String(), "only a fresh tutorial is offered");
             manager.saveProgress("zwei", 1, { {}, {}, true });
             expectEquals(manager.recommendedAfter("zwei"), juce::String("drei"));
             expect(manager.missingBefore("drei").isEmpty());
 
+            // The folders are not watched: only files opened for this session are.
+            expect(! manager.watchesFiles() && manager.poll().isEmpty());
+            folder.getChildFile("eins.tutorial.json").setLastModificationTime(juce::Time::getCurrentTime() + juce::RelativeTime::seconds(3));
+            expect(manager.poll().isEmpty(), "a change in a folder file is not seen by polling");
+            manager.addFile(folder.getChildFile("zwei.tutorial.json"));
+            expect(manager.watchesFiles());
             manager.saveProgress("zwei", 1, { { "g" }, {}, false });
             folder.getChildFile("zwei.tutorial.json").replaceWithText(withExtra("zwei", "Zwei", 2, R"("after":["eins"],)")
                                                                           .replace(R"("version":1,"keepsProgressFrom":1)", R"("version":2,"keepsProgressFrom":2)"));
@@ -1052,6 +1083,46 @@ private:
             expectEquals(manager.find("zwei")->title, juce::String("Zwei"), "its own language elsewhere");
             expect(manager.load("eins").ok() && manager.load("eins").tutorial->language == "en");
         }
+        root.deleteRecursively();
+    }
+
+    void managerOrder()
+    {
+        beginTest("after cycles are warned about; finishing with skipped goals counts as finished");
+        const auto root = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("jf-tut-cycle");
+        root.deleteRecursively();
+        const auto folder = root.getChildFile("cycle");
+        folder.createDirectory();
+        const auto make = [](const juce::String& id, const juce::String& after)
+        {
+            return tutorialJson(goalJson("g", R"({"type":"never"})"), "\"after\":[" + after + "],")
+                .replace(R"("id":"t")", R"("id":")" + id + "\"").replace(R"("title":"T")", R"("title":")" + id + "\"");
+        };
+        folder.getChildFile("a.tutorial.json").replaceWithText(make("a", R"("b")"));
+        folder.getChildFile("b.tutorial.json").replaceWithText(make("b", R"("a")"));
+        folder.getChildFile("c.tutorial.json").replaceWithText(make("c", R"("b")"));
+        TutorialManager manager(root.getChildFile("progress.json"));
+        manager.setFolders({ folder });
+        const auto hasCycle = [&](const juce::String& id)
+        {
+            const auto* entry = manager.find(id);
+            return entry != nullptr && std::any_of(entry->diagnostics.begin(), entry->diagnostics.end(), [](const Diagnostic& d) { return d.code == "afterCycle"; });
+        };
+        expect(hasCycle("a") && hasCycle("b"), "both ends of a loop");
+        expect(! hasCycle("c"), "one that only leads into a loop is no part of it");
+        expect(manager.find("a")->valid(), "a warning only");
+
+        manager.saveProgress("a", 1, { { "g" }, {}, true, {} });
+        expect(! manager.completion("a")->withSkipped());
+        expect(manager.status("a") == TutorialManager::Status::finished);
+        manager.saveProgress("b", 1, { { "x" }, {}, true, { "g" } });
+        expect(manager.status("b") == TutorialManager::Status::finished, "also with skipped goals");
+        expect(manager.completion("b")->withSkipped() && manager.completion("b")->skipped == juce::StringArray { "g" });
+        expect(manager.missingBefore("c").isEmpty(), "so the next one is not held back");
+        expectEquals(manager.recommendedAfter("b"), juce::String("c"));
+        TutorialManager again(root.getChildFile("progress.json"));
+        again.setFolders({ folder });
+        expect(again.completion("b")->skipped == juce::StringArray { "g" }, "kept in the file");
         root.deleteRecursively();
     }
 

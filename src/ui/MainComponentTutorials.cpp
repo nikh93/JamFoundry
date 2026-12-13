@@ -258,8 +258,13 @@ void MainComponent::showTutorialMenu()
         }
         const auto status = tutorialManager->status(entry.id);
         auto label = entry.title + (status == Status::finished ? uiText("  ✓") : status == Status::begun ? uiText("  (begonnen)") : juce::String());
-        if (const auto before = tutorialManager->missingBefore(entry.id); ! before.isEmpty() && status == Status::fresh)
+        if (auto before = tutorialManager->missingBefore(entry.id); ! before.isEmpty() && status == Status::fresh)
+        {
+            for (auto& beforeId : before)
+                if (const auto* other = tutorialManager->find(beforeId))
+                    beforeId = other->title;
             label << uiText("  – am besten nach „") << before.joinIntoString(uiText("“, „")) << uiText("“");
+        }
         menu.addItem(label, [this, id = entry.id] { startTutorial(id); });
     }
     for (const auto& entry : tutorialManager->entries())
@@ -578,7 +583,9 @@ void MainComponent::offerTutorialAfterSetup()
 
 void MainComponent::reloadTutorialFiles()
 {
-    if (tutorialManager == nullptr || tutorialHost == nullptr || ! tutorialHost->isActive() || tutorialPreviewRunning)
+    // Only files opened by hand for this session are watched (the folders are rescanned by the menu).
+    if (tutorialManager == nullptr || tutorialHost == nullptr || ! tutorialHost->isActive() || tutorialPreviewRunning
+        || ! tutorialManager->watchesFiles())
         return;
     const auto changed = tutorialManager->poll();
     const auto& running = tutorialHost->tutorialGuide().tutorial();
@@ -599,7 +606,7 @@ void MainComponent::reloadTutorialFiles()
     }
     // The goals reached so far stay reached (by id).
     const auto progress = tutorialHost->tutorialGuide().progress();
-    tutorialHost->start(std::move(*loaded.tutorial), progress);
+    tutorialHost->start(std::move(*loaded.tutorial), progress, false);   // prepare ran at the start already
     tutorialHost->showNotice(uiText("Die Tutorial-Datei wurde neu geladen."));
 }
 

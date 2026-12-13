@@ -216,3 +216,12 @@ Phase 76 abgeschlossen – Tutorials: Fehler aus der Prüfung, Fortschrittsdatei
 - Die Fortschrittsdatei hat ein Format-Feld; eine nicht lesbare oder neuere Datei wird als „tutorial-progress.broken.json“ beiseitegelegt, ein fehlgeschlagenes Schreiben steht im Log. Alte Dateien werden beim Lesen umgeschrieben.
 - Grenzen: Die Umschreibung der Schlüssel (Autor) und der volle Durchgangszustand folgen in späteren Phasen.
 - Geprüft unter Linux: Build und alle Tests (neue für Projektzähler, Abschluss und Fortschrittsdatei). Nicht geprüft: Tutorialwechsel von Hand in der Oberfläche, Windows-Build.
+
+Phase 81 abgeschlossen – Tutorial Manager: Feinschliff
+- „am besten nach …“ und die Empfehlung fürs nächste Tutorial vergleichen Kennungen, nicht Titel; Zyklen in „after“ meldet die Prüfung als Warnung.
+- Fertig mit übersprungenen Zielen: ✓ im Menü und Empfehlung wie sonst; die Sidebar zeigt „Fertig!“ und nennt die übersprungenen Ziele (optionale zählen nicht).
+- „requires“ eines Ziels wird auch geprüft, wenn das Ziel an der Reihe ist.
+- Dateiüberwachung (jede Sekunde) nur für Dateien, die für diese Sitzung geöffnet wurden; Tutorial-Ordner werden nur vom Menü neu gelesen.
+- Neu laden einer geänderten Datei führt die Startaktionen („prepare“) nicht erneut aus.
+- Der Anstoß „Tipp“ zählt ab der letzten Maus- oder Tastatureingabe in der App.
+- Geprüft: Tests (Guide, Manager); nicht geprüft: Tastatur-Abfrage und Anstoß in der laufenden App, Sidebar-Bild „Fertig!“.

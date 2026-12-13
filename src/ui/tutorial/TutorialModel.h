@@ -81,6 +81,9 @@ struct Progress
     juce::StringArray reached;
     std::map<juce::String, juce::Uuid> remembered;
     bool finished = false;
+    /** The required goals that are skipped (by the user, or because their requirements
+        were not met): a finished tutorial with some is "finished with skipped goals". */
+    juce::StringArray skipped;
 };
 
 /** Which track a reference means. */
@@ -234,8 +237,8 @@ struct Hint
     std::vector<KeyCombo> keys;      // shown as key caps with the caption
 };
 
-/** Something a tutorial or goal needs (an audio input, a plugin): checked
-    when the tutorial starts. */
+/** Something a tutorial or goal needs (an audio input, a plugin): a tutorial's
+    is checked when it starts, a goal's at the start and again when the goal is up. */
 struct Requirement
 {
     Condition check;

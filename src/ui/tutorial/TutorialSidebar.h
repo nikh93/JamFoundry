@@ -43,6 +43,7 @@ struct SidebarContent
     bool stepOffScreen = false;    // its control is not on screen: the caption is only here
     bool finished = false;
     juce::String outro;
+    juce::StringArray skipped;     // finished: the titles of the required goals left out
     juce::String nextTutorial;     // finished: the title of the one recommended next
 
     bool operator==(const SidebarContent&) const;
