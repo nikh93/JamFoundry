@@ -225,3 +225,12 @@ Phase 77 abgeschlossen – Fremde Tutorials: Autor, Angaben, Sprachen, Grenzen
 - Grenzen im Inhalt: 100 Ziele, 50 Schritte und 20 Tipps je Ziel, 4000 Zeichen je Text, Bilder bis 4096 × 4096 Pixel und 10 MB, Hörbeispiele bis 50 MB (Animationen gibt es im Format noch nicht).
 - Geprüft unter Linux: Build und Tests (Autor, Pflichtfelder, Kennungen, reservierter Autor, Sprachwahl, Grenzen, Fortschritt umschreiben), Schema neu erzeugt, `--tutorial-check` und `--tutorial-verify` für den Rundgang fehlerfrei.
 - Nicht geprüft: Windows-Build, die Dialoge und das Menü von Hand (nur kompiliert), Hörbeispiele über 50 MB.
+
+Phase 81 abgeschlossen – Tutorial Manager: Feinschliff
+- „am besten nach …“ und die Empfehlung fürs nächste Tutorial vergleichen Kennungen, nicht Titel; Zyklen in „after“ meldet die Prüfung als Warnung.
+- Fertig mit übersprungenen Zielen: ✓ im Menü und Empfehlung wie sonst; die Sidebar zeigt „Fertig!“ und nennt die übersprungenen Ziele (optionale zählen nicht).
+- „requires“ eines Ziels wird auch geprüft, wenn das Ziel an der Reihe ist.
+- Dateiüberwachung (jede Sekunde) nur für Dateien, die für diese Sitzung geöffnet wurden; Tutorial-Ordner werden nur vom Menü neu gelesen.
+- Neu laden einer geänderten Datei führt die Startaktionen („prepare“) nicht erneut aus.
+- Der Anstoß „Tipp“ zählt ab der letzten Maus- oder Tastatureingabe in der App.
+- Geprüft: Tests (Guide, Manager); nicht geprüft: Tastatur-Abfrage und Anstoß in der laufenden App, Sidebar-Bild „Fertig!“.

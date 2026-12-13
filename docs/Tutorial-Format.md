@@ -89,7 +89,7 @@ bricht die Sidebar selbst um.
 | `order` | Ganzzahl ≥ 0 | ja | Reihenfolge im Menü (aufsteigend, bei Gleichstand nach Titel). |
 | `intro` | Text | ja | Steht in der Sidebar über den Zielen. |
 | `outro` | Text | ja | Steht nach dem letzten Ziel unter „Geschafft!“. |
-| `after` | Liste von vollständigen Kennungen (`autor.id`) | nein | Empfohlen vorher. Das Menü nennt unfertige davon; nach dem letzten fertigen bietet die Sidebar dieses Tutorial als „Als Nächstes“ an. Unbekannte Kennung: Warnung `unknownTutorial`. Sich selbst: `invalidValue`. |
+| `after` | Liste von vollständigen Kennungen (`autor.id`) | nein | Empfohlen vorher. Das Menü nennt unfertige davon; nach dem letzten fertigen bietet die Sidebar dieses Tutorial als „Als Nächstes“ an. Unbekannte Kennung: Warnung `unknownTutorial`. Sich selbst: `invalidValue`. Führt `after` über andere Tutorials im Kreis zurück: Warnung `afterCycle` (nur in der App). Verglichen werden Kennungen, nie Titel. |
 | `offer` | `"never"` oder `"afterSetup"` | ja | `afterSetup`: nach dem Einrichtungsassistenten einmal angeboten, wenn es noch nie lief. Bieten mehrere es an, gilt das mit der kleinsten `order` (Warnung `duplicateOffer`). |
 | `practice` | Übung | ja | Wo das Tutorial spielt: im Projekt und Sound des Nutzers oder in einer Übung (siehe 12). |
 | `nudge` | Anstoß | ja | Wann sich die Hilfe von selbst anbietet (siehe 13); ein Ziel kann es überschreiben. |
@@ -108,7 +108,7 @@ bricht die Sidebar selbst um.
 | `baseline` | `"tutorialStart"` oder `"goalCurrent"` | ja | Ab wann `done` misst (siehe 9). |
 | `tips` | Liste von Texten | nein | Ein Text pro Klick auf „Tipp“. |
 | `done` | Bedingung | ja | Wann das Ziel erreicht ist. |
-| `requires` | Liste von Voraussetzungen | nein | Beim Start nicht erfüllt: Das Ziel wird übersprungen. |
+| `requires` | Liste von Voraussetzungen | nein | Beim Start nicht erfüllt: Das Ziel wird übersprungen. Geprüft wird noch einmal, wenn das Ziel an der Reihe ist (ein Plugin kann inzwischen fehlen). |
 | `remember` | Liste von Merkern | nein | Beim Erreichen gemerkte Spuren (siehe 8). |
 | `steps` | Liste von Schritten | nein | Die Vorführung „Zeig es mir“. |
 | `lostIf` | Bedingung | nein | Wird sie wahr, nachdem das Ziel erreicht ist, ist es wieder offen (siehe 11). Darf die eigenen Merker des Ziels nennen. |
@@ -268,6 +268,10 @@ setzt beim nächsten Start dort fort; diese Ziele zählen als erreicht. Ein fert
 sein Durchgang endet mit dem Abschluss, „einmal abgeschlossen“ bleibt bestehen, auch wenn ein neuer
 Durchgang beginnt oder `lostIf` ein Ziel wieder öffnet. Nur „Fortschritt zurücksetzen“ löscht es.
 Menü (Haken), `after`-Empfehlungen und das Angebot nach der Einrichtung lesen „einmal abgeschlossen“.
+Wer fertig wird, ohne alle nicht optionalen Ziele erreicht zu haben (übersprungen oder wegen `requires`
+ausgelassen), ist „fertig mit übersprungenen Zielen“: Haken und Empfehlung fürs nächste gibt es
+genauso; die Sidebar zeigt „Fertig!“ statt „Geschafft!“ und nennt die übersprungenen Ziele, und
+„einmal abgeschlossen“ hält ihre Ids im Feld `skipped` fest.
 Eine nicht lesbare oder von einer neueren App geschriebene Datei wird nicht überschrieben, sondern
 als `tutorial-progress.broken.json` beiseitegelegt; ein fehlgeschlagenes Schreiben steht im Log.
 Ändert sich eine Datei, bleiben erreichte Ziele erhalten, deren Id es noch gibt, außer der
@@ -338,7 +342,7 @@ Ist etwas anderes als `current` gewählt:
 
 | Feld | Typ | Bedeutung |
 |---|---|---|
-| `tipAfterSeconds` | Ganzzahl 5 … 3600 | So lange ohne Fortschritt und ohne Klick auf Tipp: Der Knopf „Tipp“ pulsiert. |
+| `tipAfterSeconds` | Ganzzahl 5 … 3600 | So lange ohne Maus- oder Tastatureingabe in der App (gezählt ab der letzten Eingabe, nicht ab Beginn des Ziels): Der Knopf „Tipp“ pulsiert. |
 | `showMeAfterSeconds` | Ganzzahl 5 … 3600, größer als `tipAfterSeconds` | Danach pulsiert „Zeig es mir“. |
 | `missedClicks` | Ganzzahl 1 … 20 | So viele Klicks neben dem leuchtenden Anker eines `click`-Schritts: Der Ring wird deutlicher. |
 
@@ -524,6 +528,7 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `duplicateTutorial` | error | Die vollständige Kennung gibt es schon in einer Datei eines früheren Ordners; diese Datei gilt nicht (nur in der App). |
 | `olderVersion` | warning | Dieselbe Kennung gibt es in einer neueren Fassung: Die nur für die Sitzung geöffnete Datei ist älter als die, die sie ersetzt; oder eine spätere Datei in den Ordnern hat die höhere Version, gilt aber nicht (nur in der App). |
 | `unknownTutorial` | warning | `after` nennt ein Tutorial, das es nicht gibt (nur in der App, nicht bei `--tutorial-check`). |
+| `afterCycle` | warning | `after` führt über andere Tutorials zurück zu diesem (nur in der App). |
 | `duplicateOffer` | warning | Ein anderes Tutorial wird schon nach der Einrichtung angeboten (nur in der App). |
 | `unusedFile` | warning | Eine Datei im Paket, die das Tutorial nicht nennt; sie wird nicht übernommen. `path` ist ihr Pfad im Paket. |
 

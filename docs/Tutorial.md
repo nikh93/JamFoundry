@@ -154,10 +154,18 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 - Projektidentität (`Probe::projectIdentity`): `ArrangementController::projectGeneration`, steigt
   bei Neu und Öffnen, nicht bei Speichern unter.
 - `MainComponent::startTutorial` lädt und prüft `requires`, erst dann endet ein laufendes Tutorial.
-- `TutorialManager::poll` (jede Sekunde, solange ein Tutorial läuft) meldet geänderte Dateien;
-  `MainComponent::reloadTutorialFiles` startet das laufende neu, mit seinem Fortschritt.
-- `recommendedAfter`, `missingBefore`, `offerAfterSetup` werten `after` und `offer` aus;
-  `crossCheck` warnt bei unbekannten Ids und doppeltem Angebot.
+- `TutorialManager::poll` (jede Sekunde, solange ein Tutorial läuft) meldet geänderte Dateien, aber nur
+  die für diese Sitzung geöffneten (`addFile`, samt Übersetzung; ohne solche Dateien tut es nichts,
+  `watchesFiles`). Die Ordner überwacht es nicht, das Menü liest sie neu ein.
+  `MainComponent::reloadTutorialFiles` startet das laufende neu, mit seinem Fortschritt und ohne
+  `prepare` (`TutorialHost::start(…, runPrepare = false)`).
+- `recommendedAfter`, `missingBefore` (liefert Ids), `offerAfterSetup` werten `after` und `offer` aus;
+  `crossCheck` warnt bei unbekannten Ids, `afterCycle` und doppeltem Angebot.
+- `Guide` prüft `requires` eines Ziels beim Start und noch einmal, wenn es an der Reihe ist.
+  `Progress::skipped` (übersprungene nicht optionale Ziele) landet im Abschluss
+  (`Completion::skipped`, `withSkipped()`); die Sidebar zeigt „Fertig!“ und die Titel.
+- Der Anstoß „Tipp“ zählt ab `TutorialHost::lastInput`: globaler Maus-Listener, gedrückte Tasten
+  (alle 100 ms abgefragt) und `noteInput()`.
 - `setLanguage`: lädt Übersetzungen (`<name>.<sprache>.texts.json`), wo es sie gibt (`loadTutorialForApp`: sonst die Ausgangssprache der Datei); `TutorialHost::setKeyLanguage` stellt die Tastennamen der Sidebar auf die App-Sprache. Schlüssel von Fortschritt und Manager ist die vollständige Kennung `<author.id>.<id>`; Fortschritt ohne Autor wird beim ersten Lesen auf `jamfoundry.<id>` umgeschrieben (`migrateLegacyProgressKeys`).
 
 ## Ausprobieren und prüfen
