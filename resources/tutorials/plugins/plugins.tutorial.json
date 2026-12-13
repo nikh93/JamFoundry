@@ -1,0 +1,247 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "plugins",
+  "description": "Die Kette um Geräte anderer Hersteller erweitern: ein mitgeliefertes VST3-Plugin einsetzen, kostenlose Plugins finden, herunterladen, importieren oder installieren und in den eigenen Sound bringen.",
+  "minutes": 15,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Plugins: mehr Geräte für die Kette",
+  "chapter": "Dein Sound",
+  "order": 30,
+  "after": [ "jamfoundry.pedalboard", "jamfoundry.bibliothek" ],
+  "offer": "never",
+  "intro": "Deine Kette nimmt auch Geräte anderer Hersteller auf. Ein VST3-Plugin ist ein Effekt oder Instrument als Datei, das in jedem Musikprogramm läuft, und tausende davon sind kostenlos. Hier setzt du ein mitgeliefertes ein, holst zwei aus dem Netz und bringst eines in deine Kette.\n\n- Du brauchst: Internet und einen Browser für die Download-Ziele. Ohne sie überspringst du diese Ziele einfach.\n- Das Tutorial lädt nie selbst etwas herunter. Was auf deinen Rechner kommt, entscheidest du.\n- Du übst mit ausgeschalteten Effekten; dein Sound kommt am Ende zurück.",
+  "outro": "Du hast ein mitgeliefertes Plugin eingesetzt, ein Plugin als Datei importiert, eines per Installer eingerichtet und ein neues in deine Kette gebracht. Damit holst du dir jedes weitere Gerät selbst.\n\nSo findest du mehr (immer beim Hersteller laden):\n- Eine Art Effekt: [free reverb VST3](https://duckduckgo.com/?q=free+reverb+VST3), [free tape saturation VST](https://duckduckgo.com/?q=free+tape+saturation+VST), [free compressor plugin](https://duckduckgo.com/?q=free+compressor+plugin)\n- Für Gitarre: [best free guitar VST plugins](https://duckduckgo.com/?q=best+free+guitar+VST+plugins)\n- Instrumente, oft „VSTi“ genannt: [free synth VST3](https://duckduckgo.com/?q=free+synth+VST3), [free piano VST](https://duckduckgo.com/?q=free+piano+VST)\n- Übersichten: [KVR Audio](https://duckduckgo.com/?q=KVR+Audio) und [Bedroom Producers Blog free plugins](https://duckduckgo.com/?q=Bedroom+Producers+Blog+free+plugins)\n- Für Linux: Name und „Linux VST3“. Gibt es keine Linux-Fassung, läuft die Windows-Fassung oft über [yabridge](https://duckduckgo.com/?q=yabridge).\n\nEin gespeicherter Sound merkt sich seine Plugins, enthält sie aber nicht: Wer ihn von dir bekommt, braucht dieselben Plugins. Als Nächstes geht es ins Arrangement: **Der erste Loop**.",
+  "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "mitgeliefert",
+      "title": "Ein mitgeliefertes Plugin einsetzen",
+      "text": "Ein Plugin ist ein Block wie jeder andere, nur mit eigenem Fenster. JamFoundry bringt einige mit. Setz **ValhallaSupermassive**, ein Hall und Delay, hinter den Amp und öffne sein Fenster.",
+      "reached": "Hinter dem Amp liegt jetzt ein weiter Hall; im Fenster stellst du ihn ein.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "requires": [
+        {
+          "check": { "type": "compare", "query": { "id": "plugins.available", "name": "ValhallaSupermassive" }, "op": "eq", "value": true },
+          "reason": "Valhalla Supermassive wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei."
+        }
+      ],
+      "tips": [
+        "Neue Blöcke kommen über das **+** rechts am Ende der Kette. Was dort landet, sitzt hinter dem Amp.",
+        "Im Menü des **+** stehen die Effekt-Plugins unter **Effekt / Audio → MIDI**. Ein Klick auf den neuen Block öffnet sein Fenster.",
+        "**+** → **Effekt / Audio → MIDI** → **ValhallaSupermassive**, dann auf den neuen Block klicken und im Fenster an **MIX** drehen."
+      ],
+      "listen": [
+        { "label": "Lick durch deinen Sound", "file": "media/di-lick.wav", "play": "throughRig" }
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" },
+          { "type": "compare", "query": { "id": "rig.plugin.open", "name": "ValhallaSupermassive" }, "op": "eq", "value": true }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.add" },
+          "say": "Das + fügt einen Block ein.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" }
+        },
+        {
+          "anchor": { "id": "menu.chainAdd.effect" },
+          "say": "Hier stehen die Effekt-Plugins.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" } } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" }
+        },
+        {
+          "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" },
+          "say": "Wähl ValhallaSupermassive.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" }
+        },
+        {
+          "anchor": { "id": "chain.plugin", "name": "ValhallaSupermassive" },
+          "say": "Ein Klick auf den Block öffnet sein Fenster.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.add" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.effect" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" } },
+        { "do": "click", "anchor": { "id": "chain.plugin", "name": "ValhallaSupermassive" } }
+      ]
+    },
+    {
+      "id": "verwaltung",
+      "title": "Die Plugin-Verwaltung öffnen",
+      "text": "In der Plugin-Verwaltung steht jedes Plugin, das die App kennt: Name, Hersteller, Art (Effekt oder Instrument) und Datei. Hier kommt auch Neues herein. Öffne sie und sieh nach, was schon da ist.",
+      "reached": "Die Liste zeigt alles, was die App gefunden hat. Hier importierst du gleich dein erstes eigenes Plugin.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Verwaltung erreichst du über das **+** der Kette oder über **Einstellungen**, Reiter **Plugins**.",
+        "Der Haken in der Spalte **Menü** blendet ein Plugin im **+** aus oder ein; ein Rechtsklick auf eine Zeile zeigt mehr.",
+        "**+** → **Plugins verwalten / importieren …**"
+      ],
+      "done": { "type": "showing", "anchor": { "id": "plugins.manager" } },
+      "steps": [
+        {
+          "anchor": { "id": "chain.add" },
+          "say": "Auch die Verwaltung erreichst du über das +.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.chainAdd.manage" },
+          "say": "Plugins verwalten und importieren.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.add" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.manage" } }
+      ]
+    },
+    {
+      "id": "importieren",
+      "title": "Ein Plugin laden und importieren",
+      "text": "Viele Plugins kommen als Zip. Lade **TAL-Chorus-LX**, den Chorus eines alten Synthesizers, beim Hersteller (Suche: [TAL-Chorus-LX download](https://duckduckgo.com/?q=TAL-Chorus-LX+download)), entpack das Zip und zieh den Ordner „TAL-Chorus-LX.vst3“ auf die Plugin-Verwaltung.",
+      "reached": "Die App hat das Plugin sofort geprüft; es steht jetzt in der Liste und im **+**.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "image": { "file": "media/r3-tal-ordner.png", "alt": "Im Zip den Ordner TAL-Chorus-LX.vst3 nehmen; DLL, CLAP, AAX und MSI nicht." },
+      "nudge": { "tipAfterSeconds": 120, "showMeAfterSeconds": 300, "missedClicks": 3 },
+      "tips": [
+        "Plugins sind Programme: Lade nur beim Hersteller, hier tal-software.com, nicht von Sammelseiten mit eigenen Downloads. Suchbegriff ist der Name und „download“: [TAL-Chorus-LX download](https://duckduckgo.com/?q=TAL-Chorus-LX+download).",
+        "Im Zip liegen mehrere Formate. JamFoundry lädt nur **VST3**, also den Ordner „TAL-Chorus-LX.vst3“; DLL (altes VST2), CLAP, AAX und MSI brauchst du nicht. Entpack an einen Ort, der bleibt, am besten Dokumente\\VST3 (Linux: ~/.vst3). Dort sucht die App auch von selbst, und sie lädt ein Plugin immer da, wo es liegt.",
+        "Zieh den Ordner „TAL-Chorus-LX.vst3“ auf die Plugin-Verwaltung. Oder **Plugin-Datei importieren …** und im Dialog hinein bis Contents › x86_64-win › TAL-Chorus-LX.vst3. **Ordner hinzufügen …** geht auch."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "event", "event": { "id": "plugins.added" }, "count": 1 },
+          { "type": "increased", "query": { "id": "plugins.count" }, "atLeast": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "plugins.list" },
+          "say": "Zieh den entpackten .vst3-Ordner auf diese Liste.",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "plugins.import" },
+          "say": "Oder wähl die Datei hier im Dialog.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "post", "event": { "id": "plugins.added" } }
+      ]
+    },
+    {
+      "id": "installer",
+      "title": "Ein Plugin per Installer einrichten",
+      "text": "Andere Plugins kommen mit Installer. Er legt sie in den Standardordner, in dem die App von selbst sucht. Installier die Bandmaschine **CHOW Tape Model** (Suche: [CHOW Tape Model download](https://duckduckgo.com/?q=CHOW+Tape+Model+download)) und lass die App neu suchen.",
+      "reached": "Die Suche hat das neue Plugin gefunden; es steht in der Liste und im **+**.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "image": { "file": "media/r3-installer-vst3.png", "alt": "Im Installer reicht VST3, Ziel ist Common Files\\VST3; danach Alle neu suchen." },
+      "nudge": { "tipAfterSeconds": 120, "showMeAfterSeconds": 300, "missedClicks": 3 },
+      "tips": [
+        "CHOW Tape Model ist quelloffen; der Download liegt beim Hersteller Chowdhury DSP bzw. in seinem GitHub-Projekt. Nimm die Windows-Datei mit „64bit“ im Namen. Kostenlose „Cracks“ bezahlter Plugins sind die übliche Quelle für Schadsoftware.",
+        "Im Installer reicht der Haken bei **VST3**, die übrigen Formate schaden nicht. Der vorgeschlagene Ordner C:\\Program Files\\Common Files\\VST3 ist richtig. Unter Linux installiert das .deb-Paket von selbst; es braucht eine neuere Distribution.",
+        "Danach in der Plugin-Verwaltung **Alle neu suchen**. Jedes Plugin wird in einem eigenen Prozess geprüft: Was nicht lädt (etwa 32 Bit), steht rot oben mit Grund, und die App läuft weiter."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "event", "event": { "id": "plugins.added" }, "count": 1 },
+          { "type": "increased", "query": { "id": "plugins.count" }, "atLeast": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "say": "Lass zuerst den Installer laufen, dann komm zurück.",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "plugins.rescan" },
+          "say": "Alle neu suchen findet das neue Plugin.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "post", "event": { "id": "plugins.added" } }
+      ]
+    },
+    {
+      "id": "einsetzen",
+      "title": "Ein neues Plugin in die Kette setzen",
+      "text": "Wohin ein Effekt gehört, entscheidest du wie bei den eingebauten: Bandmaschine und Chorus klingen hinter dem Amp meist natürlich. Setz eines deiner neuen Plugins in die Kette und dreh in seinem Fenster an einem Regler.",
+      "reached": "Das neue Gerät färbt jetzt deinen Klang. Willst du die Kette behalten, speichere sie mit **Speichern unter …**, sonst kommt am Ende dein alter Sound zurück.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Schließ zuerst das Fenster mit der Plugin-Verwaltung. Das **+** am Ende der Kette setzt hinter den Amp. Ziehen verschiebt den Block, wie in **Dein Pedalboard**. Ohne Download geht es auch mit einem mitgelieferten Plugin, etwa **BYOD**.",
+        "Ein Chorus vor dem Amp wird mit verzerrt, dahinter bleibt er klar und breit. Die Bandmaschine hinter dem Amp macht den Klang wärmer und leicht leiernd.",
+        "**+** → **Effekt / Audio → MIDI** → dein neues Plugin, zum Beispiel **TAL-Chorus-LX**. Dann auf den Block klicken und im Fenster drehen."
+      ],
+      "listen": [
+        { "label": "Akkorde durch deinen Sound", "file": "media/di-chords-clean.wav", "play": "throughRig" }
+      ],
+      "done": { "type": "increased", "query": { "id": "rig.plugins", "kind": "effect" }, "atLeast": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "chain.add" },
+          "say": "Das + bringt das neue Plugin in die Kette.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.chainAdd.effect" },
+          "say": "Hier steht es jetzt mit dabei.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.add" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.effect" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.plugin", "name": "TONE3000" } }
+      ]
+    },
+    {
+      "id": "instrument",
+      "title": "Extra: ein Instrument laden",
+      "text": "Extra: Ein Instrument macht selbst Ton und wartet auf Noten von einem Keyboard oder einer MIDI-Spur. Installier den Synthesizer **Surge XT** (Suche: [Surge XT download](https://duckduckgo.com/?q=Surge+XT+download)), such neu und setz ihn über **+** → **Instrument** neben die Kette.",
+      "reached": "Surge XT steht neben der Kette und spielt, sobald Noten kommen; mehr dazu in **Tasten und MIDI**.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "image": { "file": "media/r3-surge-ordner.png", "alt": "Die win64-Datei laden; Surge XT landet im Unterordner Surge Synth Team." },
+      "nudge": { "tipAfterSeconds": 120, "showMeAfterSeconds": 300, "missedClicks": 3 },
+      "tips": [
+        "Surge XT ist groß (rund 180 MB) und braucht seinen Installer, weil er Hunderte Klänge mitbringt. Nimm die Datei mit „win64“, nicht „win32“. Er landet im Unterordner Surge Synth Team; **Alle neu suchen** findet ihn dort.",
+        "**+** → **Instrument** → **Surge XT**. Instrumente kommen immer neben die Kette. Mit der Installation „Full“ bekommst du außerdem **Surge XT Effects**, noch einen Effekt."
+      ],
+      "done": { "type": "increased", "query": { "id": "rig.plugins", "kind": "instrument" }, "atLeast": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "chain.add" },
+          "say": "Auch Instrumente kommen über das +.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.chainAdd.instrument" },
+          "say": "Instrumente stehen hier und kommen neben die Kette.",
+          "advance": { "on": "goalDone" }
+        }
+      ]
+    }
+  ]
+}
