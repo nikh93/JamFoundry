@@ -26,7 +26,7 @@ const juce::StringArray difficulties { "beginner", "intermediate", "advanced" };
 const juce::StringArray offers { "never", "afterSetup" };
 const juce::StringArray projectSources { "current", "blank", "file" };
 const juce::StringArray soundSources { "current", "cleanEffects", "file", "project" };
-const juce::StringArray solutionKinds { "click", "doubleClick", "type", "key", "select", "set", "action", "post", "playInput", "wait" };
+const juce::StringArray solutionKinds { "click", "doubleClick", "type", "key", "select", "set", "action", "post", "playInput", "wait", "drop" };
 const juce::StringArray imageExtensions { ".png", ".jpg", ".jpeg", ".gif" };
 const juce::StringArray posterExtensions { ".png", ".jpg", ".jpeg" };
 const juce::StringArray videoExtensions { ".mp4", ".webm" };
@@ -1321,6 +1321,20 @@ private:
                 onlyFields(*object, path, { "do", "ms" });
                 step.ms = integer(*object, path, "ms", minimumHoldMs, maximumHoldMs);
                 break;
+            case SolutionStep::Kind::drop:
+            {
+                // An extra dropped onto a control, as the user drags it from the file manager (catalog 3).
+                onlyFields(*object, path, { "do", "anchor", "file" });
+                anchorField();
+                if (catalogRevision < extrasRevision)
+                    error(path + "/do", "invalidValue", text("„drop“ gibt es ab Katalog 3: „catalog“ auf 3 setzen."));
+                const auto named = string(*object, path, "file");
+                if (const auto found = extraNames.indexOf(named); named.isNotEmpty() && found < 0)
+                    error(path + "/file", "unknownExtra", text("„") + named + text("“ ist keine Beigabe: „drop“ zieht eine Datei aus „extras“, mit genau diesem Pfad."));
+                else if (found >= 0)
+                    step.extra = found;
+                break;
+            }
         }
         return step;
     }
@@ -1944,7 +1958,8 @@ juce::String tutorialSchema(const Catalog& catalog)
         doing("action", { { "action", ref("action") } }),
         doing("post", { { "event", ref("event") } }),
         doing("playInput", { { "file", fileSchema(audioExtensions) }, { "ms", holdSchema } }),
-        doing("wait", { { "ms", holdSchema } }) }) } }));
+        doing("wait", { { "ms", holdSchema } }),
+        doing("drop", { { "anchor", ref("anchor") }, { "file", nonEmptyText() } }) }) } }));
     defs->setProperty("step", strictObject({ { "anchor", ref("anchor") }, { "say", nonEmptyText() }, { "advance", ref("advance") },
                                              { "before", listOf(ref("action")) }, { "skipIf", ref("condition") }, { "keys", listOf(ref("key")) },
                                              { "image", ref("image") }, { "video", ref("video") } },

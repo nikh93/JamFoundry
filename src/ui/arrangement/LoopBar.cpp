@@ -3,6 +3,7 @@
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
 #include "ui/shortcuts/Shortcuts.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -36,6 +37,14 @@ LoopBar::LoopBar(daw::ArrangementController& c, TimelineComponent& t, int width)
     halve.onClick = [this] { topic = Topic::none; controller.scaleLoop(0.5); };
     twice.onClick = [this] { topic = Topic::none; controller.scaleLoop(2.0); };
     hintToggle.onClick = [this] { setHintsShown(hintToggle.getToggleState()); };
+    // Tutorials: the bar counts behind "zählt als", by their number.
+    tutorial::anchors().add("loopBar.count", *this, [this](const juce::String& bars) -> std::optional<juce::Rectangle<int>>
+    {
+        for (auto* button : counts)
+            if (button->getButtonText() == bars && button->isVisible())
+                return button->getBounds();
+        return std::nullopt;
+    });
     for (auto* button : std::initializer_list<juce::Button*> { &previous, &next, &halve, &twice, &hintToggle })
     {
         button->setWantsKeyboardFocus(false);
@@ -167,7 +176,10 @@ void LoopBar::rebuildCounts()
         button->onClick = [this, bars]
         {
             if (controller.fitTempoToLoop(bars))
+            {
                 setTopic(Topic::counted, bars, 20.0);
+                tutorial::post("loop.counted");
+            }
         };
         addAndMakeVisible(button);
     }

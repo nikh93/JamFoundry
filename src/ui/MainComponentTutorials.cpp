@@ -1,5 +1,8 @@
 #include "MainComponent.h"
 #include "config/AppPaths.h"
+#include "daw/DrumStyles.h"
+#include "daw/Harmony.h"
+#include "daw/Organ.h"
 #include "tutorial/Markup.h"
 #include "tutorial/TutorialPackage.h"
 
@@ -106,6 +109,9 @@ void MainComponent::configureTutorials()
             transport.position = engine.position();
             transport.hasProjectFile = arrangementController.projectFile() != juce::File();
             transport.unsaved = arrangementController.hasUnsavedChanges();
+            transport.metronome = engine.isMetronomeOn();
+            transport.countIn = arrangementController.isCountInEnabled();
+            transport.loopRecording = arrangementController.isRecordingLoop();
             return transport;
         },
         [this] { return arrangementView.selectedTrackIndex(); },
@@ -122,7 +128,10 @@ void MainComponent::configureTutorials()
             return false;
         },
         [this] { return juce::String(arrangementController.projectGeneration()); },
-        [this] { return arrangementController.projectFile().getFullPathName(); } });
+        [this] { return arrangementController.projectFile().getFullPathName(); },
+        // Catalog revision 3 (arrangement tutorials).
+        [this] { return arrangementView.timelineZoom(); },
+        [] { return ! juce::MidiInput::getAvailableDevices().isEmpty(); } });
     tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
     tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
 
@@ -263,6 +272,7 @@ void MainComponent::configureTutorials()
     anchors.add("rig.blockEditor", effectParameters);
     anchors.add("app.settings", settingsButton);
     anchors.add("app.tutorial", tutorialButton);
+    anchors.addMenuItem("menu.instrument.organ", *this, uiText("Zugriegel, Leslie und Zerre einstellen"));
 
     // Navigation for walkthroughs.
     auto& actions = tutorial::actions();
@@ -280,6 +290,22 @@ void MainComponent::configureTutorials()
     });
     actions.add("open", *this, [this](const juce::String& target)
     {
+        if (target == "organ")
+        {
+            // The organ of the selected MIDI track, else of the first MIDI track that has one (never makes one).
+            const auto& tracks = arrangementController.state().tracks;
+            const auto isOrgan = [](const daw::Track& track) { return track.midi && track.instrument->settings.getProperty("type").toString() == "organ"; };
+            const auto selected = arrangementView.selectedTrackIndex();
+            juce::Uuid organ = juce::isPositiveAndBelow(selected, static_cast<int>(tracks.size())) && isOrgan(tracks[static_cast<size_t>(selected)])
+                                   ? tracks[static_cast<size_t>(selected)].id : juce::Uuid::null();
+            for (const auto& track : tracks)
+                if (organ.isNull() && isOrgan(track))
+                    organ = track.id;
+            if (organ.isNull())
+                return false;
+            openOrganEditor(organ);
+            return true;
+        }
         if (! target.startsWith("block:"))
             return false;
         const auto block = target.fromFirstOccurrenceOf("block:", false, false);
@@ -287,6 +313,14 @@ void MainComponent::configureTutorials()
             return false;
         setView(View::rig);
         openChainBlock(block);
+        return true;
+    });
+    actions.add("close", *this, [this](const juce::String& target)
+    {
+        if (target != "organ")
+            return false;
+        for (auto it = instrumentEditors.begin(); it != instrumentEditors.end();)
+            it = it->second != nullptr && it->second->getName().containsIgnoreCase("Orgel") ? instrumentEditors.erase(it) : std::next(it);
         return true;
     });
 }
@@ -1417,9 +1451,39 @@ void MainComponent::auditTutorialAnchors(const juce::File& folder, std::function
         window->setSize(1440, 900);
     // A project with every kind of track: the track anchors are looked for on each.
     arrangementController.newProject();
-    arrangementController.addDrumTrack();
-    arrangementController.addMidiTrack();
+    const auto drumTrack = arrangementController.addDrumTrack();
+    const auto midiTrack = arrangementController.addMidiTrack();
     arrangementController.addReturnTrack();
+    // Song parts with chords, the same parts on the drum track, a MIDI clip with an organ:
+    // the anchors of the editors that need them (catalog revision 3) are looked for too.
+    arrangementController.perform("Anker", [drumTrack](daw::ArrangementState& state)
+    {
+        std::vector<daw::ChordSection> parts;
+        std::vector<daw::DrumSection> drums;
+        int first = 0;
+        for (const auto* name : { "Intro", "Strophe", "Refrain" })
+        {
+            daw::ChordSection part;
+            part.name = name;
+            part.firstBar = first;
+            part.bars = 4;
+            part.text = "G | D | Em | C";
+            parts.push_back(part);
+            daw::DrumSection drum;
+            drum.name = name;
+            drum.firstBar = first;
+            drum.bars = 4;
+            if (const auto* track = state.findTrack(drumTrack); track != nullptr && ! track->patterns.empty())
+                drum.groove = track->patterns.front().name;
+            drums.push_back(drum);
+            first += 4;
+        }
+        daw::harmony::setSections(state, std::move(parts));
+        if (const auto index = state.trackIndex(drumTrack); index >= 0)
+            daw::grooves::setSections(state, index, std::move(drums));
+    });
+    arrangementController.insertMidiClip(midiTrack, 0, 4);
+    arrangementController.setTrackInstrument(midiTrack, daw::Organ::settingsFor(daw::Organ::rockPresetId()));
 
     struct Probe
     {
@@ -1433,28 +1497,31 @@ void MainComponent::auditTutorialAnchors(const juce::File& folder, std::function
     {
         if (spec.id == "app.tutorialSidebar")
             continue; // looked at with a running tutorial, at the end
+        // Anchors that show only in a state the user makes are reported, not required.
+        const auto required = spec.shownWhen.isEmpty();
         if (spec.keys.empty())
         {
-            probes->push_back({ spec.id, {}, {}, {}, spec.route, spec.shownWhen.isEmpty(), spec.shownWhen });
+            probes->push_back({ spec.id, {}, {}, {}, spec.route, required, spec.shownWhen });
             continue;
         }
         const auto& key = spec.keys.front();
         if (key.kind == tutorial::KeySpec::Kind::track)
         {
-            // Required on the first audio track; on the other kinds only reported.
-            auto first = true;
+            // Required on the first track of the kinds that have the control (audio unless the catalog says
+            // otherwise); on the other kinds only reported.
+            const auto kinds = spec.trackKinds.isEmpty() ? juce::StringArray { "audio" } : spec.trackKinds;
+            juce::StringArray seen;
             for (const auto& track : arrangementController.state().tracks)
             {
-                const auto kind = track.isReturn() ? "return" : track.drums ? "drum" : track.hasInstrument() ? "midi" : "audio";
+                const juce::String kind = track.isReturn() ? "return" : track.drums ? "drum" : track.hasInstrument() ? "midi" : "audio";
                 probes->push_back({ spec.id + "/" + track.id.toString(), track.id.toString(), track.name, kind, spec.route,
-                                    first && juce::String(kind) == "audio" });
-                if (juce::String(kind) == "audio")
-                    first = false;
+                                    required && kinds.contains(kind) && ! seen.contains(kind), spec.shownWhen });
+                seen.addIfNotAlreadyThere(kind);
             }
         }
         else
-            for (const auto& value : key.choices)
-                probes->push_back({ spec.id + "/" + value, value, value, {}, spec.route, true });
+            for (const auto& value : key.kind == tutorial::KeySpec::Kind::text ? spec.examples : key.choices)
+                probes->push_back({ spec.id + "/" + value, value, value, {}, spec.route, required, spec.shownWhen });
     }
 
     struct Run
@@ -1758,6 +1825,28 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                         settle = juce::jmax(settle, step.ms);
                         break;
                     case Kind::wait: settle = step.ms; break;
+                    case Kind::drop:
+                    {
+                        // An extra dropped onto the anchor as from the file manager: the drop target
+                        // under its centre (or around it) gets the copied file.
+                        ok = false;
+                        const auto& running = guide.tutorial();
+                        if (! juce::isPositiveAndBelow(step.extra, static_cast<int>(running.extras.size())) || self->provideTutorialExtras(running).failed())
+                            break;
+                        const auto file = self->tutorialExtrasFolder(running.id).getChildFile(running.extras[static_cast<size_t>(step.extra)].file.getFileName());
+                        const juce::StringArray files { file.getFullPathName() };
+                        const auto point = found->screen.getCentre();
+                        for (auto* target = juce::Desktop::getInstance().findComponentAt(point); target != nullptr; target = target->getParentComponent())
+                            if (auto* drop = dynamic_cast<juce::FileDragAndDropTarget*>(target); drop != nullptr && drop->isInterestedInFileDrag(files))
+                            {
+                                const auto local = target->getLocalPoint(nullptr, point);
+                                drop->filesDropped(files, local.x, local.y);
+                                ok = true;
+                                break;
+                            }
+                        settle = 1500; // imports load in the background
+                        break;
+                    }
                 }
                 if (! ok)
                     run->stepErrors.add("step " + juce::String(static_cast<int>(run->step) + 1) + " did nothing" + (anchor.isNotEmpty() ? ": " + anchor : juce::String()));

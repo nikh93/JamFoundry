@@ -1,6 +1,7 @@
 #include "Catalog.h"
 
 #include <cmath>
+#include <set>
 
 #include "presets/ChainLayout.h"
 
@@ -261,10 +262,10 @@ Catalog::Catalog()
 
     // Actions -------------------------------------------------------------------
     actionSpecs.push_back({ "view", text("Ansicht wechseln."), { choiceKey("view", views, text("Welche Ansicht.")) }, "view", {} });
-    actionSpecs.push_back({ "openWindow", text("Fenster im Arrangement öffnen (Spur-FX: ausgewählte bzw. erste Audiospur)."),
-                            { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "trackFx" }, text("Welches Fenster.")) }, "open", {} });
+    actionSpecs.push_back({ "openWindow", text("Fenster im Arrangement öffnen (Spur-FX: ausgewählte Spur, sonst erste Audiospur; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel)."),
+                            { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "trackFx", "pianoRoll", "organ" }, text("Welches Fenster.")) }, "open", {} });
     actionSpecs.push_back({ "closeWindow", text("Fenster schließen."),
-                            { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement" }, text("Welches Fenster.")) }, "close", {} });
+                            { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "trackFx", "pianoRoll", "organ" }, text("Welches Fenster.")) }, "close", {} });
     actionSpecs.push_back({ "openBlock", text("Regler eines Kettenblocks öffnen (wechselt ins RIG)."),
                             { choiceKey("block", blocks(), text("Welcher Block.")) }, "open", "block:" });
     actionSpecs.push_back({ "openMenu", text("Menü öffnen, wenn noch keines offen ist."),
@@ -278,9 +279,11 @@ Catalog::Catalog()
     eventSpecs.push_back({ "rig.parameter", text("Ein Regler im Block-Editor wurde geändert."), {} });
     eventSpecs.push_back({ "freeLoop", text("Die freie Aufnahme hat ihren Loop geschlossen."), {} });
     eventSpecs.push_back({ "window.opened", text("Ein Fenster wurde geöffnet."),
-                           { choiceKey("window", { "trackFx", "pianoRoll", "jamTrack", "progressionEditor", "drumArrangement", "drumMachine" }, text("Welches Fenster.")) } });
+                           { choiceKey("window", { "trackFx", "pianoRoll", "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "organ" }, text("Welches Fenster.")) } });
     eventSpecs.push_back({ "export.done", text("Ein Export ist fertig geschrieben."),
                            { choiceKey("export", { "mix", "stems", "track", "midi" }, text("Was exportiert wurde.")) } });
+
+    addArrangementRevision3();
 }
 
 namespace
@@ -311,5 +314,492 @@ juce::String Catalog::runtimeEvent(const EventSpec& spec, const Selection& selec
     if (spec.keys.empty())
         return spec.id;
     return spec.id + ":" + selection.value(spec.keys.front().name);
+}
+// Revision 3: the arrangement tutorials (A1 ... A9) ------------------------------
+// Kept as one block so that additions of other areas merge cleanly.
+namespace
+{
+/** Samples per bar of the arrangement. */
+double samplesPerBar(const daw::ArrangementState& state)
+{
+    return state.sampleRate * 60.0 / juce::jmax(1.0, state.bpm) * state.beatsPerBar * 4.0 / juce::jmax(1, state.beatUnit);
+}
+
+/** The song part of this name (case and surrounding spaces ignored), or null. */
+const daw::ChordSection* sectionNamed(const daw::ArrangementState& state, const juce::String& name)
+{
+    for (const auto& section : state.chordSections)
+        if (section.name.trim().equalsIgnoreCase(name.trim()))
+            return &section;
+    return nullptr;
+}
+
+const daw::DrumSection* drumSectionNamed(const daw::Track& track, const juce::String& name)
+{
+    for (const auto& section : track.drumSections)
+        if (section.name.trim().equalsIgnoreCase(name.trim()))
+            return &section;
+    return nullptr;
+}
+
+/** A short text that changes whenever the input changes (for "changed"). */
+juce::String fingerprint(const juce::String& content) { return juce::String::toHexString(content.hashCode64()); }
+
+bool followsSong(const daw::Track& track)
+{
+    return (track.accompaniment.has_value() && track.accompaniment->linked) || (track.drumFollow.has_value() && track.drumFollow->linked);
+}
+
+SoundState trackSound(const daw::Track& track)
+{
+    if (track.fx->settings.isValid())
+        if (auto sound = SoundState::fromValueTree(track.fx->settings))
+            return *sound;
+    return SoundState::defaults();
+}
+
+juce::String clipKind(const daw::Clip& clip) { return clip.isPattern() ? "drum" : clip.isMidi() ? "midi" : "audio"; }
+} // namespace
+
+void Catalog::addArrangementRevision3()
+{
+    // Anchors ------------------------------------------------------------------
+    const auto add = [this](juce::String id, juce::String place, juce::String description, std::vector<juce::String> route,
+                            std::vector<KeySpec> keys = {}, juce::String shownWhen = {}, juce::StringArray examples = {}, juce::StringArray trackKinds = {})
+    {
+        AnchorSpec spec { std::move(id), std::move(description), std::move(place), std::move(keys), std::move(route) };
+        spec.shownWhen = std::move(shownWhen);
+        spec.examples = std::move(examples);
+        spec.trackKinds = std::move(trackKinds);
+        anchorSpecs.push_back(std::move(spec));
+    };
+    const std::vector<juce::String> toArrangement { "view:arrangement" };
+    // Song parts and clips may lie outside the visible part of the timeline: the route then shows the whole song.
+    const std::vector<juce::String> toWholeSong { "view:arrangement", "zoom:fit" };
+    actionSpecs.push_back({ "showWholeSong", text("Das ganze Projekt in die Spurfläche einpassen (wie die Lupe „Alles zeigen“; ändert nur die Ansicht)."),
+                            {}, "zoom", "fit" });
+    const juce::StringArray songParts { "Intro", "Strophe", "Refrain" };
+    const auto partKey = [] { return textKey("name", text("Name des Songteils, z. B. „Refrain“ (Groß- und Kleinschreibung egal).")); };
+
+    add("arrangement.zoomIn", "ARRANGEMENT", text("Hineinzoomen (Lupe +)."), toArrangement);
+    add("arrangement.zoomOut", "ARRANGEMENT", text("Herauszoomen (Lupe −)."), toArrangement);
+    add("arrangement.zoomFit", "ARRANGEMENT", text("Alles zeigen."), toArrangement);
+    add("arrangement.loopLane", "ARRANGEMENT", text("Loop-Spur über den Spuren: ziehen setzt den Loop, Doppelklick legt ihn auf den Songteil darunter."), toArrangement);
+    add("loopBar.count", "ARRANGEMENT, Loop-Leiste", text("Eine Taktzahl hinter „zählt als“: Der Loop zählt so viele Takte, das Tempo folgt."), toArrangement,
+        { choiceKey("bars", { "1", "2", "3", "4", "6", "8", "12", "16", "24", "32" }, text("Wie viele Takte.")) },
+        text("eine freie Aufnahme ihren Loop geschlossen hat (nur sinnvolle Taktzahlen stehen da)"));
+    add("chords.bar", "ARRANGEMENT, AKKORDE-Zeile", text("Ein Takt der AKKORDE-Zeile: Klick, Akkord tippen, Enter (Tab: nächster Takt)."), toWholeSong,
+        { choiceKey("bar", { "1", "2", "3", "4" }, text("Welcher Takt (vom Songanfang, wenn er zu sehen ist).")) });
+    add("chords.section", "ARRANGEMENT, AKKORDE-Zeile", text("Ein Songteil im Streifen über den Akkorden: Klick öffnet sein Menü (Dynamik), ziehen verschiebt."), toWholeSong,
+        { partKey() }, {}, songParts);
+    const std::pair<const char*, const char*> dynamics[] {
+        { "menu.section.verySoft", "Sehr leise" }, { "menu.section.soft", "Leise" }, { "menu.section.medium", "Mittel" },
+        { "menu.section.loud", "Laut" }, { "menu.section.full", "Volle Kraft" } };
+    for (const auto& [id, entry] : dynamics)
+        add(id, text("Menü eines Songteils"), text("Eintrag „") + text(entry) + text("“ (Dynamik des Songteils)."), {}, {},
+            text("das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile)"));
+    add("menu.instrument.organ", text("Instrument-Menü einer MIDI-Spur"), text("Eintrag „Zugriegel, Leslie und Zerre einstellen …“: Orgel wählen und ihren Editor öffnen."), {}, {},
+        text("das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll)"));
+
+    add("track.pan", "ARRANGEMENT, Spurkopf", text("Panorama."), toArrangement, { trackKey() });
+    add("track.lane", "ARRANGEMENT, Spurfläche", text("Die Spur in der Spurfläche (Doppelklick in eine leere MIDI-Spur legt einen Clip an)."), toArrangement, { trackKey() });
+    add("track.instrument", "ARRANGEMENT, Spurkopf", text("Instrument einer MIDI-Spur (öffnet das Instrument-Menü)."), toArrangement, { trackKey() }, {}, {}, { "midi" });
+    add("track.drums", "ARRANGEMENT, Spurkopf", text("Drumcomputer einer Drum-Spur öffnen."), toArrangement, { trackKey() }, {}, {}, { "drum" });
+    add("track.follow", "ARRANGEMENT, Spurkopf", text("Plakette AKKORDE/SONGTEILE einer erzeugten Spur: Klick ändert den Stil."), toArrangement, { trackKey() },
+        text("die Spur den Akkorden oder Songteilen folgt (Jam-Track)"));
+    add("track.thaw", "ARRANGEMENT, Spurkopf", text("Schneeflocke einer eingefrorenen Spur: Klick taut sie auf."), toArrangement, { trackKey() },
+        text("die Spur eingefroren ist"));
+    add("track.clip", "ARRANGEMENT, Spurfläche", text("Ein Clip der Spur: der ausgewählte, sonst der erste sichtbare. Ecken oben: Fades, Ränder: kürzen."), toWholeSong, { trackKey() },
+        text("die Spur einen sichtbaren Clip hat"));
+    add("track.take", "ARRANGEMENT, Spurfläche", text("Feld TAKE eines Clips der Spur (ausgewählter Clip, sonst der erste sichtbare mit Takes): Klick wählt einen Take."), toWholeSong, { trackKey() },
+        text("ein Clip der Spur Takes hat (Loop-Aufnahme)"));
+
+    const std::vector<juce::String> toProgression { "view:arrangement", "open:progressionEditor" };
+    const std::pair<const char*, const char*> progression[] {
+        { "progression.sections", "Liste der Songteile." }, { "progression.add", "Knopf „+ Songteil“." }, { "progression.name", "Name des Songteils." },
+        { "progression.text", "Akkordfolge des Songteils (Takte mit | getrennt)." }, { "progression.bars", "Länge des Songteils in Takten." },
+        { "progression.key", "Tonart (Grundton) der Bibliothek." }, { "progression.mode", "Tongeschlecht der Bibliothek." },
+        { "progression.library", "Bibliothek der Akkordfolgen." }, { "progression.take", "Knopf „← In Songteil übernehmen“." },
+        { "progression.close", "Knopf „Schließen“." } };
+    for (const auto& [id, description] : progression)
+        add(id, "Fenster Akkordfolgen", text(description), toProgression);
+    add("progression.section", "Fenster Akkordfolgen", text("Ein Songteil in der Liste (Klick wählt ihn)."), toProgression, { partKey() }, {}, songParts);
+
+    const std::vector<juce::String> toTrackFx { "view:arrangement", "open:trackFx" };
+    const std::pair<const char*, const char*> trackFx[] {
+        { "trackfx.chain", "Signalkette der Spur." }, { "trackfx.amp", "Auswahl des Amps." }, { "trackfx.configuration", "Auswahl der Amp-Konfiguration." },
+        { "trackfx.ir", "Auswahl der Box/IR." }, { "trackfx.editor", "Regler des gewählten Blocks." }, { "trackfx.active", "Schalter „Effekte aktiv“." },
+        { "trackfx.fromLiveRig", "Knopf „Live-Rig übernehmen“." } };
+    for (const auto& [id, description] : trackFx)
+        add(id, "Fenster Spur-Effekte", text(description), toTrackFx);
+    add("trackfx.block", "Fenster Spur-Effekte", text("Ein Block der Kette der Spur (Klick zeigt seine Regler, die Leuchte schaltet)."), toTrackFx,
+        { choiceKey("block", blocks(), text("Welcher eingebaute Block.")) });
+
+    const std::vector<juce::String> toDrumArrangement { "view:arrangement", "open:drumArrangement" };
+    const std::pair<const char*, const char*> drumArrangement[] {
+        { "drumarr.sections", "Liste der Abschnitte." }, { "drumarr.groove", "Groove des Abschnitts." }, { "drumarr.fill", "Fill des Abschnitts." },
+        { "drumarr.fillEvery", "Wie oft der Fill kommt." }, { "drumarr.library", "Groove-Bibliothek." }, { "drumarr.style", "Stil-Filter der Bibliothek." },
+        { "drumarr.asGroove", "Knopf: Muster der Bibliothek als Groove übernehmen." }, { "drumarr.asFill", "Knopf: Muster der Bibliothek als Fill übernehmen." },
+        { "drumarr.close", "Knopf „Schließen“." } };
+    for (const auto& [id, description] : drumArrangement)
+        add(id, "Fenster Drum-Arrangement", text(description), toDrumArrangement);
+    add("drumarr.section", "Fenster Drum-Arrangement", text("Ein Abschnitt in der Liste (Klick wählt ihn)."), toDrumArrangement,
+        { textKey("name", text("Name des Abschnitts, z. B. „Refrain“ (Groß- und Kleinschreibung egal).")) }, {}, songParts);
+
+    const std::vector<juce::String> toDrumMachine { "view:arrangement", "open:drumMachine" };
+    const std::pair<const char*, const char*> drumMachine[] {
+        { "drummachine.grid", "Raster der Schläge (Klick setzt oder löscht einen Schlag)." }, { "drummachine.patterns", "Auswahl der Pattern A–H." },
+        { "drummachine.swing", "Swing." }, { "drummachine.humanise", "Knopf „Menschlich“." }, { "drummachine.source", "Klangquelle (Kit oder VST3-Instrument)." },
+        { "drummachine.audition", "Pattern vorhören." }, { "drummachine.insert", "Pattern als Clip einfügen." } };
+    for (const auto& [id, description] : drumMachine)
+        add(id, "Fenster Drumcomputer", text(description), toDrumMachine);
+
+    const std::vector<juce::String> toPianoRoll { "view:arrangement", "open:pianoRoll" };
+    const std::pair<const char*, const char*> pianoRoll[] {
+        { "pianoroll.grid", "Notenfläche (Klick setzt eine Note, ziehen verschiebt, rechter Rand ändert die Länge)." },
+        { "pianoroll.velocity", "Anschlagstärken unter den Noten." }, { "pianoroll.snap", "Raster." },
+        { "pianoroll.quantize", "Knopf „Quantisieren“." }, { "pianoroll.instrument", "Instrument der Spur (öffnet das Instrument-Menü)." } };
+    for (const auto& [id, description] : pianoRoll)
+        add(id, "Fenster Piano-Roll", text(description), toPianoRoll);
+
+    const std::vector<juce::String> toOrgan { "view:arrangement", "open:organ" };
+    const std::pair<const char*, const char*> organ[] {
+        { "organ.preset", "Registrierung (fertige Einstellungen)." }, { "organ.drawbars", "Zugriegel der vollen Registrierung." },
+        { "organ.softDrawbars", "Zugriegel der leisen Registrierung." }, { "organ.rotary", "Leslie (Rotor)." } };
+    for (const auto& [id, description] : organ)
+        add(id, "Fenster Orgel", text(description), toOrgan);
+
+    // Queries ------------------------------------------------------------------
+    const auto query = [this](juce::String id, ValueType type, juce::String description,
+                              std::function<juce::var(const Context&, const Selection&)> read, std::vector<KeySpec> keys = {}, juce::StringArray choices = {})
+    {
+        querySpecs.push_back({ std::move(id), std::move(description), type, std::move(choices), std::move(keys), std::move(read) });
+    };
+    query("transport.metronome", ValueType::boolean, text("Das Metronom ist an."), [](const Context& c, const Selection&) { return juce::var(c.transport().metronome); });
+    query("transport.countIn", ValueType::boolean, text("Der Vorzähler ist an."), [](const Context& c, const Selection&) { return juce::var(c.transport().countIn); });
+    query("transport.loopRecording", ValueType::boolean, text("Aufnahme im Loop läuft (jede Runde wird ein Take)."),
+          [](const Context& c, const Selection&) { return juce::var(c.transport().loopRecording); });
+    query("transport.signature", ValueType::text, text("Taktart, z. B. „4/4“."),
+          [](const Context& c, const Selection&) { return juce::var(juce::String(c.arrangement().beatsPerBar) + "/" + juce::String(c.arrangement().beatUnit)); });
+    query("transport.loopStart", ValueType::number, text("Anfang des Loops als Takt (1 = erster Takt, mit Bruchteil); nichts ohne Loop."),
+          [](const Context& c, const Selection&)
+          {
+              const auto& state = c.arrangement();
+              return state.hasLoop() ? juce::var(1.0 + static_cast<double>(state.loopStart) / samplesPerBar(state)) : juce::var();
+          });
+    query("transport.loopBars", ValueType::number, text("Länge des Loops in Takten (mit Bruchteil); nichts ohne Loop."),
+          [](const Context& c, const Selection&)
+          {
+              const auto& state = c.arrangement();
+              return state.hasLoop() ? juce::var(static_cast<double>(state.loopEnd - state.loopStart) / samplesPerBar(state)) : juce::var();
+          });
+    query("transport.loopSection", ValueType::text, text("Name des Songteils, mit dem sich der eingeschaltete Loop genau deckt; leer, wenn keiner."),
+          [](const Context& c, const Selection&)
+          {
+              const auto& state = c.arrangement();
+              if (! state.loopEnabled || ! state.hasLoop())
+                  return juce::var(juce::String());
+              const auto bar = samplesPerBar(state);
+              for (const auto& section : state.chordSections)
+                  if (std::abs(static_cast<double>(state.loopStart) - section.firstBar * bar) < bar * 0.01
+                      && std::abs(static_cast<double>(state.loopEnd) - (section.firstBar + section.bars) * bar) < bar * 0.01)
+                      return juce::var(section.name);
+              return juce::var(juce::String());
+          });
+    query("chords.text", ValueType::text, text("Die AKKORDE-Zeile als Text („1 G | 2 D | …“, Takt und Akkord): ändert sich mit jedem Akkord."),
+          [](const Context& c, const Selection&)
+          {
+              juce::StringArray parts;
+              for (const auto& chord : c.arrangement().chords)
+                  parts.add(juce::String(chord.bar + 1.0, chord.bar == std::floor(chord.bar) ? 0 : 1) + " " + chord.name);
+              return juce::var(parts.joinIntoString(" | "));
+          });
+    query("sections.names", ValueType::text, text("Die Namen der Songteile in ihrer Reihenfolge, mit Komma getrennt."),
+          [](const Context& c, const Selection&)
+          {
+              juce::StringArray names;
+              for (const auto& section : c.arrangement().chordSections)
+                  names.add(section.name);
+              return juce::var(names.joinIntoString(","));
+          });
+    query("sections.progressions", ValueType::number, text("Anzahl verschiedener Akkordfolgen unter den Songteilen (leere zählen nicht)."),
+          [](const Context& c, const Selection&)
+          {
+              juce::StringArray distinct;
+              for (const auto& section : c.arrangement().chordSections)
+                  if (const auto compact = section.text.removeCharacters(" \t"); compact.isNotEmpty())
+                      distinct.addIfNotAlreadyThere(compact);
+              return juce::var(distinct.size());
+          });
+    const auto sectionQuery = [&query](juce::String id, ValueType type, juce::String description, std::function<juce::var(const daw::ChordSection*)> read)
+    {
+        query(std::move(id), type, std::move(description),
+              [read](const Context& c, const Selection& s) { return read(sectionNamed(c.arrangement(), s.value("name"))); },
+              { textKey("name", text("Name des Songteils (Groß- und Kleinschreibung egal).")) });
+    };
+    sectionQuery("section.exists", ValueType::boolean, text("Es gibt einen Songteil dieses Namens."),
+                 [](const daw::ChordSection* section) { return juce::var(section != nullptr); });
+    sectionQuery("section.filled", ValueType::boolean, text("Es gibt einen Songteil dieses Namens, und er hat eine Akkordfolge."),
+                 [](const daw::ChordSection* section) { return juce::var(section != nullptr && section->text.trim().isNotEmpty()); });
+    sectionQuery("section.chords", ValueType::text, text("Die Akkordfolge des Songteils („G | D | Em | C“); nichts, wenn es ihn nicht gibt."),
+                 [](const daw::ChordSection* section) { return section != nullptr ? juce::var(section->text) : juce::var(); });
+    sectionQuery("section.bars", ValueType::number, text("Länge des Songteils in Takten; nichts, wenn es ihn nicht gibt."),
+                 [](const daw::ChordSection* section) { return section != nullptr ? juce::var(section->bars) : juce::var(); });
+    sectionQuery("section.level", ValueType::number,
+                 text("Dynamik des Songteils an seinem Anfang, 0 (kaum etwas) … 1 (volle Kraft); ohne Vorgabe 0,5. Menü: sehr leise 0,22, leise 0,42, mittel 0,6, laut 0,85, volle Kraft 1."),
+                 [](const daw::ChordSection* section) { return section != nullptr ? juce::var(static_cast<double>(section->hasLevel() ? section->level : 0.5f)) : juce::var(); });
+
+    const auto countTracks = [](const Context& c, const std::function<bool(const daw::Track&)>& wanted)
+    {
+        int count = 0;
+        for (const auto& track : c.arrangement().tracks)
+            count += wanted(track) ? 1 : 0;
+        return juce::var(count);
+    };
+    query("tracks.linked", ValueType::number, text("Anzahl der Spuren, die den Akkorden oder Songteilen folgen (Jam-Track, nicht von Hand gelöst)."),
+          [countTracks](const Context& c, const Selection&) { return countTracks(c, followsSong); });
+    query("tracks.muted", ValueType::number, text("Anzahl der stummen Spuren."),
+          [countTracks](const Context& c, const Selection&) { return countTracks(c, [](const daw::Track& t) { return t.mixer->muted.load(); }); });
+    query("tracks.soloed", ValueType::number, text("Anzahl der Spuren auf Solo."),
+          [countTracks](const Context& c, const Selection&) { return countTracks(c, [](const daw::Track& t) { return t.mixer->soloed.load(); }); });
+    query("band.style", ValueType::text, text("Stil der Begleitung: „rock“ (Gitarren, Bass, Orgel), „atmosphere“ (Flächen, Synth-Bass) oder leer ohne Begleitspur."),
+          [](const Context& c, const Selection&)
+          {
+              auto any = false;
+              for (const auto& track : c.arrangement().tracks)
+                  if (track.accompaniment.has_value())
+                  {
+                      if (track.accompaniment->style.isRock())
+                          return juce::var("rock");
+                      any = true;
+                  }
+              return juce::var(any ? "atmosphere" : "");
+          });
+    query("band.groove", ValueType::text, text("Stil der Grooves der ersten Drum-Spur aus dem Jam-Track (z. B. „Rock“); leer ohne."),
+          [](const Context& c, const Selection&)
+          {
+              for (const auto& track : c.arrangement().tracks)
+                  if (track.drumFollow.has_value())
+                      return juce::var(track.drumFollow->genre);
+              return juce::var(juce::String());
+          });
+    query("band.sound", ValueType::text,
+          text("Kennzeichen aller Stil-Einstellungen der erzeugten Spuren (Stil, Lage, Färbung, Rhythmus, Grooves): ändert sich, wenn ein Stil geändert oder neu gewürfelt wird."),
+          [](const Context& c, const Selection&)
+          {
+              juce::String all;
+              for (const auto& track : c.arrangement().tracks)
+              {
+                  if (track.accompaniment.has_value())
+                  {
+                      const auto& style = track.accompaniment->style;
+                      all << static_cast<int>(style.layer) << ',' << style.range << ',' << style.colour << ',' << style.rhythm << ',' << style.take << ',' << style.riff << ';';
+                  }
+                  if (track.drumFollow.has_value())
+                      all << track.drumFollow->genre << ',' << track.drumFollow->variant << ';';
+              }
+              return juce::var(fingerprint(all));
+          });
+    query("clips.count", ValueType::number, text("Anzahl der Clips im Projekt (audio: Aufnahmen und Importe, midi: MIDI-Clips, drum: Pattern-Clips)."),
+          [](const Context& c, const Selection& s)
+          {
+              const auto kind = s.value("kind");
+              int count = 0;
+              for (const auto& track : c.arrangement().tracks)
+                  for (const auto& clip : track.clips)
+                      count += kind == "all" || clipKind(clip) == kind ? 1 : 0;
+              return juce::var(count);
+          },
+          { choiceKey("kind", { "all", "audio", "midi", "drum" }, text("Welche Clips.")) });
+    query("arrangement.zoom", ValueType::number, text("Zoom der Spurfläche in Punkten pro Sekunde (größer = näher heran)."),
+          [](const Context& c, const Selection&)
+          {
+              const auto zoom = c.app.arrangementZoom();
+              return zoom > 0.0 ? juce::var(zoom) : juce::var();
+          });
+    query("export.scope", ValueType::choice, text("Was exportiert wird: der ganze Song, der Loop-Bereich oder ein eigener Bereich."),
+          [](const Context& c, const Selection&)
+          {
+              const auto& state = c.arrangement();
+              if (! state.hasExportRange())
+                  return juce::var("song");
+              return juce::var(state.hasLoop() && state.exportStart == state.loopStart && state.exportEnd == state.loopEnd ? "loop" : "custom");
+          },
+          {}, { "song", "loop", "custom" });
+    query("project.name", ValueType::text, text("Name der Projektdatei ohne Endung; leer, wenn das Projekt keine Datei hat."),
+          [](const Context& c, const Selection&)
+          {
+              const auto path = c.app.projectPath();
+              return juce::var(path.isEmpty() ? juce::String() : juce::File(path).getFileNameWithoutExtension());
+          });
+    query("system.midiInput", ValueType::boolean, text("Ein MIDI-Eingang (Keyboard) ist angeschlossen."),
+          [](const Context& c, const Selection&) { return juce::var(c.app.midiInput()); });
+
+    const auto trackRead = [this](juce::String id, ValueType type, juce::String description,
+                                  std::function<juce::var(const Context&, const daw::Track&, const Selection&)> read, std::vector<KeySpec> extraKeys = {})
+    {
+        querySpecs.push_back(trackQuery(std::move(id), type, std::move(description), std::move(read), std::move(extraKeys)));
+    };
+    trackRead("track.volume", ValueType::number, text("Lautstärke der Spur in dB (0 = unverändert)."),
+              [](const Context&, const daw::Track& t, const Selection&) { return juce::var(static_cast<double>(t.mixer->volumeDb.load())); });
+    trackRead("track.pan", ValueType::number, text("Panorama der Spur, −1 (links) … 1 (rechts)."),
+              [](const Context&, const daw::Track& t, const Selection&) { return juce::var(static_cast<double>(t.mixer->pan.load())); });
+    trackRead("track.soloed", ValueType::boolean, text("Die Spur ist auf Solo."),
+              [](const Context&, const daw::Track& t, const Selection&) { return juce::var(t.mixer->soloed.load()); });
+    trackRead("track.follows", ValueType::boolean, text("Die Spur folgt den Akkorden oder Songteilen (Jam-Track, nicht von Hand gelöst)."),
+              [](const Context&, const daw::Track& t, const Selection&) { return juce::var(followsSong(t)); });
+    trackRead("track.fx.active", ValueType::boolean, text("Die Effekte der Spur sind aktiv (Spur-FX)."),
+              [](const Context&, const daw::Track& t, const Selection&) { return juce::var(t.fx->enabled.load()); });
+    trackRead("track.fx.state", ValueType::text, text("Kennzeichen der Effektkette der Spur: ändert sich mit jeder Einstellung im Fenster Spur-Effekte."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              { return juce::var(t.fx->settings.isValid() ? fingerprint(t.fx->settings.toXmlString()) : juce::String()); });
+    trackRead("track.fx.blockOn", ValueType::boolean, text("Ein Block der Effektkette der Spur ist eingeschaltet (z. B. reverb für eine Hall-Return-Spur)."),
+              [](const Context&, const daw::Track& t, const Selection& s)
+              {
+                  const auto on = blockOn(trackSound(t), s.value("block"));
+                  return on.has_value() ? juce::var(*on) : juce::var();
+              },
+              { choiceKey("block", switchable, text("Welcher Block.")) });
+    trackRead("track.fx.plugin", ValueType::boolean, text("In der Effektkette der Spur steht ein VST3-Plugin dieses Namens."),
+              [](const Context&, const daw::Track& t, const Selection& s)
+              {
+                  const auto sound = trackSound(t);
+                  for (const auto* list : { &sound.layout.serial, &sound.layout.side })
+                      for (const auto& node : *list)
+                          if (node.kind == "vst3" && node.name == s.value("name"))
+                              return juce::var(true);
+                  return juce::var(false);
+              },
+              { textKey("name", text("Name des Plugins, genau wie angezeigt.")) });
+    trackRead("track.activeTakes", ValueType::text, text("Die gewählten Takes der Clips mit Takes, von links nach rechts („2,1“); leer ohne Takes."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  juce::StringArray takes;
+                  for (const auto& clip : t.clips)
+                      if (clip.hasTakes())
+                          takes.add(juce::String(clip.activeTake + 1));
+                  return juce::var(takes.joinIntoString(","));
+              });
+    trackRead("track.takeVariety", ValueType::number, text("Wie viele verschiedene Takes in den Clips der Spur gewählt sind (2 = aus zwei Durchgängen zusammengesetzt)."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  std::set<int> distinct;
+                  for (const auto& clip : t.clips)
+                      if (clip.hasTakes())
+                          distinct.insert(clip.activeTake);
+                  return juce::var(static_cast<int>(distinct.size()));
+              });
+    trackRead("track.longestFade", ValueType::number, text("Längster Fade (Ein- oder Ausblenden) eines Clips der Spur in Millisekunden; Loop-Aufnahmen bringen 3 ms mit."),
+              [](const Context& c, const daw::Track& t, const Selection&)
+              {
+                  juce::int64 longest = 0;
+                  for (const auto& clip : t.clips)
+                      longest = std::max({ longest, clip.fadeIn, clip.fadeOut });
+                  return juce::var(1000.0 * static_cast<double>(longest) / juce::jmax(1.0, c.arrangement().sampleRate));
+              });
+    trackRead("track.clipLayout", ValueType::text, text("Lage und Länge aller Clips der Spur: ändert sich beim Verschieben, Kürzen, Strecken und Teilen."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  juce::String layout;
+                  for (const auto& clip : t.clips)
+                      layout << juce::String(clip.start) << ':' << juce::String(clip.length) << ':' << juce::String(clip.offset, 1) << ';';
+                  return juce::var(layout);
+              });
+    trackRead("track.maxStretch", ValueType::number, text("Stärkste Streckung eines Audio-Clips der Spur (1 = Original, 1,25 = ein Viertel langsamer)."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  auto most = 1.0;
+                  for (const auto& clip : t.clips)
+                      if (! clip.isGenerated())
+                          most = std::max(most, clip.stretchRatio);
+                  return juce::var(most);
+              });
+    trackRead("track.noteCount", ValueType::number, text("Anzahl der Noten in den MIDI-Clips der Spur."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  int count = 0;
+                  for (const auto& clip : t.clips)
+                      if (clip.isMidi())
+                          count += static_cast<int>(clip.notes->size());
+                  return juce::var(count);
+              });
+    trackRead("track.notes", ValueType::text, text("Die Noten der MIDI-Clips der Spur: ändert sich beim Setzen, Verschieben, Verlängern, Quantisieren und mit der Anschlagstärke."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  juce::String all;
+                  for (const auto& clip : t.clips)
+                      if (clip.isMidi())
+                          for (const auto& note : *clip.notes)
+                              all << note.pitch << '@' << juce::String(note.start, 4) << '+' << juce::String(note.length, 4) << '/' << note.velocity << ';';
+                  return juce::var(all);
+              });
+    trackRead("track.instrument", ValueType::text,
+              text("Instrument einer MIDI- oder Drum-Spur: synth, organ, guitar, builtin (eingebautes Schlagzeug), kit oder vst3; nichts bei Audiospuren."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              { return t.hasInstrument() ? juce::var(t.instrument->settings.getProperty("type").toString()) : juce::var(); });
+    trackRead("track.sound", ValueType::text, text("Kennzeichen der Instrument-Einstellungen (Instrument, Klang, Kit, Zugriegel …): ändert sich mit jeder Wahl."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              { return t.hasInstrument() ? juce::var(fingerprint(t.instrument->settings.toXmlString())) : juce::var(); });
+    trackRead("track.drawbars", ValueType::text, text("Zugriegel der Orgel (volle Registrierung, neun Ziffern 0–8); nichts ohne Orgel."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  const auto& settings = t.instrument->settings;
+                  return t.midi && settings.getProperty("type").toString() == "organ" ? juce::var(settings.getProperty("drawbars").toString()) : juce::var();
+              });
+    trackRead("track.drumSections", ValueType::text,
+              text("Die Abschnitte des Drum-Arrangements („Name=Groove/Fill/alle n Takte; …“): ändert sich mit jedem Groove, Fill und Abschnitt."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  juce::StringArray parts;
+                  for (const auto& section : t.drumSections)
+                      parts.add(section.name + "=" + section.groove + "/" + section.fill + "/" + juce::String(section.fillEvery));
+                  return juce::var(parts.joinIntoString("; "));
+              });
+    const auto drumSectionKey = [] { return textKey("name", text("Name des Abschnitts im Drum-Arrangement (Groß- und Kleinschreibung egal).")); };
+    trackRead("track.drumGroove", ValueType::text, text("Groove (Name des Patterns) eines Abschnitts im Drum-Arrangement; leer = Pause; nichts ohne den Abschnitt."),
+              [](const Context&, const daw::Track& t, const Selection& s)
+              {
+                  const auto* section = drumSectionNamed(t, s.value("name"));
+                  return section != nullptr ? juce::var(section->groove) : juce::var();
+              },
+              { drumSectionKey() });
+    trackRead("track.drumFillEvery", ValueType::number,
+              text("Fill eines Abschnitts im Drum-Arrangement: alle n Takte; 0 = nur im letzten Takt, −1 = kein Fill; nichts ohne den Abschnitt."),
+              [](const Context&, const daw::Track& t, const Selection& s)
+              {
+                  const auto* section = drumSectionNamed(t, s.value("name"));
+                  return section != nullptr ? juce::var(section->fill.isEmpty() ? -1 : section->fillEvery) : juce::var();
+              },
+              { drumSectionKey() });
+    trackRead("track.patterns", ValueType::text, text("Kennzeichen der Pattern einer Drum-Spur (Schläge, Länge, Swing): ändert sich mit jedem gesetzten Schlag."),
+              [](const Context&, const daw::Track& t, const Selection&)
+              {
+                  juce::String all;
+                  for (const auto& pattern : t.patterns)
+                  {
+                      all << pattern.name << ',' << pattern.steps << ',' << juce::String(pattern.swing, 3) << ':';
+                      for (const auto& lane : pattern.velocity)
+                          for (int step = 0; step < pattern.steps; ++step)
+                              all << juce::String::toHexString(static_cast<int>(lane[static_cast<size_t>(step)])) << '.';
+                      all << ';';
+                  }
+                  return juce::var(fingerprint(all));
+              });
+    trackRead("track.humanise", ValueType::boolean, text("Die Drum-Spur spielt „Menschlich“ (kleine Schwankungen in Zeit und Stärke)."),
+              [](const Context&, const daw::Track& t, const Selection&) { return juce::var(t.humanise); });
+
+    // Actions: openWindow and closeWindow also know pianoRoll and organ (above).
+
+    // Events --------------------------------------------------------------------
+    eventSpecs.push_back({ "transport.started", text("Wiedergabe oder Aufnahme hat begonnen, gleich wie (Play, Leertaste, REC)."), {} });
+    eventSpecs.push_back({ "transport.stopped", text("Wiedergabe oder Aufnahme ist angehalten."), {} });
+    eventSpecs.push_back({ "loop.counted", text("Hinter „zählt als“ wurde eine Taktzahl gewählt; das Tempo ist angepasst."), {} });
+    eventSpecs.push_back({ "clip.edited", text("Ein Clip wurde mit der Maus bearbeitet (Ziehen beendet)."),
+                           { choiceKey("edit", { "move", "trim", "stretch", "fade" }, text("Was: verschoben, gekürzt, gestreckt, Fade gezogen.")) } });
+    eventSpecs.push_back({ "track.solo", text("Solo einer Spur wurde umgeschaltet."), {} });
+    eventSpecs.push_back({ "pianoRoll.quantized", text("In der Piano-Roll wurde quantisiert."), {} });
+    eventSpecs.push_back({ "project.saved", text("Das Projekt wurde gespeichert (auch unter neuem Namen)."), {} });
+    eventSpecs.push_back({ "project.savedAs", text("Das Projekt wurde unter einem neuen Namen gespeichert."), {} });
+    eventSpecs.push_back({ "import.done", text("Ein Import ist fertig: die Datei liegt als Clip im Projekt."), {} });
 }
 } // namespace tutorial

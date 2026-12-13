@@ -2,6 +2,7 @@
 
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -74,6 +75,24 @@ public:
 private:
     ChordProgressionEditor& editor;
 };
+
+namespace
+{
+/** Tutorials: the row of a list whose name matches, in the list's coordinates, if it can be seen. */
+template <typename Items, typename NameOf>
+std::optional<juce::Rectangle<int>> rowNamed(juce::ListBox& list, const Items& items, const juce::String& name, NameOf nameOf)
+{
+    for (size_t index = 0; index < items.size(); ++index)
+        if (nameOf(items[index]).trim().equalsIgnoreCase(name.trim()))
+        {
+            const auto row = list.getRowPosition(static_cast<int>(index), true).getIntersection(list.getLocalBounds());
+            if (row.getHeight() >= 6)
+                return row;
+            return std::nullopt;
+        }
+    return std::nullopt;
+}
+} // namespace
 
 ChordProgressionEditor::ChordProgressionEditor(daw::ArrangementController& c, int clickedBar)
     : controller(c), sectionModel(std::make_unique<SectionList>(*this)), libraryModel(std::make_unique<LibraryList>(*this))
@@ -225,6 +244,20 @@ ChordProgressionEditor::ChordProgressionEditor(daw::ArrangementController& c, in
     }
     setSize(1080, 640);
     startTimerHz(4);
+
+    // Tutorials point at the parts of this window (Catalog: progression.*).
+    auto& anchors = tutorial::anchors();
+    const std::pair<const char*, juce::Component*> parts[] {
+        { "progression.sections", &sectionBox }, { "progression.add", &addButton }, { "progression.name", &nameEditor },
+        { "progression.text", &textEditor }, { "progression.bars", &barsSlider }, { "progression.key", &tonicBox },
+        { "progression.mode", &modeBox }, { "progression.library", &libraryBox }, { "progression.take", &takeButton },
+        { "progression.close", &closeButton } };
+    for (const auto& [anchorId, part] : parts)
+        anchors.add(anchorId, *part);
+    anchors.add("progression.section", sectionBox, [this](const juce::String& name)
+    {
+        return rowNamed(sectionBox, sections, name, [](const daw::ChordSection& section) { return section.name; });
+    });
 }
 
 ChordProgressionEditor::~ChordProgressionEditor()

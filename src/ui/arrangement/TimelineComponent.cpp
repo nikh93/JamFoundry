@@ -5,6 +5,7 @@
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
 #include "ui/components/Icons.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -41,6 +42,59 @@ TimelineComponent::TimelineComponent(daw::ArrangementController& c) : controller
 {
     setWantsKeyboardFocus(true);
     setRepaintsOnMouseActivity(false);
+
+    // Tutorials: the loop lane, a track's lane, a clip of it and its take field, where they are on screen.
+    auto& anchors = tutorial::anchors();
+    const auto shown = [this](juce::Rectangle<float> area) -> std::optional<juce::Rectangle<int>>
+    {
+        const auto visible = area.toNearestInt().getIntersection(getLocalBounds().withTrimmedTop(rulerHeight));
+        if (visible.getWidth() < 6 || visible.getHeight() < 6)
+            return std::nullopt;
+        return visible;
+    };
+    anchors.add("arrangement.loopLane", *this, [this](const juce::String&) -> std::optional<juce::Rectangle<int>>
+    {
+        return getLocalBounds().removeFromTop(loopLaneHeight);
+    });
+    anchors.add("track.lane", *this, [this, shown](const juce::String& key) -> std::optional<juce::Rectangle<int>>
+    {
+        const auto index = controller.state().trackIndex(juce::Uuid(key));
+        if (index < 0)
+            return std::nullopt;
+        return shown(juce::Rectangle<int>(0, laneTop(index), getWidth(), laneHeight).toFloat());
+    });
+    // The clip a step means: the selected one of the track, else the first that can be seen (with takes, for the take field).
+    const auto clipOf = [this, shown](const juce::String& key, bool withTakes) -> std::optional<juce::Rectangle<float>>
+    {
+        const auto& state = controller.state();
+        const auto index = state.trackIndex(juce::Uuid(key));
+        if (index < 0)
+            return std::nullopt;
+        std::optional<juce::Rectangle<float>> first;
+        for (const auto& clip : state.tracks[static_cast<size_t>(index)].clips)
+        {
+            if (withTakes && ! clip.hasTakes())
+                continue;
+            const auto bounds = clipBounds(clip, index);
+            if (! shown(bounds).has_value())
+                continue;
+            if (isSelected(clip.id))
+                return bounds;
+            if (! first.has_value())
+                first = bounds;
+        }
+        return first;
+    };
+    anchors.add("track.clip", *this, [clipOf, shown](const juce::String& key) -> std::optional<juce::Rectangle<int>>
+    {
+        const auto bounds = clipOf(key, false);
+        return bounds.has_value() ? shown(*bounds) : std::nullopt;
+    });
+    anchors.add("track.take", *this, [this, clipOf, shown](const juce::String& key) -> std::optional<juce::Rectangle<int>>
+    {
+        const auto bounds = clipOf(key, true);
+        return bounds.has_value() ? shown(takeBadge(*bounds)) : std::nullopt;
+    });
 }
 
 //==============================================================================
@@ -1245,15 +1299,16 @@ void TimelineComponent::mouseUp(const juce::MouseEvent& event)
             break;
         case Drag::move:
             controller.endGesture(dragCopies ? "Kopieren" : "Verschieben");
+            tutorial::post("clip.edited:move");
             if (loopFollowsClips && controller.state().loopStart != loopDragStart)
                 cue(LoopCue::movedWithClips);
             break;
         case Drag::trimStart:
-        case Drag::trimEnd: controller.endGesture(text("Clip kürzen")); break;
+        case Drag::trimEnd: controller.endGesture(text("Clip kürzen")); tutorial::post("clip.edited:trim"); break;
         case Drag::stretchStart:
-        case Drag::stretchEnd: controller.endGesture("Time-Stretch"); break;
+        case Drag::stretchEnd: controller.endGesture("Time-Stretch"); tutorial::post("clip.edited:stretch"); break;
         case Drag::fadeIn:
-        case Drag::fadeOut: controller.endGesture("Fade"); break;
+        case Drag::fadeOut: controller.endGesture("Fade"); tutorial::post("clip.edited:fade"); break;
         default: break;
     }
     marquee = {};

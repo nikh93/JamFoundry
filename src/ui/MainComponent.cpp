@@ -2276,6 +2276,7 @@ void MainComponent::openInstrumentEditor(const juce::Uuid& trackId)
 
 void MainComponent::openOrganEditor(const juce::Uuid& trackId)
 {
+    tutorial::post("window.opened:organ");
     if (const auto existing = instrumentEditors.find(trackId); existing != instrumentEditors.end() && dynamic_cast<OrganEditorWindow*>(existing->second.get()) != nullptr)
     {
         existing->second->setVisible(true);

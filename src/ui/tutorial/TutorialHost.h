@@ -25,6 +25,9 @@ public:
         std::function<bool(const juce::String&)> hasPlugin;
         std::function<juce::String()> projectIdentity;
         std::function<juce::String()> projectPath;
+        // Catalog revision 3 (arrangement tutorials).
+        std::function<double()> arrangementZoom;
+        std::function<bool()> midiInput;
     };
     explicit AppProbe(Sources sourceFunctions) : sources(std::move(sourceFunctions)) {}
 
@@ -38,6 +41,9 @@ public:
     bool hasPlugin(const juce::String& name) const override { return sources.hasPlugin && sources.hasPlugin(name); }
     juce::String projectIdentity() const override { return sources.projectIdentity ? sources.projectIdentity() : juce::String(); }
     juce::String projectPath() const override { return sources.projectPath ? sources.projectPath() : juce::String(); }
+    // Catalog revision 3 (arrangement tutorials).
+    double arrangementZoom() const override { return sources.arrangementZoom ? sources.arrangementZoom() : 0.0; }
+    bool midiInput() const override { return sources.midiInput && sources.midiInput(); }
 
 private:
     Sources sources;

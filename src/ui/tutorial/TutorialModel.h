@@ -36,6 +36,10 @@ struct Transport
     juce::int64 position = 0;   // samples
     bool hasProjectFile = false;
     bool unsaved = false;
+    // Catalog revision 3 (arrangement tutorials).
+    bool metronome = false;
+    bool countIn = false;
+    bool loopRecording = false; // recording in the loop: every pass becomes a take
 };
 
 /** Read-only view of the app. The app implements it; tests fake it. */
@@ -62,6 +66,12 @@ public:
     [[nodiscard]] virtual juce::String projectIdentity() const { return {}; }
     /** The open project's file, stable across restarts (the identity above is not); empty if it has none. */
     [[nodiscard]] virtual juce::String projectPath() const { return {}; }
+
+    // Catalog revision 3 (arrangement tutorials) -------------------------------
+    /** The zoom of the arrangement's timeline in pixels per second; 0 if unknown. */
+    [[nodiscard]] virtual double arrangementZoom() const { return 0.0; }
+    /** A MIDI input device (a keyboard) is connected. */
+    [[nodiscard]] virtual bool midiInput() const { return false; }
 };
 
 /** What a running tutorial keeps about the project: the tracks that were added
@@ -307,7 +317,7 @@ struct Nudge
     prove the goal can be reached. Never run for users. */
 struct SolutionStep
 {
-    enum class Kind { click, doubleClick, type, key, select, set, action, post, playInput, wait };
+    enum class Kind { click, doubleClick, type, key, select, set, action, post, playInput, wait, drop };
     Kind kind = Kind::wait;
     AnchorRef anchor;            // click, doubleClick, type, select, set
     juce::String text;           // type: the text; select: the item's text
@@ -318,6 +328,7 @@ struct SolutionStep
     juce::String event;          // post (runtime form)
     juce::File file;             // playInput
     int ms = 0;                  // wait, playInput: how long
+    int extra = -1;              // drop: the extra (index into Tutorial::extras) dropped onto the anchor
 };
 
 struct Goal

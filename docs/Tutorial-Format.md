@@ -501,6 +501,7 @@ die Felder dieser Form:
 | `post` | `event` (Ereignis) | meldet ein Ereignis, das sich nicht auslösen lässt. |
 | `playInput` | `file` (Pfad .wav/.flac), `ms` (100 … 600000) | spielt die Aufnahme statt der Gitarre und wartet `ms`. |
 | `wait` | `ms` (100 … 600000) | wartet. |
+| `drop` | `anchor`, `file` (Pfad einer Beigabe, genau wie in `extras`) | legt die Beigabe auf den Anker, als würde sie aus dem Dateimanager gezogen (ab Katalog 3; z. B. auf `track.lane` zum Importieren). Wartet 1,5 s. |
 
 Zwischen Schritten lässt die App der Oberfläche Zeit (Klick 0,4 s, sonst 0,25 s); `wait` braucht
 man nur für langsame Abläufe (Fenster, Berechnungen).

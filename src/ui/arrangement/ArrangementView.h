@@ -31,6 +31,8 @@ public:
 
     /** The selected track (index), -1 if none. */
     [[nodiscard]] int selectedTrackIndex() const noexcept { return timeline.selectedTrack(); }
+    /** The zoom of the timeline in pixels per second (for tutorials). */
+    [[nodiscard]] double timelineZoom() const { return controller.state().sampleRate / juce::jmax(1.0e-6, timeline.samplesPerPixel()); }
 
     /** UI preferences (snap, zoom, export format, FFmpeg path, last project). */
     [[nodiscard]] juce::ValueTree saveState() const;
@@ -182,5 +184,6 @@ private:
     bool followEnabled = true;
     std::map<juce::Uuid, std::unique_ptr<juce::DocumentWindow>> fxWindows, drumWindows, pianoWindows;
     std::unique_ptr<juce::DocumentWindow> accompanimentWindow, progressionWindow, drumArrangementWindow;
+    bool tutorialSawPlaying = false; // for the tutorial events transport.started / transport.stopped
 };
 } // namespace nam::ui

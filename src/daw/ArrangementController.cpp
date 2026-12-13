@@ -1339,6 +1339,7 @@ void ArrangementController::importFiles(const juce::Array<juce::File>& files, in
                     edit::insert(state, std::move(clip), index);
                 });
                 message(text("Importiert: ") + file.getFileName());
+                if (onImported) onImported();
             });
         });
     }

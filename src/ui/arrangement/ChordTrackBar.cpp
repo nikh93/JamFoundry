@@ -1,4 +1,5 @@
 #include "ChordTrackBar.h"
+#include "ui/tutorial/Anchors.h"
 
 #include <algorithm>
 #include <cmath>
@@ -45,6 +46,35 @@ ChordTrackBar::ChordTrackBar(daw::ArrangementController& c, const TimelineCompon
                     "Darunter das Lead-Sheet: Takt anklicken und Akkord tippen (z. B. Am7, G/H). Zwei Akkorde wie „Am G“ teilen den Takt. "
                     "Enter übernimmt, Tab springt zum nächsten Takt, Umschalt+Klick wählt eine Takthälfte, Rechtsklick: ganzer/halber Takt, löschen, Akkordfolgen-Editor. "
                     "„Jam-Track …“ links erzeugt Akkordfolge, Schlagzeug und Band in einem Schritt."));
+    // Tutorials: a bar of the lead sheet (1 = first bar) and a song part by its name, where they are on screen.
+    const auto visible = [this](float left, float right, int top, int bottom) -> std::optional<juce::Rectangle<int>>
+    {
+        const auto from = std::max(left, static_cast<float>(labelWidth)), to = std::min(right, static_cast<float>(getWidth()));
+        if (to - from < 8.0f)
+            return std::nullopt;
+        return juce::Rectangle<float>(from, static_cast<float>(top), to - from, static_cast<float>(bottom - top)).toNearestInt();
+    };
+    auto& anchors = tutorial::anchors();
+    anchors.add("chords.bar", *this, [this, visible](const juce::String& bar) -> std::optional<juce::Rectangle<int>>
+    {
+        const auto index = bar.getIntValue() - 1;
+        if (index < 0)
+            return std::nullopt;
+        return visible(barToX(index), barToX(index + 1), stripHeight, getHeight());
+    });
+    anchors.add("chords.section", *this, [this, visible](const juce::String& name) -> std::optional<juce::Rectangle<int>>
+    {
+        for (const auto& section : controller.state().chordSections)
+            if (section.name.trim().equalsIgnoreCase(name.trim()))
+                return visible(barToX(section.firstBar), barToX(section.firstBar + section.bars), 0, stripHeight);
+        return std::nullopt;
+    });
+    // The dynamics entries of a part's menu (showSectionMenu).
+    struct Entry { const char* id; const char* text; bool exact; };
+    for (const auto& entry : { Entry { "menu.section.verySoft", "Sehr leise", false }, Entry { "menu.section.soft", "Leise", true },
+                               Entry { "menu.section.medium", "Mittel", true }, Entry { "menu.section.loud", "Laut", true },
+                               Entry { "menu.section.full", "Volle Kraft", true } })
+        anchors.addMenuItem(entry.id, *this, text(entry.text), entry.exact);
 }
 
 ChordTrackBar::~ChordTrackBar() = default;

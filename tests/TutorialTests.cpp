@@ -22,6 +22,7 @@ struct FakeProbe final : Probe
     int selected = -1;
     bool input = false;
     juce::String project = "a.tonproj";
+    double zoom = 0.0;
 
     juce::String view() const override { return currentView; }
     int selectedTrack() const override { return selected; }
@@ -31,6 +32,7 @@ struct FakeProbe final : Probe
     Transport transport() const override { return transportState; }
     bool isShowing(const juce::String& anchor) const override { return shown.contains(anchor); }
     juce::String projectIdentity() const override { return project; }
+    double arrangementZoom() const override { return zoom; }
 };
 
 struct FakeAnchors final : AnchorResolver
@@ -104,6 +106,7 @@ public:
         resuming();
         checkpoints();
         extras();
+        arrangementCatalog();
     }
 
 private:
@@ -838,7 +841,7 @@ private:
             expect(spec.keys.size() <= 1, spec.id);
             expect(spec.description.isNotEmpty() && spec.place.isNotEmpty(), spec.id);
             for (const auto& action : spec.route)
-                expect(juce::StringArray { "view", "open", "close", "menu" }.contains(splitAction(action).first), spec.id + ": " + action);
+                expect(juce::StringArray { "view", "open", "close", "menu", "zoom" }.contains(splitAction(action).first), spec.id + ": " + action);
         }
         for (const auto& spec : catalog.queries())
         {
@@ -1501,6 +1504,23 @@ private:
             expectProblem(withExtras(many + "]", {}), "invalidValue", "/extras");
         }
 
+        beginTest("Extras: a solution may drop one onto a control (drop)");
+        {
+            const auto dropping = [&](const juce::String& file)
+            {
+                return withExtras(both, R"(,"solution":[{"do":"drop","anchor":{"id":"track.lane","track":{"by":"index","index":1}},"file":")" + file + R"("}])");
+            };
+            const auto loaded = parseTutorial(dropping("beigaben/box.wav"), Catalog::instance(), options);
+            expect(loaded.ok());
+            if (loaded.ok())
+            {
+                const auto& step = loaded.tutorial->goals[0].solution[0];
+                expect(step.kind == SolutionStep::Kind::drop && step.extra == 1 && step.anchor.id == "track.lane");
+            }
+            expectProblemIn(dropping("box.wav"), options, "unknownExtra", "/goals/0/solution/0/file");
+            expectProblemIn(dropping("beigaben/box.wav").replace(R"("catalog":3)", R"("catalog":2)"), options, "invalidValue", "/goals/0/solution/0/do");
+        }
+
         beginTest("Extras: labels are translated, files are not");
         {
             const auto pointers = textPointers(juce::JSON::parse(withExtras(both)));
@@ -1561,6 +1581,112 @@ private:
             file.deleteFile();
         }
         root.deleteRecursively();
+    }
+
+    /** Catalog revision 3: the queries and events of the arrangement tutorials (A1-A9). */
+    void arrangementCatalog()
+    {
+        const auto& catalog = Catalog::instance();
+        const std::map<juce::String, int> none;
+        const auto read = [&](const FakeProbe& app, const juce::String& id, Selection selection = {})
+        {
+            const auto* spec = catalog.query(id);
+            expect(spec != nullptr, id);
+            return spec != nullptr ? spec->read(Context(app, none), selection) : juce::var();
+        };
+        const auto named = [](const juce::String& key, const juce::String& value)
+        {
+            Selection selection;
+            selection.values[key] = value;
+            return selection;
+        };
+        const auto onTrack = [](int index, std::map<juce::String, juce::String> values = {})
+        {
+            Selection selection;
+            TrackSelection track;
+            track.by = TrackSelection::By::index;
+            track.index = index;
+            selection.track = track;
+            selection.values = std::move(values);
+            return selection;
+        };
+
+        beginTest("Arrangement catalog: song parts, the loop over a part and the export range");
+        {
+            FakeProbe app;
+            app.state.bpm = 96.0;
+            const auto bar = static_cast<juce::int64>(app.state.sampleRate * 60.0 / 96.0 * 4.0);
+            expect(read(app, "transport.loopBars").isVoid(), "no loop, no length");
+            expect(read(app, "section.exists", named("name", "Refrain")) == juce::var(false));
+            daw::ChordSection intro, refrain;
+            intro.name = "Intro";
+            intro.bars = 4;
+            intro.text = "G | D | Em | C";
+            refrain.name = "Refrain";
+            refrain.firstBar = 12;
+            refrain.bars = 8;
+            refrain.level = 0.85f;
+            app.state.chordSections = { intro, refrain };
+            expect(read(app, "section.exists", named("name", " refrain ")) == juce::var(true), "names are compared trimmed, case ignored");
+            expect(read(app, "section.chords", named("name", "Intro")).toString() == "G | D | Em | C");
+            expectEquals(static_cast<double>(read(app, "section.level", named("name", "Intro"))), 0.5, "no level: the middle");
+            expectWithinAbsoluteError(static_cast<double>(read(app, "section.level", named("name", "Refrain"))), 0.85, 0.001);
+            expect(read(app, "section.bars", named("name", "Bridge")).isVoid());
+            app.state.loopStart = 12 * bar;
+            app.state.loopEnd = 20 * bar;
+            app.state.loopEnabled = true;
+            expect(read(app, "transport.loopSection").toString() == "Refrain");
+            expectWithinAbsoluteError(static_cast<double>(read(app, "transport.loopBars")), 8.0, 0.001);
+            expectWithinAbsoluteError(static_cast<double>(read(app, "transport.loopStart")), 13.0, 0.001, "bars count from 1");
+            app.state.loopEnabled = false;
+            expect(read(app, "transport.loopSection").toString().isEmpty(), "a loop that is off covers nothing");
+            expect(read(app, "export.scope").toString() == "song");
+            app.state.exportStart = app.state.loopStart;
+            app.state.exportEnd = app.state.loopEnd;
+            expect(read(app, "export.scope").toString() == "loop");
+            app.state.exportEnd += bar;
+            expect(read(app, "export.scope").toString() == "custom");
+        }
+
+        beginTest("Arrangement catalog: takes, fades, clips and the zoom of a track");
+        {
+            FakeProbe app;
+            auto track = daw::edit::makeTrack(app.state, "Gitarre");
+            daw::Clip first, second, plain;
+            first.length = second.length = plain.length = 48000;
+            first.takes = second.takes = { 0.0, 48000.0, 96000.0 };
+            second.activeTake = 2;
+            second.fadeOut = 2400;
+            plain.fadeIn = 144;
+            track.clips = { first, second, plain };
+            app.state.tracks.push_back(track);
+            expect(read(app, "track.activeTakes", onTrack(1)).toString() == "1,3");
+            expectEquals(static_cast<int>(read(app, "track.takeVariety", onTrack(1))), 2);
+            expectWithinAbsoluteError(static_cast<double>(read(app, "track.longestFade", onTrack(1))), 50.0, 0.01);
+            expectEquals(static_cast<int>(read(app, "clips.count", named("kind", "audio"))), 3);
+            expectEquals(static_cast<int>(read(app, "clips.count", named("kind", "midi"))), 0);
+            expect(read(app, "track.activeTakes", onTrack(2)).isVoid(), "no such track");
+            app.zoom = 120.0;
+            expectEquals(static_cast<double>(read(app, "arrangement.zoom")), 120.0);
+        }
+
+        beginTest("Arrangement catalog: transport switches and events of revision 3");
+        {
+            FakeProbe app;
+            expect(read(app, "transport.metronome") == juce::var(false));
+            app.transportState.metronome = app.transportState.countIn = app.transportState.loopRecording = true;
+            expect(read(app, "transport.metronome") == juce::var(true));
+            expect(read(app, "transport.countIn") == juce::var(true));
+            expect(read(app, "transport.loopRecording") == juce::var(true));
+            for (const auto* event : { "transport.started", "transport.stopped", "loop.counted", "clip.edited", "track.solo",
+                                       "pianoRoll.quantized", "project.saved", "project.savedAs", "import.done" })
+                expect(catalog.event(event) != nullptr, event);
+            for (const auto* anchor : { "loopBar.count", "chords.bar", "chords.section", "track.clip", "track.take", "progression.section",
+                                        "trackfx.block", "drumarr.section", "pianoroll.quantize", "organ.drawbars", "menu.section.loud" })
+                expect(catalog.anchor(anchor) != nullptr, anchor);
+            expect(catalog.anchor("chords.section")->examples.contains("Refrain"), "text-keyed anchors bring examples for the audit");
+            expect(catalog.anchor("track.instrument")->trackKinds == juce::StringArray { "midi" });
+        }
     }
 
     void checkpoints()

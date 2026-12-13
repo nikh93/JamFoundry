@@ -136,6 +136,7 @@ ArrangementView::ArrangementView(daw::ArrangementController& c) : controller(c)
     addChildComponent(loopBar);
     timeline.onLoopCue = [this](TimelineComponent::LoopCue kind, int value) { loopBar.cue(kind, value); };
     controller.onFreeLoop = [this](int bars, double bpm) { loopBar.freeLoopFound(bars, bpm); tutorial::post("freeLoop"); };
+    controller.onImported = [] { tutorial::post("import.done"); };
     chordBar.onAccompaniment = [this] { openJamTrack(); };
     chordBar.onOpenEditor = [this](int bar) { openProgressionEditor(bar); };
     for (auto* bar : { &horizontal, &vertical })
@@ -365,7 +366,8 @@ void ArrangementView::configureTutorials()
         { "arrangement.tempo", &bpm }, { "arrangement.signature", &signature }, { "arrangement.split", &splitTool },
         { "arrangement.stretch", &stretchTool }, { "arrangement.undo", &undo }, { "arrangement.import", &importButton },
         { "arrangement.export", &exportButton }, { "arrangement.project", &projectButton }, { "arrangement.timeline", &timeline },
-        { "arrangement.chords", &chordBar }, { "arrangement.loopBar", &loopBar }, { "arrangement.exportRange", &exportRange } };
+        { "arrangement.chords", &chordBar }, { "arrangement.loopBar", &loopBar }, { "arrangement.exportRange", &exportRange },
+        { "arrangement.zoomIn", &zoomIn }, { "arrangement.zoomOut", &zoomOut }, { "arrangement.zoomFit", &zoomFit } };
     for (const auto& [name, control] : controls)
         anchors.add(name, *control);
 
@@ -391,6 +393,13 @@ void ArrangementView::configureTutorials()
         return {};
     };
     auto& actions = tutorial::actions();
+    actions.add("zoom", *this, [this](const juce::String& how)
+    {
+        if (how != "fit")
+            return false;
+        timeline.zoomToFit();
+        return true;
+    });
     actions.add("open", *this, [this, firstTrack](const juce::String& target)
     {
         if (target == "jamTrack")
@@ -416,10 +425,33 @@ void ArrangementView::configureTutorials()
             openDrumMachine(drums, 0);
             return true;
         }
-        const auto audio = firstTrack([](const daw::Track& track) { return ! track.hasInstrument() && ! track.isReturn(); });
+        // Track FX: the selected track, else the first audio track.
+        const auto& tracks = controller.state().tracks;
+        const auto selectedIndex = selectedTrackIndex();
+        const auto selected = juce::isPositiveAndBelow(selectedIndex, static_cast<int>(tracks.size())) ? tracks[static_cast<size_t>(selectedIndex)].id : juce::Uuid::null();
+        const auto audio = ! selected.isNull() ? selected : firstTrack([](const daw::Track& track) { return ! track.hasInstrument() && ! track.isReturn(); });
         if (target == "trackFx" && ! audio.isNull())
         {
             openTrackFx(audio);
+            return true;
+        }
+        if (target == "pianoRoll")
+        {
+            // The first MIDI clip of the selected MIDI track, else of the first MIDI track with one.
+            const auto firstMidiClip = [](const daw::Track& track) -> juce::Uuid
+            {
+                for (const auto& clip : track.clips)
+                    if (clip.isMidi())
+                        return clip.id;
+                return juce::Uuid::null();
+            };
+            auto clip = juce::isPositiveAndBelow(selectedIndex, static_cast<int>(tracks.size())) ? firstMidiClip(tracks[static_cast<size_t>(selectedIndex)]) : juce::Uuid::null();
+            for (const auto& track : tracks)
+                if (clip.isNull() && track.midi)
+                    clip = firstMidiClip(track);
+            if (clip.isNull())
+                return false;
+            openPianoRoll(clip);
             return true;
         }
         return false;
@@ -440,6 +472,9 @@ void ArrangementView::configureTutorials()
         if (target == "jamTrack") accompanimentWindow.reset();
         else if (target == "progressionEditor") progressionWindow.reset();
         else if (target == "drumArrangement") drumArrangementWindow.reset();
+        else if (target == "trackFx") fxWindows.clear();
+        else if (target == "drumMachine") drumWindows.clear();
+        else if (target == "pianoRoll") pianoWindows.clear();
         else return false;
         return true;
     });
@@ -789,6 +824,12 @@ void ArrangementView::timerCallback()
     position.setText(grid.formatPosition(engine.position()), juce::dontSendNotification);
     clock.setText(formatTime(engine.position(), grid.sampleRate), juce::dontSendNotification);
     updateTransportButtons();
+    // Tutorials hear of every start and stop, whichever way it came (button, key, menu).
+    if (const auto playing = engine.isPlaying(); playing != tutorialSawPlaying)
+    {
+        tutorialSawPlaying = playing;
+        tutorial::post(playing ? "transport.started" : "transport.stopped");
+    }
     // The loop bar folds out and in with the loop; the tempo reads AUTO while the first recording will set it.
     if (const auto height = loopBar.update(); height != loopBarHeight)
     {
@@ -1275,6 +1316,8 @@ void ArrangementView::saveProject(bool forceChooser, bool collectAll)
     {
         const auto result = controller.save();
         status(result.wasOk() ? "Gespeichert: " + controller.projectFile().getFullPathName() : result.getErrorMessage());
+        if (result.wasOk())
+            tutorial::post("project.saved");
         stateChanged();
         return;
     }
@@ -1294,6 +1337,11 @@ void ArrangementView::saveProject(bool forceChooser, bool collectAll)
                 file = file.getParentDirectory().getChildFile(file.getFileNameWithoutExtension()).getChildFile(file.getFileName());
             const auto outside = safe->controller.filesOutsideProject().size();
             const auto result = safe->controller.saveAs(file, collectAll);
+            if (result.wasOk())
+            {
+                tutorial::post("project.saved");
+                tutorial::post("project.savedAs");
+            }
             auto message = result.wasOk() ? "Gespeichert: " + safe->controller.projectFile().getFullPathName() : result.getErrorMessage();
             if (result.wasOk() && collectAll && outside > 0)
                 message << text(" – ") << outside << text(" importierte Datei(en) ins Projekt kopiert.");

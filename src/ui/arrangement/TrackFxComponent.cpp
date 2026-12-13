@@ -7,6 +7,7 @@
 
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -21,6 +22,14 @@ constexpr int firstOwnModelId = 5000, importEntryId = 9001;
 TrackFxComponent::TrackFxComponent(daw::ArrangementController& c, const juce::Uuid& id, Sources s)
     : controller(c), trackId(id), sources(std::move(s))
 {
+    // Tutorials point at the parts of this window (Catalog: trackfx.*).
+    auto& anchors = tutorial::anchors();
+    const std::pair<const char*, juce::Component*> parts[] {
+        { "trackfx.chain", &chainViewport }, { "trackfx.amp", &amp }, { "trackfx.configuration", &configuration }, { "trackfx.ir", &ir },
+        { "trackfx.editor", &effects }, { "trackfx.active", &active }, { "trackfx.fromLiveRig", &fromLiveRig } };
+    for (const auto& [anchorId, part] : parts)
+        anchors.add(anchorId, *part);
+    anchors.add("trackfx.block", chainStrip, [this](const juce::String& block) { return chainStrip.blockArea(block); });
     insertMode.setButtonText(text("Insert (nachträglich)"));
     printMode.setButtonText("Mit aufnehmen");
     fromLiveRig.setButtonText(text("Live-Rig übernehmen"));

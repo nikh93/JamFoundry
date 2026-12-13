@@ -75,6 +75,11 @@ Eintrag ändert das Format nicht. Danach:
    Gibt es dieselbe Id mit demselben Schlüssel mehrfach, gilt die zuletzt registrierte, die
    sichtbar ist.
 
+3. Für `--tutorial-anchors`: Anker mit Textschlüssel nennen `examples` (Werte, die das Prüfprojekt
+   hat: Songteile Intro/Strophe/Refrain auf Akkord- und Drum-Spur), Spuranker `trackKinds` (Arten,
+   auf deren erster Spur er da sein muss; Standard `audio`). Anker mit `shownWhen` werden nur
+   gemeldet, nicht verlangt.
+
 Eindeutig wird ein Anker so: Eine Id meint eine Rolle, der Schlüssel genau ein Exemplar.
 Spuren werden über ihre Uuid registriert; die Datei wählt sie über eine Spurauswahl, die
 `Context::concreteAnchor` zur Laufzeit in `track.arm/<uuid>` übersetzt.
@@ -111,6 +116,14 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `freeLoop` | freie Aufnahme schließt ihren Loop |
 | `window.opened:<window>` | `open*`-Methoden in `ArrangementView` |
 | `export.done:<mix\|stems\|track\|midi>` | Export fertig geschrieben |
+| `window.opened:organ` | `MainComponent::openOrganEditor` |
+| `transport.started`, `transport.stopped` | Timer von `ArrangementView` (Wechsel von `isPlaying`) |
+| `loop.counted` | `LoopBar` („zählt als“, Tempo angepasst) |
+| `clip.edited:<move\|trim\|stretch\|fade>` | `TimelineComponent::mouseUp` (Ziehen beendet) |
+| `track.solo` | SOLO im Spurkopf |
+| `pianoRoll.quantized` | `PianoRollComponent::quantizeSelected` |
+| `project.saved`, `project.savedAs` | `ArrangementView::saveProject` |
+| `import.done` | `ArrangementController::onImported` (Clip nach dem Laden eingefügt) |
 
 ## Startzustand: Projekt mit Sound und Ansicht
 
@@ -142,6 +155,9 @@ Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/
   (kopiert erneut, dann `revealToUser` bzw. den Ordner öffnen; bei `tutorialPreviewRunning` nur kopieren).
 - Die Aktion `show:extras` registriert `MainComponent`; die Knöpfe der Sidebar (`onExtra`) gehen über
   `TutorialHost::showExtra`.
+- Lösungsschritt `drop` (`SolutionStep::extra`): `--tutorial-verify` kopiert die Beigaben, sucht unter
+  der Mitte des Ankers das nächste `FileDragAndDropTarget`, das die Datei will, und ruft `filesDropped`
+  (Spurfläche: Import wie aus dem Dateimanager). So hat ein Import-Ziel einen Lösungsweg ohne Dialog.
 
 ## Fortsetzen, Neu beginnen, Rücksprung
 

@@ -28,6 +28,10 @@ struct AnchorSpec
     std::vector<juce::String> route;   // actions that bring it on screen
     /** Shown only in a state the user makes (no route can bring it): when. */
     juce::String shownWhen;
+    // Catalog revision 3, for --tutorial-anchors: the values of a text key to look
+    // for, and for a track key the kinds of track that have the control ("audio",
+    // "midi", "drum", "return"; empty means "audio").
+    juce::StringArray examples, trackKinds;
 };
 
 /** A value of the app's state that conditions read. */
@@ -88,6 +92,8 @@ public:
 
 private:
     Catalog();
+    /** Revision 3: what the arrangement tutorials (A1 ... A9) need. */
+    void addArrangementRevision3();
     std::vector<AnchorSpec> anchorSpecs;
     std::vector<QuerySpec> querySpecs;
     std::vector<ActionSpec> actionSpecs;
