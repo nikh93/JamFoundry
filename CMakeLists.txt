@@ -478,6 +478,18 @@ target_link_libraries(RockAudition PRIVATE setbfree_core juce::juce_audio_device
 if (MSVC)
     target_compile_options(RockAudition PRIVATE /utf-8 /bigobj)
 endif()
+# Reproducible audio for the tutorials: DI takes, amp/cabinet/delay comparisons, the practice piece.
+juce_add_console_app(TutorialMedia)
+set_target_properties(TutorialMedia PROPERTIES EXCLUDE_FROM_ALL TRUE)
+target_sources(TutorialMedia PRIVATE tests/TutorialMedia.cpp ${DAW_SOURCES} ${RUBBERBAND_SOURCES} ${NAM_CORE_SOURCES})
+target_include_directories(TutorialMedia PRIVATE src third_party/rubberband third_party/NeuralAmpModelerCore
+    third_party/NeuralAmpModelerCore/Dependencies/eigen third_party/NeuralAmpModelerCore/Dependencies/nlohmann)
+target_compile_definitions(TutorialMedia PRIVATE NAM_SAMPLE_FLOAT NAM_ENABLE_A2_FAST JUCE_USE_CURL=0 NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(TutorialMedia PRIVATE setbfree_core juce::juce_audio_devices juce::juce_audio_processors juce::juce_audio_formats
+    juce::juce_data_structures juce::juce_dsp juce::juce_events juce::juce_graphics juce::juce_gui_extra)
+if (MSVC)
+    target_compile_options(TutorialMedia PRIVATE /utf-8 /bigobj)
+endif()
 install(TARGETS JamFoundry
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
