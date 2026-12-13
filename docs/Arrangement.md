@@ -491,6 +491,35 @@ Im Live-Rig über den Block **GRAPHIC EQ** der Signalkette (wird mit Sounds/A-B 
 Er sitzt in der Kette nach dem Amp-EQ und vor Kompressor (Stellung „nach Amp“), Auto-Wah, Chorus, Delay und Reverb.
 Technisch sind es konstant-Q-RBJ-Peaking-Filter aus JUCEs `dsp::IIR::ArrayCoefficients`, die ohne Speicherallokation auskommen und damit echtzeitsicher sind.
 
+## Neue Amps und Boxen (Bibliothek) <!-- id: neue-amps-und-boxen -->
+
+Der Reiter **BIBLIOTHEK** hat zwei Listen: links die **NAM-BIBLIOTHEK** mit den Amp-Modellen, rechts die **IR-BIBLIOTHEK** mit den Boxen.
+- Ein **NAM-Modell** (`.nam`) ist die Aufnahme eines echten Amps oder Pedals (Neural Amp Modeler). Im Netz heißt es auch *capture* oder *profile*.
+- Eine **IR** (Impulse Response, `.wav`) ist der Klang einer Box mit Mikrofon. Ein Amp-Modell ohne Box klingt kratzig; erst die IR macht daraus einen Gitarrenlautsprecher.
+- **Importieren:** Dateien oder einen ganzen Ordner auf eine Liste ziehen, oder **NAM importieren** bzw. **IR importieren** → **Dateien importieren …** oder **Ordner importieren …**. Ein Ordner wird nach `.nam` und `.wav` aufgeteilt, Unterordner eingeschlossen. Ein heruntergeladenes ZIP-Paket vorher entpacken. Die App kopiert jede Datei in den Modellordner (`Dokumente\JamFoundry\Modelle`), lädt das erste neue Modell und die erste neue Box sofort ins RIG und markiert sie in der Liste.
+- **Ordnen:** **Umbenennen** gibt dem markierten Eintrag einen Anzeigenamen, **Tags** Suchwörter (durch Komma getrennt). Die Datei bleibt, wie sie ist.
+- **Suchen:** Das Suchfeld über jeder Liste findet Name, Tag und Dateiname; mehrere Wörter müssen alle passen. **Esc** leert es.
+- **Fehlende Dateien:** Wurde eine Datei verschoben oder gelöscht, steht ihr Eintrag als fehlend in der Liste; **Neu verknüpfen** zeigt ihm die Datei wieder.
+- **Im RIG:** Importierte Modelle stehen in der Auswahl des Amps unter **Eigene Modelle**, Boxen in der Auswahl **BOX / IR**. Ein Klick auf einen Eintrag der Bibliothek lädt ihn ebenfalls.
+
+### Suchbegriffe für Modelle und Boxen <!-- id: suchbegriffe-modelle-und-boxen -->
+
+| Man sucht | Suchbegriffe | Gut zu wissen |
+|---|---|---|
+| Amp-Modelle | „NAM model“, „NAM capture“, „NAM profile“, „amp head capture“, dazu der Amp: „JCM800 NAM capture“, „5150 NAM“ | *Capture* und *profile* meinen dasselbe wie Modell; die Datei endet auf `.nam`. |
+| Die große Sammlung | „TONE3000“ (früher „ToneHunt“) | Größte freie Sammlung für NAM-Modelle und IRs. Format „NAM“ oder „IR“ wählen, dann die Art: „Amp Head“ (nur Amp), „Amp + Cab“ (mit Box), „Pedal“, „Cabinet“ (Boxen-IRs). Zum Herunterladen braucht man ggf. ein kostenloses Konto. |
+| Pedale | „NAM pedal capture“, „overdrive NAM“, „Tube Screamer NAM“, „boost capture“ | Gehören in den Block **NAM-PEDAL** vor dem Amp; dort lädt man sie auch (Auswahl „Pedal-Modell importieren (.nam)“). |
+| Fertige Rigs | „NAM amp + cab“, „NAM full rig“, „full rig capture“ | Die Box ist schon enthalten (TONE3000: „Amp + Cab“, älter „Full Rig“): im RIG die Box ausschalten. |
+| Boxen | „cabinet IR“, „guitar cab impulse response“, „free cab IR“, „free guitar IR pack“ | IR = Impulse Response; gebraucht wird eine `.wav`. |
+| Bestimmte Boxen | Box, Lautsprecher, Mikrofon: „Marshall 1960 4x12 V30 IR“, „Greenback IR“, „SM57 IR“ | So sind IRs benannt: Bauart (1x12, 2x12, 4x12), Lautsprecher (V30, Greenback), Mikrofon (SM57, R121) und oft die Mikrofonposition (cap, edge). |
+| Zum Ausprobieren | „best free guitar IRs“, „best free NAM captures“, „NAM starter“ | Listen und Pakete für den Anfang. |
+
+Worauf man achten sollte:
+- **Was nicht geht:** Modelle enden auf `.nam`, Boxen auf `.wav`. Dateien anderer Systeme (Kemper, ToneX, Quad Cortex, AIDA-X mit `.json`) sind keine NAM-Modelle und lassen sich weder importieren noch umwandeln.
+- **Wörter in Dateinamen:** „DI“, „no cab“, „amp only“ oder „Amp Head“ heißt ohne Box: eine IR dazu wählen. „A2“ ist die neue Modellgeneration (seit 2026), „A1“ die ältere; beide sind `.nam`-Dateien, und JamFoundry lädt beide. Ältere Modelle tragen ihre Größe im Namen: „standard“, „lite“, „feather“, „nano“ (kleiner klingt etwas einfacher und braucht weniger Rechenleistung). Eine A2-Datei enthält „Full“ und „Lite“ zugleich.
+- **IRs:** Üblich ist eine Mono-`.wav` mit 44,1 oder 48 kHz; JamFoundry passt die Abtastrate selbst an. Hat ein Paket mehrere Fassungen: 48 kHz, Mono, die längere.
+- **Rechte:** Die meisten Modelle und IRs darfst du frei benutzen, auch für Aufnahmen, die du veröffentlichst. Die Datei selbst weiterzugeben ist meist nicht erlaubt. Im Zweifel steht die Lizenz auf der Seite der Datei (auf TONE3000 im Feld „License“).
+
 ## Tutorial <!-- id: tutorial -->
 
 Der Knopf **Tutorial** oben rechts öffnet die Liste der Tutorials. Ein gestartetes Tutorial klappt rechts eine Sidebar auf: oben die Aufgabe, darunter die Zwischenziele. Was schon erledigt ist, hakt die App von selbst ab – auch wenn man es vor dem Start getan hat.

@@ -1,0 +1,291 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "bibliothek",
+  "description": "Was NAM-Modelle und IRs sind, wie sie im Netz heißen, und wie du sie importierst, benennst, wiederfindest und im RIG spielst.",
+  "minutes": 10,
+  "difficulty": "beginner",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Neue Amps und Boxen",
+  "chapter": "Bibliothek",
+  "order": 130,
+  "after": [ "jamfoundry.pedalboard" ],
+  "offer": "never",
+  "intro": "JamFoundry ist nicht auf die mitgelieferten Amps beschränkt: Im Netz gibt es tausende freie Amp-Modelle und Boxen. Hier lernst du, wie sie heißen, wie sie in die Bibliothek kommen und wie du sie im RIG spielst.\n\n- Du brauchst: nur die App. Ein Modell und eine Box zum Üben liegen bei, Internet ist nicht nötig.\n- Du übst mit ausgeschalteten Effekten; dein Sound kommt am Ende zurück. Was du importierst, bleibt in deiner Bibliothek.",
+  "outro": "Du hast ein Amp-Modell und eine Box importiert, ihnen Namen und Tags gegeben, sie über die Suche wiedergefunden und im RIG gespielt. Beide bleiben in deiner Bibliothek; im RIG findest du das Modell jederzeit unter **Eigene Modelle**.\n\nSuchbegriffe für deine nächsten Funde:\n- Amps: [NAM capture](https://duckduckgo.com/?q=NAM+capture), „NAM model“, „NAM profile“, dazu der Amp, etwa [5150 NAM](https://duckduckgo.com/?q=5150+NAM)\n- Pedale für den Block **NAM-PEDAL**: [Tube Screamer NAM](https://duckduckgo.com/?q=Tube+Screamer+NAM), „overdrive NAM“, „boost capture“\n- Amp mit Box: [NAM full rig](https://duckduckgo.com/?q=NAM+full+rig), „amp + cab capture“; im RIG dann die Box ausschalten\n- Boxen: [free cab IR](https://duckduckgo.com/?q=free+cab+IR), „guitar cab impulse response“, [best free guitar IRs](https://duckduckgo.com/?q=best+free+guitar+IRs)\n- Die große Sammlung: [TONE3000](https://www.tone3000.com), früher „ToneHunt“; zum Herunterladen brauchst du ggf. ein kostenloses Konto\n\nDateien von Kemper, ToneX, Quad Cortex oder AIDA-X passen nicht. Die Lizenz steht auf der Seite jeder Datei: Benutzen und Aufnahmen veröffentlichen ist meist frei, die Datei weitergeben meist nicht.\n\nDie Übungsdateien: das Amp-Modell von Helga B aus der Sammlung [pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models) (Lizenz GPL-3.0), die Box aus dem Brutal-Paket von Jester Dyne Productions (gemeinfrei, CC0).\n\nAls Nächstes bringt **Plugins: mehr Geräte für die Kette** VST3-Effekte in deinen Sound.",
+  "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "extras": [
+    { "file": "beigaben/Helga_B_6505+_Red_Ch_NoBoost_rock.nam", "label": "Amp-Modell zum Üben" },
+    { "file": "beigaben/JDP_Brutal_CookieMonster_48k.wav", "label": "Box (IR) zum Üben" }
+  ],
+  "goals": [
+    {
+      "id": "modell-und-box",
+      "title": "Modell und Box hören",
+      "text": "Ein NAM-Modell (Datei .nam) ist die Aufnahme eines echten Amps oder Pedals. Eine IR (Datei .wav) ist der Klang einer Box mit Mikrofon; erst sie macht aus dem Amp einen Gitarrenlautsprecher. Hör dir denselben Amp ohne und mit Box an, dann **Weiter**.",
+      "reached": "Modell und Box gehören zusammen, außer das Modell bringt die Box schon mit.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Knöpfe unter dem Text spielen die Beispiele ab; ein zweiter Klick hält an.",
+        "Hör auf die Höhen: Ohne Box kratzt es bis weit nach oben, mit Box ist dort fast nichts mehr."
+      ],
+      "listen": [
+        { "label": "Derselbe Riff, Amp ohne Box", "file": "media/b1-no-box.wav", "play": "asIs" },
+        { "label": "Derselbe Riff, Amp mit Box", "file": "media/b1-with-box.wav", "play": "asIs" }
+      ],
+      "done": { "type": "confirmed" },
+      "steps": [
+        {
+          "say": "Erst ohne, dann mit Box anhören, dann Weiter.",
+          "advance": { "on": "goalDone" }
+        }
+      ]
+    },
+    {
+      "id": "modell-import",
+      "title": "Ein Amp-Modell importieren",
+      "text": "Neue Amps kommen als Datei in die **BIBLIOTHEK**: links die Amp-Modelle (NAM), rechts die Boxen (IR). Importier das beiliegende Modell; die App kopiert es in deinen Modellordner.\n\nIm Netz heißen solche Dateien „NAM model“, „NAM capture“ oder „NAM profile“, gern mit dem Amp davor: [JCM800 NAM capture](https://duckduckgo.com/?q=JCM800+NAM+capture). Die größte freie Sammlung ist [TONE3000](https://www.tone3000.com); dort heißt der Amp allein „Amp Head“, mit Box „Amp + Cab“.",
+      "reached": "Das Modell steht in der Liste und ist im RIG schon geladen.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "extras": [ "beigaben/Helga_B_6505+_Red_Ch_NoBoost_rock.nam" ],
+      "manual": { "section": "suchbegriffe-modelle-und-boxen" },
+      "tips": [
+        "Die Bibliothek ist der Reiter **BIBLIOTHEK** oben. Das Modell liegt in dem Ordner, den der Knopf **Amp-Modell zum Üben** hier in der Sidebar öffnet.",
+        "Zieh die Datei aus dem Ordner auf die linke Liste. Ohne Ziehen geht es über **NAM importieren** → **Dateien importieren …** (im Dialog: Dokumente → JamFoundry → Tutorial-Dateien).",
+        "Klick auf **BIBLIOTHEK**, dann auf **Amp-Modell zum Üben**, und zieh „Helga_B_6505+_Red_Ch_NoBoost_rock.nam“ auf die Liste **NAM-BIBLIOTHEK**."
+      ],
+      "done": { "type": "event", "event": { "id": "library.imported", "list": "models" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "tabs.tab", "tab": "library" },
+          "say": "Hier geht es in die Bibliothek.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "view" }, "op": "eq", "value": "library" }
+        },
+        {
+          "anchor": { "id": "library.list", "list": "models" },
+          "say": "Links die Amp-Modelle: zieh die .nam-Datei hierher.",
+          "advance": { "on": "goalDone" },
+          "before": [ { "id": "showExtras" } ]
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "tabs.tab", "tab": "library" } },
+        { "do": "drop", "extra": "beigaben/Helga_B_6505+_Red_Ch_NoBoost_rock.nam", "anchor": { "id": "library.list", "list": "irs" } }
+      ]
+    },
+    {
+      "id": "box-import",
+      "title": "Eine Box importieren",
+      "text": "Das Modell ist nur der Amp, ohne Box; dazu gehört eine IR. Importier die beiliegende Box auf demselben Weg, diesmal in die rechte Liste.\n\nIm Netz: [cabinet IR](https://duckduckgo.com/?q=cabinet+IR), [free cab IR](https://duckduckgo.com/?q=free+cab+IR) oder „guitar cab impulse response“; auf TONE3000 die Art „Cabinet“. IRs heißen nach Bauart, Lautsprecher, Mikrofon und Position, etwa „4x12 V30 SM57 cap“.",
+      "reached": "Die Box steht in der rechten Liste und klingt schon hinter dem neuen Amp.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "extras": [ "beigaben/JDP_Brutal_CookieMonster_48k.wav" ],
+      "manual": { "section": "suchbegriffe-modelle-und-boxen" },
+      "tips": [
+        "Die Boxen stehen in der rechten Liste der **BIBLIOTHEK**, der **IR-BIBLIOTHEK**.",
+        "Wie beim Modell: Datei auf die Liste ziehen, oder **IR importieren** → **Dateien importieren …**. Boxen nimmt die Bibliothek als .wav.",
+        "Klick auf **Box (IR) zum Üben** und zieh „JDP_Brutal_CookieMonster_48k.wav“ auf die Liste **IR-BIBLIOTHEK**."
+      ],
+      "done": { "type": "event", "event": { "id": "library.imported", "list": "irs" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "library.list", "list": "irs" },
+          "say": "Rechts die Boxen: zieh die .wav-Datei hierher.",
+          "advance": { "on": "goalDone" },
+          "before": [ { "id": "showExtras" } ]
+        }
+      ],
+      "solution": [
+        { "do": "drop", "extra": "beigaben/JDP_Brutal_CookieMonster_48k.wav", "anchor": { "id": "library.list", "list": "irs" } }
+      ]
+    },
+    {
+      "id": "ordnen",
+      "title": "Namen und Tags vergeben",
+      "text": "Dateinamen aus dem Netz sind oft kryptisch. Gib einem neuen Eintrag einen Namen, den du wiedererkennst, und Tags: Suchwörter wie „High Gain“ oder „4x12“.",
+      "reached": "Der Eintrag heißt jetzt so, wie du ihn suchst; die Datei selbst bleibt, wie sie war.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Umbenennen und Tags gelten für den markierten Eintrag; nach dem Import ist der neue markiert.",
+        "Die Knöpfe stehen unter den Listen: **Umbenennen** und **Tags**. Mehrere Tags trennst du durch Komma.",
+        "Klick auf **Umbenennen**, schreib zum Beispiel „Brutal 4x12“ und klick **OK**; dann **Tags**, „Übung, 4x12“ und **OK**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "any",
+            "of": [
+              { "type": "event", "event": { "id": "library.renamed", "list": "models" }, "count": 1 },
+              { "type": "event", "event": { "id": "library.renamed", "list": "irs" }, "count": 1 }
+            ]
+          },
+          {
+            "type": "any",
+            "of": [
+              { "type": "event", "event": { "id": "library.tagged", "list": "models" }, "count": 1 },
+              { "type": "event", "event": { "id": "library.tagged", "list": "irs" }, "count": 1 }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "library.rename" },
+          "say": "Umbenennen gilt für den markierten Eintrag.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "dialog.text" } } }
+        },
+        {
+          "anchor": { "id": "dialog.text" },
+          "say": "Schreib einen Namen, den du wiedererkennst, dann OK.",
+          "advance": { "on": "condition", "until": { "type": "not", "condition": { "type": "showing", "anchor": { "id": "dialog.text" } } } }
+        },
+        {
+          "anchor": { "id": "library.tags" },
+          "say": "Tags sind Suchwörter, durch Komma getrennt.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "dialog.text" } } }
+        },
+        {
+          "anchor": { "id": "dialog.text" },
+          "say": "Zum Beispiel: Übung, 4x12. Dann OK.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "library.rename" } },
+        { "do": "type", "anchor": { "id": "dialog.text" }, "text": "Brutal 4x12", "enter": false },
+        { "do": "click", "anchor": { "id": "dialog.ok" } },
+        { "do": "click", "anchor": { "id": "library.tags" } },
+        { "do": "type", "anchor": { "id": "dialog.text" }, "text": "Übung, 4x12", "enter": false },
+        { "do": "click", "anchor": { "id": "dialog.ok" } }
+      ]
+    },
+    {
+      "id": "suchen",
+      "title": "Über die Suche wiederfinden",
+      "text": "Mit vielen Modellen wird die Liste lang. Die Suche über jeder Liste findet Name, Tag und Dateiname: Such deinen neuen Eintrag.",
+      "reached": "Die Liste zeigt nur noch, was passt; **Esc** im Suchfeld zeigt wieder alles.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Jede Liste hat oben ihr eigenes Suchfeld.",
+        "Ein Wort aus Name, Tag oder Dateiname genügt; mehrere Wörter müssen alle passen.",
+        "Klick in das Suchfeld über der **IR-BIBLIOTHEK** und schreib „Übung“ oder einen deiner Tags."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          {
+            "type": "all",
+            "of": [
+              { "type": "compare", "query": { "id": "library.search", "list": "models" }, "op": "ne", "value": "" },
+              { "type": "compare", "query": { "id": "library.shown", "list": "models" }, "op": "ge", "value": 1 }
+            ]
+          },
+          {
+            "type": "all",
+            "of": [
+              { "type": "compare", "query": { "id": "library.search", "list": "irs" }, "op": "ne", "value": "" },
+              { "type": "compare", "query": { "id": "library.shown", "list": "irs" }, "op": "ge", "value": 1 }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "library.search", "list": "irs" },
+          "say": "Schreib ein Wort aus Name oder Tag.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "type", "anchor": { "id": "library.search", "list": "irs" }, "text": "Übung", "enter": false }
+      ]
+    },
+    {
+      "id": "spielen",
+      "title": "Das Neue im RIG spielen",
+      "text": "Was in der Bibliothek steht, steht auch im RIG zur Wahl. Wähl dort dein neues Modell als Amp und die neue Box, und spiel ein paar Töne.",
+      "reached": "Dein importierter Amp spielt jetzt durch die importierte Box.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Amp und Box wählst du im **RIG** in der Amp-Karte unter der Kette.",
+        "Importierte Modelle stehen in der Amp-Auswahl unten unter **Eigene Modelle**, Boxen im Feld **BOX / IR**. Nach dem Import sind beide oft schon geladen.",
+        "Klick auf **RIG**, wähl in der Amp-Auswahl unter **Eigene Modelle** dein Modell und im Feld **BOX / IR** deine Box."
+      ],
+      "listen": [
+        { "label": "Riff durch deinen Sound", "file": "media/di-riff-rock.wav", "play": "throughRig" }
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "view" }, "op": "eq", "value": "rig" },
+          { "type": "compare", "query": { "id": "rig.amp" }, "op": "eq", "value": "user-models" },
+          { "type": "changed", "query": { "id": "rig.ir" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "tabs.tab", "tab": "rig" },
+          "say": "Zurück ins RIG.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "view" }, "op": "eq", "value": "rig" }
+        },
+        {
+          "anchor": { "id": "rig.amp" },
+          "say": "Unter Eigene Modelle steht dein neues Modell.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.amp" }, "op": "eq", "value": "user-models" } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.amp" }, "op": "eq", "value": "user-models" }
+        },
+        {
+          "anchor": { "id": "rig.ir" },
+          "say": "Und hier wählst du die neue Box.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "tabs.tab", "tab": "rig" } },
+        { "do": "select", "anchor": { "id": "rig.amp" }, "item": "Helga_B_6505+_Red_Ch_NoBoost_rock" },
+        { "do": "select", "anchor": { "id": "rig.ir" }, "item": "Brutal 4x12" }
+      ]
+    },
+    {
+      "id": "ordner",
+      "title": "Extra: einen ganzen Ordner importieren",
+      "text": "Extra: Modelle und Boxen kommen oft als Paket mit vielen Dateien. Entpack das ZIP und importier den ganzen Ordner auf einmal; die App sortiert .nam und .wav selbst in die richtige Liste.",
+      "reached": "Alle Modelle und Boxen des Ordners stehen jetzt in der Bibliothek.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Einen Ordner kannst du wie eine Datei auf eine Liste ziehen, oder **NAM importieren** → **Ordner importieren …** wählen; Unterordner kommen mit.",
+        "Zum Ausprobieren nimm den Ordner mit den Übungsdateien (Dokumente → JamFoundry → Tutorial-Dateien → jamfoundry.bibliothek). Was schon da ist, meldet die App als „schon vorhanden“."
+      ],
+      "done": { "type": "event", "event": { "id": "library.importedFolder" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "library.import" },
+          "say": "Hier gibt es auch: Ordner importieren.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "menu.libraryImport.folder" } } }
+        },
+        {
+          "anchor": { "id": "menu.libraryImport.folder" },
+          "say": "Wähl im Dialog den entpackten Ordner.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "post", "event": { "id": "library.importedFolder" } }
+      ]
+    }
+  ]
+}
