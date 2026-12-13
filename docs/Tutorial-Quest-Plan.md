@@ -12,6 +12,7 @@ Lernabsicht fest, keine Klicks, Texte oder Bedingungen. Er ersetzt `docs/Tutoria
 | 0 | Einstieg | Rundgang (vorhanden) | Wie Tutorials funktionieren | 3 min | nein |
 | R1 | Dein Sound | Dein Amp, dein Ton | Kette lesen, Amp, Konfiguration, Box, Klangregelung, Stimmgerät | 10 min | hilfreich |
 | R2 | Dein Sound | Dein Pedalboard | Effekte schalten, einstellen, umsortieren, Sound speichern, A/B | 12 min | hilfreich |
+| R3 | Dein Sound | Plugins: mehr Geräte für die Kette | Was VST3 ist, Plugins finden, herunterladen, importieren, einsetzen | 15 min | hilfreich |
 | A1 | Aufnehmen | Der erste Loop | Freie Aufnahme, Transport, Loop, Tempo | 8 min | ja |
 | A2 | Song und Band | Dein Song in Akkorden | AKKORDE-Zeile, Akkordfolgen-Editor, Songteile | 10 min | nein |
 | A3 | Song und Band | Deine Band | Jam-Track, Stil, Umfang, Dynamik, Band folgt den Akkorden | 12 min | hilfreich |
@@ -23,7 +24,7 @@ Lernabsicht fest, keine Klicks, Texte oder Bedingungen. Er ersetzt `docs/Tutoria
 | A9 | Vertiefung | Tasten und MIDI | MIDI-Spur, Piano-Roll, Instrumente, Orgel | 12 min | nein |
 | B1 | Bibliothek | Neue Amps und Boxen | NAM und IR verstehen, finden, importieren, ordnen, benutzen | 10 min | hilfreich |
 
-Zwei Tutorials für das RIG, im Arrangement sechs auf dem Hauptweg (A1–A6) und drei zur Vertiefung
+Zwei Tutorials erkunden das RIG, ein drittes (R3) erweitert es um VST3-Plugins; im Arrangement sechs auf dem Hauptweg (A1–A6) und drei zur Vertiefung
 (A7–A9), eines für die Bibliothek. Weniger als sechs im Arrangement geht nicht, ohne dass ein
 Tutorial mehr als sechs Ziele oder zwei unverwandte Themen bekommt; die drei Vertiefungen braucht
 nicht jeder.
@@ -32,7 +33,7 @@ Empfohlene Reihenfolge (Feld `after`, nichts ist gesperrt):
 
 ```
 Rundgang → R1 → R2 → A1 → A2 → A3 → A4 → A5 → A6
-                 └→ B1          └→ A7      A1 → A8      A3 → A9
+                 └→ B1 → R3     └→ A7      A1 → A8      A3 → A9
 ```
 
 ## Leitlinien für alle Tutorials
@@ -89,8 +90,8 @@ Rundgang → R1 → R2 → A1 → A2 → A3 → A4 → A5 → A6
 
 **Was nicht ins Tutorial gehört**
 Einrichtung und Latenz (macht der Assistent), Diagnose und Problembericht, Updates, freies Routing
-zwischen Blöcken, Gitarre → MIDI → Synth, Plugin-Verwaltung im Einzelnen. Für Routing und Plugins
-kann später ein eigenes Vertiefungs-Tutorial im Kapitel „Dein Sound“ folgen.
+zwischen Blöcken, Gitarre → MIDI → Synth. Für das Routing kann später ein eigenes
+Vertiefungs-Tutorial im Kapitel „Dein Sound“ folgen.
 
 ## Kapitel „Dein Sound“ (RIG)
 
@@ -134,7 +135,71 @@ Laden, A/B).
 | Extra: Wah mit der Maus spielen oder mit PITCH einen Halbton tiefer stimmen | Zwei versteckte Spielzeuge ganz links in der Kette |
 
 **Hinweise:** Hörbeispiel „Delay vor und hinter dem Amp“. Ergebnis: der erste eigene Sound in der
-Liste. Das Outro verweist auf A1 (damit aufnehmen) und B1 (mehr Amps holen).
+Liste. Das Outro verweist auf A1 (damit aufnehmen) sowie B1 und R3 (mehr Amps, Boxen und Effekte holen).
+
+### R3 – Plugins: mehr Geräte für die Kette
+
+**Idee:** Die Kette nimmt auch Geräte anderer Hersteller auf. Ein VST3-Plugin ist ein Effekt oder
+Instrument als Datei, das in jedem Musikprogramm läuft; tausende sind kostenlos. Das Tutorial
+nimmt die Scheu vor Herunterladen und Installieren und zeigt beide Wege in die App.
+
+**Zusammen erklärt:** Was ein Plugin ist (Effekt oder Instrument, eigenes Fenster), mitgelieferte
+Plugins, „+“-Menü, Plugin-Verwaltung (Liste, Datei importieren, Ordner hinzufügen, Alle neu
+suchen), Plugin in der Kette oder daneben, Plugins im gespeicherten Sound.
+
+| Zwischenziel | Was man dabei lernt |
+|---|---|
+| Ein mitgeliefertes Plugin (z. B. Valhalla Supermassive) hinter den Amp setzen und öffnen | Schneller Erfolg ohne Download: ein Plugin ist ein Block wie jeder andere, nur mit eigenem Fenster |
+| Die Plugin-Verwaltung öffnen und ansehen, was schon da ist | Hersteller, Art (Effekt oder Instrument), Datei; hier kommt Neues herein |
+| Das erste Plugin herunterladen und als Datei importieren | Suchen, beim Hersteller laden, entpacken, `.vst3` importieren; die App prüft es sofort |
+| Das zweite Plugin mit seinem Installer einrichten und mit „Alle neu suchen“ finden | Der andere Weg: Installer legen in den Standardordner; dort sucht die App von selbst |
+| Eines der neuen Plugins in die Kette setzen und einstellen | Wohin ein Effekt gehört (vor oder hinter den Amp) entscheidet man wie in R2 |
+| Extra: ein Instrument laden und neben die Kette setzen | Instrumente machen selbst Ton und warten auf Noten (Keyboard oder MIDI-Spur, siehe A9) |
+
+**Die drei Plugins.** Alle kostenlos, ohne Benutzerkonto, als VST3 für Windows und Linux, von
+bekannten Herstellern und sofort hörbar:
+
+| Plugin | Was es ist | Warum dieses |
+|---|---|---|
+| **TAL-Chorus-LX** (TAL Software) | Der Chorus des Juno-60: zwei Knöpfe, sofort breiter Clean-Sound | Winzig und unmissverständlich; ideal für den ersten Import |
+| **CHOW Tape Model** (Chowdhury DSP) | Bandmaschine: Sättigung, Wärme, Leiern | Hinter dem Amp ein klarer Aha-Effekt; quelloffen, Download über GitHub, vom selben Autor wie das mitgelieferte BYOD |
+| **Surge XT** (Surge Synth Team) | Großer Synthesizer mit hunderten Klängen | Das Extra: zeigt den Unterschied zwischen Effekt und Instrument und ist in A9 wieder nützlich |
+
+Die Ziele nennen diese Plugins als Empfehlung, gelten aber für jedes neu gefundene Plugin. Der
+Umsetzungsagent prüft vor dem Schreiben, dass es alle drei noch kostenlos als VST3 für beide
+Systeme gibt und wie sie ausgeliefert werden (Zip mit `.vst3` oder Installer), und ordnet sie
+danach den beiden Import-Zielen zu. Fällt eines weg: ein Ersatz mit denselben Eigenschaften.
+
+**Suchbegriffe, die das Tutorial vermittelt** (in Zieltexten und Tipps der Import-Ziele, gesammelt
+im Outro und im Handbuch):
+
+| Man sucht | Suchbegriffe | Erklärung im Tutorial |
+|---|---|---|
+| Ein bestimmtes Plugin | Name und „VST3 download“: „TAL-Chorus-LX download“ | Immer die Seite des Herstellers nehmen, nicht Sammelseiten mit eigenen Downloads |
+| Eine Art Effekt | „free reverb VST3“, „free delay VST“, „free compressor plugin“, „free tape saturation VST“ | „free“ und die Effektart reichen meist |
+| Für Gitarre | „best free guitar VST plugins“, „free guitar effects VST3“ | Bestenlisten sind der schnellste Einstieg |
+| Instrumente | „free synth VST3“, „free piano VST“, „free drum VST“ | Instrumente heißen oft „VSTi“ |
+| Übersichten | „KVR Audio“, „Bedroom Producers Blog free plugins“ | Verzeichnis mit Filtern nach Format und System bzw. laufend gepflegte Listen |
+| Für Linux | Name und „Linux VST3“ | Gibt es keine Linux-Fassung, läuft die Windows-Fassung oft über yabridge |
+
+Stolperfallen, die das Tutorial nennt:
+- **Nur VST3.** Beim Download oder im Installer VST3 wählen. Ältere „VST“ oder „VST2“ (`.dll`),
+  AU, AAX und CLAP lädt JamFoundry nicht. Unter Windows die 64-Bit-Fassung.
+- **Wohin die Datei kommt.** Installer nehmen den Standardordner, den die App kennt. Eine
+  entpackte `.vst3` legt man selbst dorthin oder importiert sie in der Plugin-Verwaltung; ein
+  eigener Plugin-Ordner lässt sich dort als Suchordner hinzufügen.
+- **Sicherheit.** Plugins sind Programme. Nur beim Hersteller oder aus seinem GitHub-Projekt
+  laden; kostenlose „Cracks“ bezahlter Plugins sind die übliche Quelle für Schadsoftware.
+- **Wenn eines nicht lädt.** Es steht rot oben in der Verwaltung, mit Grund. Die App bleibt
+  davon unberührt, weil jedes Plugin in einem eigenen Prozess geprüft wird.
+- **Weitergeben.** Ein Sound oder Projekt merkt sich das Plugin, enthält es aber nicht. Wer es
+  öffnet, braucht dasselbe Plugin.
+
+**Hinweise:** Braucht Internet und einen Browser; das Intro sagt das, und die Download-Ziele
+lassen sich überspringen. Browser, Entpacken, Installer und Dateidialoge liegen außerhalb der
+App und bekommen keine Vorführung: Dort tragen Text, Tipps und ein Bild je Ziel. Das Tutorial lädt
+nie selbst etwas herunter. Ausblenden per Haken „Menü“ wird nur erwähnt. Ergebnis: zwei neue
+Effekte in der eigenen Kette und das Wissen, wie man jeden weiteren holt.
 
 ## Kapitel im ARRANGEMENT
 
@@ -376,6 +441,7 @@ und ergänzt sie zuerst (`docs/Tutorial.md`, „Den Katalog erweitern“). Abseh
 |---|---|
 | R1 | Komplettes Rig geladen; Anker für „+“ und die Rig-Auswahl |
 | R2 | Welcher Block geändert wurde (das Ereignis kennt den Block nicht); Sound geladen; Wah-Maus, PITCH-Wert |
+| R3 | Anker für „+“ und die Plugin-Verwaltung; Anzahl der bekannten Plugins (für „irgendein neues“); Fenster der Verwaltung geöffnet |
 | A1 | Metronom an; „zählt als“ gewählt |
 | A2 | Songteile mit Namen und Inhalt; Loop deckt sich mit einem Songteil; Anker im Akkordfolgen-Editor |
 | A3 | Verknüpfte Spuren, Stil, Dynamik je Songteil; Akkord geändert bei bestehender Verknüpfung |
@@ -392,7 +458,7 @@ und ergänzt sie zuerst (`docs/Tutorial.md`, „Den Katalog erweitern“). Abseh
    festlegen; die späteren Tutorials übernehmen sie.
 2. A1, dann das gemeinsame Lied bauen und in den Ständen „nach A2“ bis „nach A4“ speichern.
 3. A2 bis A6 in dieser Reihenfolge, je ein Agent pro Tutorial.
-4. B1 (braucht die größte Katalog-Erweiterung), danach A7 bis A9.
+4. B1 (braucht die größte Katalog-Erweiterung) und R3, danach A7 bis A9.
 
 Ein Tutorial ist fertig, wenn `--tutorial-check` es gültig nennt, `--tutorial-verify` jedes Ziel
 über seinen Lösungsweg erreicht und ein Mensch es einmal ohne „Zeig es mir“ durchgespielt hat.
