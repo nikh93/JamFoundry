@@ -86,6 +86,9 @@ public:
     std::function<bool(const juce::File&, bool asIs)> playInput;
     std::function<void()> stopInput;
     std::function<void(const juce::String& section)> openManual;
+    /** Shows one of the tutorial's extras (an index into Tutorial::extras) in the file manager, or with -1
+        their folder; the app copies them there first. False if it cannot (the sidebar says so). */
+    std::function<bool(int extra)> showExtra;
     /** A link in a text was clicked: the app asks (it shows the address) and then opens the browser. */
     std::function<void(const juce::String& url)> openLink;
     /** The title of the tutorial to recommend after this one ({} for none), and starting it. */

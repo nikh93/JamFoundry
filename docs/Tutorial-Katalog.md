@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **2** (Feld `catalog` einer Datei).
+Katalog-Revision: **3** (Feld `catalog` einer Datei).
 
 ## Anker
 
@@ -66,6 +66,45 @@ Katalog-Revision: **2** (Feld `catalog` einer Datei).
 | `menu.project.open` | – | Menü Projekt | Eintrag „Projekt öffnen …“. |
 | `menu.project.save` | – | Menü Projekt | Eintrag „Speichern“. |
 | `menu.project.saveAs` | – | Menü Projekt | Eintrag „Speichern unter …“. |
+| `chain.add` | – | RIG | „+“ am Ende der Kette: Plugin oder MIDI-Werkzeug einfügen (auch neben die Kette). |
+| `chain.addSide` | – | RIG | „+“ der unteren Reihe neben der Kette. Nur sichtbar, wenn neben der Kette schon ein Block steht. |
+| `chain.plugin` | `name`: Text | RIG | Ein VST3-Block in der Kette oder daneben (Klick öffnet sein Fenster). Nur sichtbar, wenn ein Plugin dieses Namens in der Kette oder daneben steht. |
+| `rig.ampKnob` | `knob`: input, bass, mid, treble, output | RIG, Amp-Karte | Ein Regler der Amp-Karte: INPUT, BASS, MID, TREBLE, OUTPUT. |
+| `rig.drive` | `control`: type, drive, tone, level, mix | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „drive“. |
+| `rig.compressor` | `control`: threshold, ratio, attack, release, knee, makeup, mix, beforeAmp | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „compressor“. |
+| `rig.wah` | `control`: position, heel, toe, q, mix, mouse | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „wah“. |
+| `rig.autoWah` | `control`: sens, attack, release, min, max, q, mix | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „autoWah“. |
+| `rig.chorus` | `control`: rate, depth, delay, feedback, mix | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „chorus“. |
+| `rig.delay` | `control`: time, feedback, mix, lowCut, highCut | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „delay“. |
+| `rig.reverb` | `control`: size, decay, damping, preDelay, mix, lowCut, highCut | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „reverb“. |
+| `rig.pitch` | `control`: semitones, mix | RIG, Block-Editor | Ein Schieberegler im Editor des PITCH-Blocks: Halbtöne oder Mix. |
+| `rig.soundSelector` | – | RIG, Sound-Leiste | Auswahl der Sounds: eigene Sounds und Werks-Sounds (komplette Rigs). Wählen lädt. |
+| `rig.soundSave` | – | RIG, Sound-Leiste | Knopf „Speichern“. |
+| `rig.soundMenu` | – | RIG, Sound-Leiste | Knopf „…“: Speichern unter, Umbenennen, Löschen. |
+| `rig.soundAB` | `side`: A, B | RIG, Sound-Leiste | Knopf A oder B (zwei Sounds im schnellen Vergleich). |
+| `menu.chainAdd.effect` | – | Menü „+“ der Kette | Untermenü „Effekt / Audio → MIDI“: in die Kette einfügen. |
+| `menu.chainAdd.beside` | – | Menü „+“ der Kette | Untermenü „Neben die Kette“: Effekt in die untere Reihe (hört die Gitarre, nicht im Ausgang). |
+| `menu.chainAdd.instrument` | – | Menü „+“ der Kette | Untermenü „Instrument“ (kommt neben die Kette). |
+| `menu.chainAdd.rescan` | – | Menü „+“ der Kette | Eintrag „VST3-Plugins neu suchen“. |
+| `menu.chainAdd.manage` | – | Menü „+“ der Kette | Eintrag „Plugins verwalten / importieren …“. |
+| `menu.chainAdd.plugin` | `name`: Text | Menü „+“ der Kette, Untermenü | Ein Plugin im offenen Untermenü, nach Namen. Nur sichtbar, wenn ein Untermenü des „+“ offen ist. |
+| `menu.block.toSide` | – | Kontextmenü eines Blocks | Eintrag „Neben die Kette stellen“. Nur sichtbar, wenn das Kontextmenü (Rechtsklick) eines Plugin-Blocks in der Kette offen ist. |
+| `menu.block.toChain` | – | Kontextmenü eines Blocks | Eintrag „In die Kette (ans Ende) stellen“. Nur sichtbar, wenn das Kontextmenü (Rechtsklick) eines Plugin-Blocks neben der Kette offen ist. |
+| `menu.sound.saveAs` | – | Menü „…“ der Sound-Leiste | Eintrag „Speichern unter …“. |
+| `plugins.manager` | – | Fenster Einstellungen, Plugins | Die Plugin-Verwaltung. |
+| `plugins.import` | – | Fenster Einstellungen, Plugins | Knopf „Plugin-Datei importieren …“ (Plugins lassen sich auch hierher ziehen). |
+| `plugins.addFolder` | – | Fenster Einstellungen, Plugins | Knopf „Ordner hinzufügen …“. |
+| `plugins.rescan` | – | Fenster Einstellungen, Plugins | Knopf „Alle neu suchen“. |
+| `plugins.list` | – | Fenster Einstellungen, Plugins | Liste der gefundenen Plugins (Fehlerhafte rot oben). |
+| `library.list` | `list`: models, irs | BIBLIOTHEK | Eine Liste der Bibliothek: NAM-Modelle oder Boxen (IRs). Dateien hierher ziehen importiert sie. |
+| `library.search` | `list`: models, irs | BIBLIOTHEK | Suchfeld einer Liste (Name, Tag oder Datei). |
+| `library.import` | – | BIBLIOTHEK | Knopf „Importieren“ (wirkt auf die zuletzt angeklickte Liste). |
+| `library.rename` | – | BIBLIOTHEK | Knopf „Umbenennen“ (markierter Eintrag). |
+| `library.tags` | – | BIBLIOTHEK | Knopf „Tags“ (markierter Eintrag). |
+| `menu.libraryImport.files` | – | Menü „Importieren“ | Eintrag „Dateien importieren …“. |
+| `menu.libraryImport.folder` | – | Menü „Importieren“ | Eintrag „Ordner importieren …“. |
+| `dialog.text` | – | Namensdialog | Textfeld des offenen Namensdialogs (Sound speichern unter, Umbenennen, Tags). Nur sichtbar, wenn ein Namensdialog offen ist. |
+| `dialog.ok` | – | Namensdialog | Knopf „OK“ des offenen Namensdialogs. Nur sichtbar, wenn ein Namensdialog offen ist. |
 
 ## Abfragen
 
@@ -103,6 +142,19 @@ Katalog-Revision: **2** (Feld `catalog` einer Datei).
 | `reamp.active` | boolean | – | Re-Amping läuft (eine Spur speist das Live-Rig). |
 | `system.audioInput` | boolean | – | Ein Audiogerät ist offen und liefert Eingang. |
 | `plugins.available` | boolean | `name`: Text | Die Plugin-Suche kennt ein VST3-Plugin dieses Namens. |
+| `rig.block.settings` | text | `block`: pitch, compressor, wah, drive, pedal, amp, ampEq, ir, geq, autoWah, chorus, delay, reverb | Die Einstellungen eines eingebauten Blocks als Text (nicht sein Schalter). Mit changed: ein Regler des Blocks wurde verändert, auf jedem Weg. ampEq = BASS, MID, TREBLE; amp = INPUT, OUTPUT, AMP PUSH. |
+| `rig.wah.mouse` | boolean | – | Das Wah-Pedal folgt der Maus (Taste W oder Schalter im Wah-Editor). |
+| `rig.pitch.semitones` | number | – | Halbtöne des PITCH-Blocks (z. B. -1 = einen Halbton tiefer). |
+| `rig.rig` | text | – | Id des geladenen kompletten Rigs (Werks-Sound); leer, wenn keins. |
+| `rig.plugin.position` | choice: none, beforeAmp, afterAmp, beside | `name`: Text | Wo ein VST3-Block dieses Namens steht: vor dem Amp, hinter dem Amp, neben der Kette oder nirgends. |
+| `rig.plugin.open` | boolean | `name`: Text | Das Fenster eines VST3-Blocks dieses Namens ist offen. |
+| `rig.plugins` | number | `kind`: all, effect, instrument | Anzahl der VST3-Blöcke in der Kette und daneben. |
+| `plugins.count` | number | – | Anzahl der VST3-Plugins, die die Plugin-Suche kennt (mit increased: ein neues ist dazugekommen). |
+| `sounds.count` | number | – | Anzahl der eigenen Sounds. |
+| `library.count` | number | `list`: models, irs | Anzahl der Einträge einer Liste der Bibliothek. |
+| `library.shown` | number | `list`: models, irs | Anzahl der Einträge, die die Suche einer Liste durchlässt. |
+| `library.search` | text | `list`: models, irs | Suchtext einer Liste (leer: keine Suche). |
+| `library.active` | choice: models, irs | – | Die Liste, auf die die Knöpfe unter der Bibliothek wirken (zuletzt angeklickt). |
 
 ## Aktionen
 
@@ -113,6 +165,8 @@ Katalog-Revision: **2** (Feld `catalog` einer Datei).
 | `closeWindow` | `window`: jamTrack, progressionEditor, drumArrangement | Fenster schließen. |
 | `openBlock` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, ampEq, geq, autoWah, chorus, delay, reverb | Regler eines Kettenblocks öffnen (wechselt ins RIG). |
 | `openMenu` | `menu`: addTrack, export, project | Menü öffnen, wenn noch keines offen ist. |
+| `openPluginManager` | – | Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins). |
+| `showExtras` | – | Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt. |
 
 ## Ereignisse
 
@@ -124,3 +178,11 @@ Katalog-Revision: **2** (Feld `catalog` einer Datei).
 | `freeLoop` | – | Die freie Aufnahme hat ihren Loop geschlossen. |
 | `window.opened` | `window`: trackFx, pianoRoll, jamTrack, progressionEditor, drumArrangement, drumMachine | Ein Fenster wurde geöffnet. |
 | `export.done` | `export`: mix, stems, track, midi | Ein Export ist fertig geschrieben. |
+| `rig.blockParameter` | `block`: pitch, compressor, wah, drive, pedal, amp, ampEq, ir, geq, autoWah, chorus, delay, reverb | Ein Regler eines eingebauten Blocks wurde mit der Maus verändert (Block-Editor oder Amp-Karte). |
+| `rig.blockMoved` | – | Ein Block wurde an eine andere Stelle der Kette gezogen. |
+| `sound.loaded` | `kind`: own, rig | Ein Sound wurde aus der Auswahl geladen: ein eigener oder ein Werks-Sound (komplettes Rig). |
+| `plugins.added` | – | Die Plugin-Suche hat ein neues VST3-Plugin gefunden (Import, Ordner oder Alle neu suchen). |
+| `library.imported` | `list`: models, irs | Dateien wurden in eine Liste der Bibliothek importiert (Dialog, Ordner oder Ablegen). |
+| `library.importedFolder` | – | Ein ganzer Ordner wurde in die Bibliothek importiert. |
+| `library.renamed` | `list`: models, irs | Ein Eintrag der Bibliothek wurde umbenannt. |
+| `library.tagged` | `list`: models, irs | Die Tags eines Eintrags der Bibliothek wurden geändert. |

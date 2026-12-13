@@ -26,7 +26,7 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
 | `Markup.h`, `RichText.h`, `GifDecoder.h` | Auszeichnung der Texte (Prüfung ohne Oberfläche), ihr Satz für Sidebar und Sprechblase, GIF-Dekoder |
 | `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
-| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`; ohne Oberfläche |
+| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`, `provideExtras` (Beigaben in einen Ordner kopieren); ohne Oberfläche |
 | `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
 | `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
 
@@ -108,6 +108,12 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | Ereignis | Stelle |
 |---|---|
 | `sound.savedAs`, `sound.ab`, `rig.parameter` | `MainComponent` (Sound-Leiste, Block-Editor) |
+| `rig.blockParameter:<block>` | `MainComponent`: Karten des Block-Editors (welcher Block, aus dem Vergleich von `tutorial::blockSettings` vorher/nachher), PITCH, GRAPHIC EQ, Regler der Amp-Karte (`amp`, `ampEq`) |
+| `rig.blockMoved` | `MainComponent::applyLayout`: dieselben Blöcke der Kette in anderer Reihenfolge |
+| `sound.loaded:<own\|rig>` | Sound-Auswahl: eigener Sound (`onLoad`), Werks-Sound (`loadRig`) |
+| `plugins.added` | `MainComponent::scanPlugins`: nach einer Suche kennt der Katalog ein Plugin mehr (Import, Ordner, Alle neu suchen) |
+| `library.imported:<models\|irs>`, `library.importedFolder` | `MainComponent::importModels` (Dialog, Ordner, Ablegen, Import-Eintrag der Auswahlfelder) |
+| `library.renamed:<list>`, `library.tagged:<list>` | Rückrufe der `LibraryBrowser` in `MainComponent` |
 | `freeLoop` | freie Aufnahme schließt ihren Loop |
 | `window.opened:<window>` | `open*`-Methoden in `ArrangementView` |
 | `export.done:<mix\|stems\|track\|midi>` | Export fertig geschrieben |
@@ -127,6 +133,21 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
   sich der Sound geändert hat.
 - `enterPractice` merkt sich den Sound des Nutzers immer, sobald sich Projekt oder Sound ändern, und
   setzt ihn beim Verlassen zurück.
+
+## Beigaben
+
+Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/Tutorial-Format.md`, 13a):
+- Modell: `Tutorial::extras` (`Extra`: Datei, Beschriftung), `Goal::extras` (Indizes darauf). Der Loader
+  liest `extras` vor `prepare` und den Zielen, damit diese sie nennen können; `showExtras` ohne Beigaben
+  ist ein Fehler.
+- `provideExtras` (`TutorialPackage.h`) kopiert flach nach Dateinamen; gleicher Inhalt bleibt liegen.
+  `namedFiles` zählt die Beigaben mit, also nehmen Pakete sie mit.
+- `MainComponent::tutorialExtrasFolder` (`Dokumente/JamFoundry/Tutorial-Dateien/<autor>.<id>`, bei
+  `--tutorial-verify` und `--tutorial-preview` über `tutorialExtrasRoot` im Ausgabeordner),
+  `provideTutorialExtras` (in `launchTutorial` und vor Vorschau und Prüfung), `showTutorialExtra`
+  (kopiert erneut, dann `revealToUser` bzw. den Ordner öffnen; bei `tutorialPreviewRunning` nur kopieren).
+- Die Aktion `show:extras` registriert `MainComponent`; die Knöpfe der Sidebar (`onExtra`) gehen über
+  `TutorialHost::showExtra`.
 
 ## Fortsetzen, Neu beginnen, Rücksprung
 
@@ -199,6 +220,13 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 Ein neuer Anker ist erst fertig, wenn `--tutorial-anchors` ihn findet. Ein Anker, der nur in einem
 Zustand erscheint, den der Nutzer herstellt, bekommt `shownWhen` statt eines Wegs.
 
+Ablegen (`drop`): `verifyTutorial` gibt die Beigabe aus dem Verify-Ordner der Beigaben dem Fenster
+unter dem Anker über `ComponentPeer::handleDragMove`/`handleDragDrop`, also durch dieselbe
+Ablage-Verteilung wie ein echtes Ziehen (das `FileDragAndDropTarget` unter dem Punkt nimmt sie an).
+Namensdialoge (Sound speichern unter, Umbenennen, Tags) melden ihr Textfeld und „OK“ als
+`dialog.text` und `dialog.ok`; Enter im Textfeld bestätigt nur bei echter Tastatur, der Lösungsweg
+klickt deshalb `dialog.ok`.
+
 Künstliche Klicks (`clickAt` in `MainComponentTutorials.cpp`) bewegen den Zeiger und geben dem
 Fenster Drücken und Loslassen über `ComponentPeer::handleMouseEvent`. Sie setzen dabei
 `ModifierKeys::currentModifiers`, sonst lösen Menüs nicht aus.
@@ -219,6 +247,8 @@ Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprac
   `asIs` schaltet im Audiothread (`AudioEngine::setFilePassesRig`) nur das Rig aus: Das Mono-Signal
   des Players geht unverändert auf beide Kanäle; ein atomarer Schalter, ohne Zuteilung.
 - Videos öffnet die Sidebar nur mit `File::startAsProcess()` im Systemprogramm; eingebettet wird nichts.
+- Beigaben zeigt die App im Dateimanager des Systems; dort gibt es kein Spotlight, und
+  `--tutorial-verify` kann keine Datei von dort ins Programm ziehen.
 - GIFs liest `GifDecoder` (alle Bilder voll komponiert, Grenzen in `GifDecoder.h`); die Sidebar spielt
   sie mit einem eigenen Takt (30 Hz) und hält ihn an, wenn pausiert, eingeklappt oder nicht sichtbar.
 - Auszeichnung: `Markup` zerlegt und prüft Texte (reine Daten, mit Tests), `RichText` setzt sie für
