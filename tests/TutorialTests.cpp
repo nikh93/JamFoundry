@@ -91,6 +91,8 @@ public:
         files();
         manager();
         packages();
+        bundles();
+        updates();
         startStates();
         authorsAndDetails();
         languages();
@@ -504,7 +506,18 @@ private:
                 expect(! has(loaded2, "noSolution"));
             }
             expectProblemIn(withPractice.replace("uebung/uebung.tonproj", "fehlt.tonproj"), options, "mediaNotFound", "/practice/project/file");
-            expectProblemIn(withPractice.replace(R"("section":"Loop")", R"("section":"Gibt es nicht")"), options, "unknownManualSection", "/goals/0/manual/section");
+            {
+                // An unknown section is only a warning; the button is left out.
+                const auto unknown = parseTutorial(withPractice.replace(R"("section":"Loop")", R"("section":"Gibt es nicht")"), Catalog::instance(), options);
+                expect(unknown.ok() && has(unknown, "unknownManualSection", "/goals/0/manual/section"), "unknown section: a warning");
+                if (unknown.ok())
+                    expect(unknown.tutorial->goals.front().manualSection.isEmpty(), "and no button");
+                // An id resolves to the heading.
+                auto withIds = options;
+                withIds.manualIds.set("loop-id", "Loop");
+                const auto byId = parseTutorial(withPractice.replace(R"("section":"Loop")", R"("section":"loop-id")"), Catalog::instance(), withIds);
+                expect(byId.ok() && ! has(byId, "unknownManualSection") && byId.tutorial->goals.front().manualSection == "Loop", "an id names its section");
+            }
             expectProblemIn(withPractice.replace(R"({"key":"T","ctrl")", R"({"key":"t","ctrl")"), options, "invalidValue", "/goals/0/keys/0/key");
             expectProblemIn(withPractice.replace(R"({"do":"wait","ms":200})", R"({"do":"dance"})"), options, "invalidValue", "/goals/0/solution/6/do");
             expectProblemIn(withPractice.replace(R"({"do":"click","anchor":{"id":"arrangement.play"}})", R"({"do":"click"})"), options, "missingField", "/goals/0/solution/0/anchor");
@@ -1430,6 +1443,226 @@ private:
             expect(removeInstalled(tutorialFile, user).failed() && tutorialFile.existsAsFile(), "only imported tutorials");
         }
         root.deleteRecursively();
+    }
+
+    static juce::String bundleJson(const juce::String& id, const juce::String& extra = {}, int version = 1)
+    {
+        return tutorialJson(goalJson("g", R"({"type":"never"})"), extra).replace(R"("id":"t")", R"("id":")" + id + """)
+                   .replace(R"("title":"T")", R"("title":")" + id + """).replace(R"("version":1)", R"("version":)" + juce::String(version));
+    }
+
+    void bundles()
+    {
+        beginTest("A package may hold several tutorials, one folder each, with an optional package.json");
+        const auto root = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialBundles");
+        root.deleteRecursively();
+        const auto user = root.getChildFile("user"), scratch = root.getChildFile("scratch");
+        user.createDirectory();
+        const auto packageJson = juce::String(R"({"format":1,"title":"Kurs","description":"Zwei Tutorials"})");
+        const auto zip = root.getChildFile("kurs.tutorial.zip");
+        // b names a (after) and a picture; both live in the same package.
+        writeZip(zip, { { "package.json", packageJson },
+                        { "a/a.tutorial.json", bundleJson("a") },
+                        { "b/b.tutorial.json", bundleJson("b", R"("after":["x.a"],)").replace(R"("tips":["t"])", R"("tips":["t"],"image":{"file":"bild.png","alt":"B"})")},
+                        { "b/bild.png", "png" } });
+        auto set = readPackages(zip, scratch);
+        expect(set.ok(), set.diagnostics.empty() ? juce::String() : set.diagnostics.front().message);
+        expect(set.bundle && set.tutorials.size() == 2 && set.title == "Kurs" && set.description == "Zwei Tutorials");
+        if (set.tutorials.size() == 2)
+            expect(set.tutorials[0].id == "x.a" && set.tutorials[1].id == "x.b" && set.tutorials[1].files.contains("bild.png"));
+
+        // After installing, `after` inside the package is known to the manager (no unknownTutorial).
+        const auto plan = importPlan(set, [](const juce::String&) -> std::optional<int> { return std::nullopt; });
+        expect(plan.size() == 2 && ! plan[0].replaces && ! plan[1].replaces);
+        expect(installPackages(set, user).wasOk());
+        expect(user.getChildFile("x.a/a.tutorial.json").existsAsFile() && user.getChildFile("x.b/bild.png").existsAsFile());
+        {
+            TutorialManager manager(root.getChildFile("progress.json"));
+            manager.setFolders({ user });
+            const auto* b = manager.find("x.b");
+            expect(b != nullptr && b->valid());
+            expect(b != nullptr && std::none_of(b->diagnostics.begin(), b->diagnostics.end(), [](const Diagnostic& d) { return d.code == "unknownTutorial"; }),
+                   "after names a tutorial of the same package");
+        }
+
+        beginTest("A package with one bad tutorial imports nothing; findings are per tutorial");
+        {
+            const auto bad = root.getChildFile("schlecht.tutorial.zip");
+            writeZip(bad, { { "c/c.tutorial.json", bundleJson("c") }, { "d/d.tutorial.json", bundleJson("d").replace(R"("minutes":5)", R"("minutes":0)") } });
+            const auto both = readPackages(bad, scratch);
+            expect(! both.ok() && both.tutorials.size() == 2);
+            expect(both.tutorials[0].ok() && ! both.tutorials[1].ok() && hasCode(both.tutorials[1], "invalidValue"), "the finding belongs to d");
+            expect(installPackages(both, user).failed());
+            expect(! user.getChildFile("x.c").exists() && ! user.getChildFile("x.d").exists(), "not even the good one is copied");
+
+            const auto reserved = root.getChildFile("reserviert.tutorial.zip");
+            writeZip(reserved, { { "c/c.tutorial.json", bundleJson("c") },
+                                 { "r/r.tutorial.json", bundleJson("r").replace(R"("id":"x","name")", R"("id":"jamfoundry","name")") } });
+            const auto res = readPackages(reserved, scratch);
+            expect(! res.ok() && hasCode(res.tutorials[1], "reservedAuthor") && ! hasCode(res.tutorials[0], "reservedAuthor"), "reservedAuthor per tutorial");
+
+            const auto twice = root.getChildFile("doppelt.tutorial.zip");
+            writeZip(twice, { { "c/c.tutorial.json", bundleJson("c") }, { "d/d.tutorial.json", bundleJson("c") } });
+            const auto dup = readPackages(twice, scratch);
+            expect(! dup.ok() && std::any_of(dup.diagnostics.begin(), dup.diagnostics.end(), [](const Diagnostic& d) { return d.code == "duplicateId"; }), "one id twice");
+
+            const auto noFile = root.getChildFile("ohne.tutorial.zip");
+            writeZip(noFile, { { "c/c.tutorial.json", bundleJson("c") }, { "leer/notiz.txt", "x" } });
+            expect(! readPackages(noFile, scratch).ok(), "a folder without a tutorial file");
+
+            const auto badJson = root.getChildFile("pj.tutorial.zip");
+            writeZip(badJson, { { "package.json", R"({"format":1})" }, { "c/c.tutorial.json", bundleJson("c") } });
+            expect(! readPackages(badJson, scratch).ok(), "package.json needs a title");
+        }
+
+        beginTest("The question tells what is new and what is replaced, with versions; a swap is all or nothing");
+        {
+            const auto newer = root.getChildFile("neuer.tutorial.zip");
+            writeZip(newer, { { "a/a.tutorial.json", bundleJson("a", {}, 3) }, { "e/e.tutorial.json", bundleJson("e") } });
+            const auto update = readPackages(newer, scratch);
+            expect(update.ok());
+            const auto replaced = importPlan(update, [](const juce::String& id) -> std::optional<int> { return id == "x.a" ? std::optional<int>(1) : std::nullopt; });
+            expect(replaced.size() == 2 && replaced[0].replaces && replaced[0].replacedVersion == 1 && replaced[0].version == 3 && ! replaced[1].replaces);
+            user.getChildFile("x.a/alt.txt").replaceWithText("old");
+            expect(installPackages(update, user).wasOk());
+            expect(! user.getChildFile("x.a/alt.txt").exists() && user.getChildFile("x.e").isDirectory());
+            expect(user.findChildFiles(juce::File::findFilesAndDirectories, false, ".*").isEmpty(), "no staging or backup folders are left");
+        }
+
+        beginTest("--tutorial-pack: several files or a folder make one package; limits count per package");
+        {
+            const auto folder = root.getChildFile("quelle");
+            folder.getChildFile("p").createDirectory();
+            folder.getChildFile("p/p.tutorial.json").replaceWithText(bundleJson("p"));
+            folder.getChildFile("q.tutorial.json").replaceWithText(bundleJson("q"));
+            folder.getChildFile("package.json").replaceWithText(packageJson);
+            const auto fromFolder = readPackages(folder, scratch);
+            expect(fromFolder.ok() && fromFolder.tutorials.size() == 2 && fromFolder.title == "Kurs", "a folder");
+            const auto packed = root.getChildFile("out/kurs.tutorial.zip");
+            expect(writePackages(fromFolder, packed).wasOk());
+            const auto again = readPackages(packed, scratch);
+            expect(again.ok() && again.tutorials.size() == 2 && again.bundle && again.title == "Kurs", "packed and read again");
+            const auto files = readPackages(juce::Array<juce::File> { folder.getChildFile("q.tutorial.json"), folder.getChildFile("p/p.tutorial.json") }, scratch);
+            expect(files.ok() && files.tutorials.size() == 2 && files.title.isEmpty(), "several files");
+            const auto packedFiles = root.getChildFile("out/lose.tutorial.zip");
+            expect(writePackages(files, packedFiles).wasOk() && readPackages(packedFiles, scratch).tutorials.size() == 2);
+            const auto report = packageSetReport(packed, again);
+            expect(report.getProperty("tutorials", {}).size() == 2 && static_cast<bool>(report.getProperty("valid", false)), "a report per tutorial");
+
+            // One tutorial still packs the old way: the file at the top, named by its id.
+            const auto single = readPackages(folder.getChildFile("q.tutorial.json"), scratch);
+            const auto singleZip = root.getChildFile("out/x.q.tutorial.zip");
+            expect(writePackages(single, singleZip).wasOk());
+            juce::ZipFile zipFile(singleZip);
+            expect(zipFile.getNumEntries() == 1 && zipFile.getEntry(0)->filename == "q.tutorial.json");
+        }
+        root.deleteRecursively();
+    }
+
+    void updates()
+    {
+        beginTest("A copy that is older than another with the same id warns (olderVersion)");
+        {
+            const auto root = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialOlder");
+            root.deleteRecursively();
+            const auto first = root.getChildFile("first"), second = root.getChildFile("second");
+            first.createDirectory();
+            second.createDirectory();
+            first.getChildFile("a.tutorial.json").replaceWithText(bundleJson("a", {}, 3));
+            second.getChildFile("a.tutorial.json").replaceWithText(bundleJson("a", {}, 1));
+            TutorialManager manager(root.getChildFile("progress.json"));
+            manager.setFolders({ first });
+            const auto hasOlder = [&manager]
+            {
+                const auto* entry = manager.find("x.a");
+                return entry != nullptr && std::any_of(entry->diagnostics.begin(), entry->diagnostics.end(), [](const Diagnostic& d) { return d.code == "olderVersion"; });
+            };
+            expect(! hasOlder());
+            const auto& added = manager.addFile(second.getChildFile("a.tutorial.json"));
+            expect(added.valid() && hasOlder(), "opened for the session, older than the one it replaces");
+            manager.setFolders({ second, first });
+            manager.rescan();
+            expect(manager.find("x.a")->version == 1 && hasOlder(), "the first folder's copy stays, and says a newer one lies elsewhere");
+            root.deleteRecursively();
+        }
+
+        beginTest("Handbook sections have fixed ids that manual may name");
+        {
+            const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryHandbookIds.md");
+            file.replaceWithText("# Titel\n\n## Loop <!-- id: loop -->\nText\n### Tiefer <!-- id: tiefer -->\nmehr\n## Ohne Id\nEnde\n");
+            const auto before = handbook();
+            setHandbook(file);
+            expect(handbookSections() == juce::StringArray({ "Loop", "Tiefer", "Ohne Id" }), "headings without the comment");
+            expectEquals(handbookHeading("tiefer"), juce::String("Tiefer"));
+            expectEquals(handbookHeading("Loop"), juce::String("Loop"), "a heading still works");
+            expect(handbookHeading("gibt-es-nicht").isEmpty());
+            expect(handbookSection("loop").startsWith("## Loop\nText") && handbookSection("loop").contains("### Tiefer") && ! handbookSection("loop").contains("Ohne Id"));
+            expect(! handbookSection("tiefer").contains("<!--") && handbookSection("tiefer").endsWith("mehr"));
+            setHandbook(before);
+            file.deleteFile();
+
+            // The shipped handbook: every heading has a unique id, and every shipped tutorial names sections by id.
+            setHandbook(juce::File(JAMFOUNDRY_RESOURCES_DIR).getSiblingFile("docs").getChildFile("Arrangement.md"));
+            expect(handbookIds().size() == handbookSections().size(), "every ## and ### heading has a unique id");
+            for (const auto& key : handbookIds().getAllKeys())
+                expect(key.containsOnly("abcdefghijklmnopqrstuvwxyz0123456789-"), key);
+            const auto rundgang = loadTutorial(juce::File(JAMFOUNDRY_RESOURCES_DIR).getChildFile("tutorials/rundgang.tutorial.json"));
+            expect(rundgang.ok() && ! has(rundgang, "unknownManualSection"));
+        }
+
+        beginTest("Catalog entries are never removed or changed, only added (earlier revisions are kept)");
+        {
+            const auto folder = juce::File(JAMFOUNDRY_RESOURCES_DIR).getSiblingFile("tests").getChildFile("catalog-revisions");
+            const auto describe = [](const std::vector<KeySpec>& keys)
+            {
+                juce::StringArray parts;
+                for (const auto& key : keys)
+                    parts.add(key.name + ":" + juce::String(static_cast<int>(key.kind)) + ":" + key.choices.joinIntoString(","));
+                return parts.joinIntoString(";");
+            };
+            juce::StringArray now;
+            const auto& catalog = Catalog::instance();
+            for (const auto& a : catalog.anchors()) now.add("anchor|" + a.id + "||" + describe(a.keys));
+            for (const auto& q : catalog.queries()) now.add("query|" + q.id + "|" + juce::String(static_cast<int>(q.type)) + ":" + q.choices.joinIntoString(",") + "|" + describe(q.keys));
+            for (const auto& a : catalog.actions()) now.add("action|" + a.id + "||" + describe(a.keys));
+            for (const auto& e : catalog.events()) now.add("event|" + e.id + "||" + describe(e.keys));
+            // To write the file of a new revision: run the tests with JAMFOUNDRY_WRITE_CATALOG_REVISION=<file>.
+            if (const auto target = juce::SystemStats::getEnvironmentVariable("JAMFOUNDRY_WRITE_CATALOG_REVISION", {}); target.isNotEmpty())
+                juce::File(target).replaceWithText(now.joinIntoString("\n") + "\n");
+            // The compatible form of a line: every choice of the old entry must still be there.
+            const auto compatible = [](const juce::String& old, const juce::String& current)
+            {
+                if (old == current)
+                    return true;
+                const auto o = juce::StringArray::fromTokens(old, "|", ""), c = juce::StringArray::fromTokens(current, "|", "");
+                if (o.size() != c.size() || o[0] != c[0] || o[1] != c[1])
+                    return false;
+                const auto subset = [](const juce::String& before, const juce::String& after)
+                {
+                    const auto b = juce::StringArray::fromTokens(before, ",;:", "");
+                    const auto a = juce::StringArray::fromTokens(after, ",;:", "");
+                    return std::all_of(b.begin(), b.end(), [&a](const juce::String& item) { return a.contains(item); });
+                };
+                return subset(o[2], c[2]) && subset(o[3], c[3]);
+            };
+            for (int revision = 1; revision <= Catalog::revision; ++revision)
+            {
+                const auto file = folder.getChildFile("revision-" + juce::String(revision) + ".txt");
+                expect(file.existsAsFile(), "a snapshot of catalog revision " + juce::String(revision) + " is kept: tests/catalog-revisions/");
+                juce::StringArray lines;
+                lines.addLines(file.loadFileAsString());
+                lines.removeEmptyStrings();
+                expect(! lines.isEmpty());
+                for (const auto& line : lines)
+                {
+                    const auto key = line.upToFirstOccurrenceOf("|", false, false) + "|" + line.fromFirstOccurrenceOf("|", false, false).upToFirstOccurrenceOf("|", false, false) + "|";
+                    const auto match = std::find_if(now.begin(), now.end(), [&key](const juce::String& entry) { return entry.startsWith(key); });
+                    expect(match != now.end(), "revision " + juce::String(revision) + " entry was removed: " + key);
+                    if (match != now.end())
+                        expect(compatible(line, *match), "revision " + juce::String(revision) + " entry was changed: " + line + " -> " + *match);
+                }
+            }
+        }
     }
 
     void startStates()

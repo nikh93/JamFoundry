@@ -1,5 +1,7 @@
 #include "TutorialPackage.h"
 
+#include <set>
+
 namespace tutorial
 {
 namespace
@@ -106,28 +108,100 @@ namespace
         return true;
     }
 
-    /** The tutorial file of an unpacked archive: the only "*.tutorial.json" at the top, or at the top of its only folder. */
-    juce::File findTutorialFile(const juce::File& unpacked, Package& package)
+    /** Where an unpacked archive keeps its tutorials: one tutorial file at the top (or at the top of its
+        only folder), or one folder per tutorial. The optional "package.json" is at the top. */
+    struct Layout
     {
-        auto top = unpacked;
-        auto files = top.findChildFiles(juce::File::findFiles, false);
-        auto folders = top.findChildFiles(juce::File::findDirectories, false);
-        if (files.isEmpty() && folders.size() == 1)
-        {
-            top = folders.getFirst();
-            files = top.findChildFiles(juce::File::findFiles, false);
-        }
+        std::vector<juce::File> tutorialFiles;
+        juce::File packageJson;
+        bool bundle = false;     // one folder per tutorial
+        juce::File top;
+    };
+
+    juce::Array<juce::File> tutorialFilesIn(const juce::File& folder)
+    {
         juce::Array<juce::File> found;
-        for (const auto& file : files)
+        for (const auto& file : folder.findChildFiles(juce::File::findFiles, false))
             if (file.getFileName().endsWith(fileSuffix))
                 found.add(file);
+        return found;
+    }
+
+    bool findLayout(const juce::File& unpacked, Package& error, Layout& layout, std::vector<Diagnostic>& setProblems)
+    {
+        layout.top = unpacked;
+        const auto packageJson = unpacked.getChildFile(packageJsonName);
+        if (packageJson.existsAsFile())
+            layout.packageJson = packageJson;
+        const auto others = [&](const juce::File& folder)
+        {
+            auto files = folder.findChildFiles(juce::File::findFiles, false);
+            files.removeFirstMatchingValue(packageJson);
+            return files;
+        };
+        auto folders = unpacked.findChildFiles(juce::File::findDirectories, false);
+        folders.sort();
+        const auto tutorialsAtTop = tutorialFilesIn(unpacked);
+
+        layout.bundle = tutorialsAtTop.isEmpty() && (layout.packageJson != juce::File() || folders.size() >= 2);
+        if (layout.bundle)
+        {
+            for (const auto& folder : folders)
+            {
+                const auto inFolder = tutorialFilesIn(folder);
+                if (inFolder.size() == 1)
+                    layout.tutorialFiles.push_back(inFolder.getFirst());
+                else
+                    setProblems.push_back({ Diagnostic::Severity::error, folder.getFileName(), "packageInvalid",
+                                            inFolder.isEmpty() ? text("Der Ordner enthält keine Tutorial-Datei (*.tutorial.json): in einem Paket mit mehreren Tutorials hat jedes seinen Ordner.")
+                                                               : text("Mehr als eine Tutorial-Datei im Ordner: jedes Tutorial eines Pakets hat seinen eigenen Ordner.") });
+            }
+            if (layout.tutorialFiles.empty() && setProblems.empty())
+                setProblems.push_back({ Diagnostic::Severity::error, "", "packageInvalid", text("Keine Tutorial-Datei (*.tutorial.json) im Archiv.") });
+            for (const auto& file : others(unpacked))
+                setProblems.push_back({ Diagnostic::Severity::warning, file.getFileName(), "unusedFile",
+                                        text("Oben im Paket gehört nur „package.json“ dazu; diese Datei wird nicht übernommen.") });
+            return ! layout.tutorialFiles.empty();
+        }
+        auto top = unpacked;
+        auto found = tutorialsAtTop;
+        if (found.isEmpty() && others(unpacked).isEmpty() && folders.size() == 1)
+        {
+            top = folders.getFirst();
+            found = tutorialFilesIn(top);
+        }
         if (found.size() != 1)
         {
-            packageError(package, found.isEmpty() ? text("Keine Tutorial-Datei (*.tutorial.json) oben im Archiv.")
-                                                  : text("Mehr als eine Tutorial-Datei oben im Archiv: ein Paket enthält genau ein Tutorial."));
-            return {};
+            packageError(error, found.isEmpty() ? text("Keine Tutorial-Datei (*.tutorial.json) oben im Archiv.")
+                                                : text("Mehr als eine Tutorial-Datei oben im Archiv: für mehrere Tutorials hat jedes einen eigenen Ordner."));
+            return false;
         }
-        return found.getFirst();
+        layout.tutorialFiles.push_back(found.getFirst());
+        return true;
+    }
+
+    /** "package.json": {"format": 1, "title": Text, "description": Text (optional)}. */
+    void readPackageJson(const juce::File& file, PackageSet& set)
+    {
+        const auto fail = [&](const juce::String& message)
+        {
+            set.diagnostics.push_back({ Diagnostic::Severity::error, packageJsonName, "packageInvalid", message });
+        };
+        juce::var root;
+        if (const auto parsed = juce::JSON::parse(file.loadFileAsString(), root); parsed.failed() || ! root.isObject())
+            return fail(text("„package.json“ ist kein JSON-Objekt."));
+        const auto* object = root.getDynamicObject();
+        for (const auto& property : object->getProperties())
+            if (property.name.toString() != "format" && property.name.toString() != "title" && property.name.toString() != "description")
+                return fail(text("„package.json“: das Feld „") + property.name.toString() + text("“ gibt es nicht (erlaubt: format, title, description)."));
+        if (! object->hasProperty("format") || static_cast<int>(object->getProperty("format")) != 1 || ! object->getProperty("format").isInt())
+            return fail(text("„package.json“: „format“ muss 1 sein."));
+        if (! object->getProperty("title").isString() || object->getProperty("title").toString().trim().isEmpty())
+            return fail(text("„package.json“: „title“ fehlt oder ist leer."));
+        if (object->hasProperty("description") && ! object->getProperty("description").isString())
+            return fail(text("„package.json“: „description“ muss Text sein."));
+        set.title = object->getProperty("title").toString().trim();
+        set.description = object->getProperty("description").toString().trim();
     }
 
     /** Every file the tutorial names, absolute. */
@@ -165,31 +239,10 @@ int Package::errors() const noexcept
     return static_cast<int>(std::count_if(diagnostics.begin(), diagnostics.end(), [](const Diagnostic& d) { return d.isError(); }));
 }
 
-Package readPackage(const juce::File& source, const juce::File& scratch)
+Package checkTutorial(const juce::File& tutorialFile, bool inArchive)
 {
     Package package;
-    if (! source.existsAsFile())
-    {
-        problem(package, Diagnostic::Severity::error, "", "fileNotFound", text("Datei nicht gefunden: ") + source.getFullPathName());
-        return package;
-    }
-    if (isTutorialPackage(source))
-    {
-        const auto into = scratch.getNonexistentChildFile("package", "", false);
-        into.createDirectory();
-        if (! unpack(source, into, package))
-            return package;
-        package.tutorialFile = findTutorialFile(into, package);
-        if (package.tutorialFile == juce::File())
-            return package;
-    }
-    else if (isTutorialFile(source))
-        package.tutorialFile = source;
-    else
-    {
-        packageError(package, text("Weder eine Tutorial-Datei (*.tutorial.json) noch ein Paket (*.tutorial.zip): ") + source.getFileName());
-        return package;
-    }
+    package.tutorialFile = tutorialFile;
     package.root = package.tutorialFile.getParentDirectory();
 
     // The tutorial in its own language: everything about it.
@@ -243,21 +296,146 @@ Package readPackage(const juce::File& source, const juce::File& scratch)
     }
 
     // In an archive, whatever the tutorial does not name is left out.
-    if (isTutorialPackage(source))
+    if (inArchive)
         for (const auto& file : package.root.findChildFiles(juce::File::findFiles, true))
-            if (const auto relative = relativeTo(file, package.root); ! package.files.contains(relative))
+            if (const auto relative = relativeTo(file, package.root); ! package.files.contains(relative) && relative != packageJsonName)
                 problem(package, Diagnostic::Severity::warning, relative, "unusedFile",
                         text("Das Tutorial nennt diese Datei nicht; sie wird nicht übernommen."));
     return package;
 }
 
-juce::Result writePackage(const Package& package, const juce::File& archive)
+int PackageSet::errors() const noexcept
 {
-    if (! package.ok())
-        return juce::Result::fail(text("Das Tutorial hat Fehler; erst --tutorial-check."));
+    auto count = static_cast<int>(std::count_if(diagnostics.begin(), diagnostics.end(), [](const Diagnostic& d) { return d.isError(); }));
+    for (const auto& tutorial : tutorials)
+        count += tutorial.errors();
+    return count;
+}
+
+bool PackageSet::catalogTooNew() const noexcept
+{
+    return std::any_of(tutorials.begin(), tutorials.end(), [](const Package& p) { return p.catalogTooNew; });
+}
+
+namespace
+{
+    /** A folder of tutorial files: those at its top, else one from each folder directly in it. */
+    juce::Array<juce::File> tutorialFilesOfFolder(const juce::File& folder)
+    {
+        auto files = tutorialFilesIn(folder);
+        if (files.isEmpty())
+        {
+            auto folders = folder.findChildFiles(juce::File::findDirectories, false);
+            folders.sort();
+            for (const auto& sub : folders)
+                files.addArray(tutorialFilesIn(sub));
+        }
+        files.sort();
+        return files;
+    }
+
+    void addSource(PackageSet& set, const juce::File& source, const juce::File& scratch)
+    {
+        const auto fail = [&set](const juce::String& path, const juce::String& code, const juce::String& message)
+        {
+            set.diagnostics.push_back({ Diagnostic::Severity::error, path, code, message });
+        };
+        if (source.isDirectory())
+        {
+            const auto files = tutorialFilesOfFolder(source);
+            if (files.isEmpty())
+                fail(source.getFullPathName(), "packageInvalid", text("Keine Tutorial-Datei (*.tutorial.json) im Ordner."));
+            for (const auto& file : files)
+                set.tutorials.push_back(checkTutorial(file, false));
+            if (source.getChildFile(packageJsonName).existsAsFile() && set.title.isEmpty())
+                readPackageJson(source.getChildFile(packageJsonName), set);
+            return;
+        }
+        if (! source.existsAsFile())
+            return fail("", "fileNotFound", text("Datei nicht gefunden: ") + source.getFullPathName());
+        if (isTutorialFile(source))
+        {
+            set.tutorials.push_back(checkTutorial(source, false));
+            return;
+        }
+        if (! isTutorialPackage(source))
+            return fail("", "packageInvalid", text("Weder eine Tutorial-Datei (*.tutorial.json) noch ein Paket (*.tutorial.zip): ") + source.getFileName());
+
+        Package unpackError; // collects what goes wrong before any tutorial is known
+        const auto into = scratch.getNonexistentChildFile("package", "", false);
+        into.createDirectory();
+        Layout layout;
+        if (! unpack(source, into, unpackError) || ! findLayout(into, unpackError, layout, set.diagnostics))
+        {
+            for (const auto& diagnostic : unpackError.diagnostics)
+                set.diagnostics.push_back(diagnostic);
+            return;
+        }
+        set.bundle = set.bundle || layout.bundle;
+        if (layout.packageJson != juce::File())
+            readPackageJson(layout.packageJson, set);
+        for (const auto& file : layout.tutorialFiles)
+            set.tutorials.push_back(checkTutorial(file, true));
+    }
+} // namespace
+
+PackageSet readPackages(const juce::Array<juce::File>& sources, const juce::File& scratch)
+{
+    PackageSet set;
+    for (const auto& source : sources)
+        addSource(set, source, scratch);
+    // One id may appear only once: the folder of an imported tutorial is named by it.
+    std::set<juce::String> seen;
+    for (const auto& tutorial : set.tutorials)
+        if (tutorial.id.isNotEmpty() && ! seen.insert(tutorial.id).second)
+            set.diagnostics.push_back({ Diagnostic::Severity::error, "", "duplicateId",
+                                        text("Die Kennung „") + tutorial.id + text("“ kommt in mehreren Tutorials des Pakets vor.") });
+    return set;
+}
+
+PackageSet readPackages(const juce::File& source, const juce::File& scratch)
+{
+    return readPackages(juce::Array<juce::File> { source }, scratch);
+}
+
+Package readPackage(const juce::File& source, const juce::File& scratch)
+{
+    auto set = readPackages(source, scratch);
+    if (set.tutorials.size() == 1)
+    {
+        auto package = std::move(set.tutorials.front());
+        for (auto& diagnostic : set.diagnostics)
+            package.diagnostics.push_back(std::move(diagnostic));
+        return package;
+    }
+    Package package;
+    package.diagnostics = std::move(set.diagnostics);
+    if (! set.tutorials.empty())
+        problem(package, Diagnostic::Severity::error, "", "packageInvalid", text("Das Paket enthält mehrere Tutorials."));
+    return package;
+}
+
+juce::Result writePackages(const PackageSet& set, const juce::File& archive)
+{
+    if (! set.ok())
+        return juce::Result::fail(text("Das Paket hat Fehler; erst --tutorial-check."));
+    const auto single = set.tutorials.size() == 1 && set.title.isEmpty();
+    juce::TemporaryFile packageJson;
     juce::ZipFile::Builder builder;
-    for (const auto& relative : package.files)
-        builder.addFile(package.root.getChildFile(relative), 9, relative);
+    for (const auto& package : set.tutorials)
+        for (const auto& relative : package.files)
+            builder.addFile(package.root.getChildFile(relative), 9, single ? relative : package.id + "/" + relative);
+    if (! single && set.title.isNotEmpty())
+    {
+        auto* object = new juce::DynamicObject();
+        object->setProperty("format", 1);
+        object->setProperty("title", set.title);
+        if (set.description.isNotEmpty())
+            object->setProperty("description", set.description);
+        if (! packageJson.getFile().replaceWithText(juce::JSON::toString(juce::var(object))))
+            return juce::Result::fail(text("Das Archiv lässt sich nicht schreiben: ") + archive.getFullPathName());
+        builder.addFile(packageJson.getFile(), 9, packageJsonName);
+    }
     archive.getParentDirectory().createDirectory();
     juce::TemporaryFile temporary(archive);
     {
@@ -269,42 +447,106 @@ juce::Result writePackage(const Package& package, const juce::File& archive)
                                                          : juce::Result::fail(text("Das Archiv lässt sich nicht schreiben: ") + archive.getFullPathName());
 }
 
+juce::Result writePackage(const Package& package, const juce::File& archive)
+{
+    PackageSet set;
+    set.tutorials.push_back(package);
+    return writePackages(set, archive);
+}
+
+std::vector<ImportPlanEntry> importPlan(const PackageSet& set, const std::function<std::optional<int>(const juce::String&)>& installed)
+{
+    std::vector<ImportPlanEntry> plan;
+    for (const auto& package : set.tutorials)
+    {
+        ImportPlanEntry entry;
+        entry.id = package.id;
+        entry.title = package.title;
+        entry.version = package.version;
+        if (const auto version = installed(package.id))
+        {
+            entry.replaces = true;
+            entry.replacedVersion = *version;
+        }
+        plan.push_back(std::move(entry));
+    }
+    return plan;
+}
+
 juce::File installedFolder(const juce::File& userFolder, const juce::String& id)
 {
     return userFolder.getChildFile(id);
 }
 
-juce::Result installPackage(const Package& package, const juce::File& userFolder)
+juce::Result installPackages(const PackageSet& set, const juce::File& userFolder)
 {
-    if (! package.ok())
-        return juce::Result::fail(text("Das Tutorial hat Fehler und wird nicht importiert."));
-    // Copied beside the target first (hidden, so no scan sees it half done), then swapped in.
-    const auto target = installedFolder(userFolder, package.id);
-    const auto staging = userFolder.getChildFile(".importing-" + package.id);
-    staging.deleteRecursively();
-    if (! staging.createDirectory())
-        return juce::Result::fail(text("Der Ordner lässt sich nicht anlegen: ") + staging.getFullPathName());
-    for (const auto& relative : package.files)
+    if (! set.ok())
+        return juce::Result::fail(text("Das Paket hat Fehler und wird nicht importiert."));
+    // Everything is copied beside the targets first (hidden, so no scan sees it half done); only then are they swapped in.
+    const auto stagingOf = [&](const Package& package) { return userFolder.getChildFile(".importing-" + package.id); };
+    const auto backupOf = [&](const Package& package) { return userFolder.getChildFile(".replaced-" + package.id); };
+    const auto cleanStaging = [&]
     {
-        const auto to = staging.getChildFile(relative);
-        to.getParentDirectory().createDirectory();
-        if (! package.root.getChildFile(relative).copyFileTo(to))
+        for (const auto& package : set.tutorials)
+            stagingOf(package).deleteRecursively();
+    };
+    for (const auto& package : set.tutorials)
+    {
+        const auto staging = stagingOf(package);
+        staging.deleteRecursively();
+        if (! staging.createDirectory())
         {
-            staging.deleteRecursively();
-            return juce::Result::fail(text("Die Datei lässt sich nicht kopieren: ") + relative);
+            cleanStaging();
+            return juce::Result::fail(text("Der Ordner lässt sich nicht anlegen: ") + staging.getFullPathName());
+        }
+        for (const auto& relative : package.files)
+        {
+            const auto to = staging.getChildFile(relative);
+            to.getParentDirectory().createDirectory();
+            if (! package.root.getChildFile(relative).copyFileTo(to))
+            {
+                cleanStaging();
+                return juce::Result::fail(text("Die Datei lässt sich nicht kopieren: ") + package.id + "/" + relative);
+            }
         }
     }
-    if (target.exists() && ! target.deleteRecursively())
+    std::vector<const Package*> swapped;
+    const auto rollBack = [&]
     {
-        staging.deleteRecursively();
-        return juce::Result::fail(text("Das bisherige Tutorial lässt sich nicht ersetzen: ") + target.getFullPathName());
-    }
-    if (! staging.moveFileTo(target))
+        for (const auto* package : swapped)
+        {
+            installedFolder(userFolder, package->id).deleteRecursively();
+            if (backupOf(*package).isDirectory())
+                backupOf(*package).moveFileTo(installedFolder(userFolder, package->id));
+        }
+        cleanStaging();
+    };
+    for (const auto& package : set.tutorials)
     {
-        staging.deleteRecursively();
-        return juce::Result::fail(text("Der Ordner lässt sich nicht anlegen: ") + target.getFullPathName());
+        const auto target = installedFolder(userFolder, package.id);
+        backupOf(package).deleteRecursively();
+        if (target.exists() && ! target.moveFileTo(backupOf(package)))
+        {
+            rollBack();
+            return juce::Result::fail(text("Das bisherige Tutorial lässt sich nicht ersetzen: ") + target.getFullPathName());
+        }
+        swapped.push_back(&package);
+        if (! stagingOf(package).moveFileTo(target))
+        {
+            rollBack();
+            return juce::Result::fail(text("Der Ordner lässt sich nicht anlegen: ") + target.getFullPathName());
+        }
     }
+    for (const auto& package : set.tutorials)
+        backupOf(package).deleteRecursively();
     return juce::Result::ok();
+}
+
+juce::Result installPackage(const Package& package, const juce::File& userFolder)
+{
+    PackageSet set;
+    set.tutorials.push_back(package);
+    return installPackages(set, userFolder);
 }
 
 bool isRemovable(const juce::File& tutorialFile, const juce::File& userFolder)
@@ -345,6 +587,37 @@ juce::var packageReport(const juce::File& source, const Package& package)
     for (const auto& diagnostic : package.diagnostics)
         diagnostics.add(diagnostic.toVar());
     result->setProperty("diagnostics", diagnostics);
+    return juce::var(result);
+}
+
+juce::var packageSetReport(const juce::File& source, const PackageSet& set)
+{
+    juce::Array<juce::var> diagnostics;
+    for (const auto& diagnostic : set.diagnostics)
+        diagnostics.add(diagnostic.toVar());
+    if (set.tutorials.size() == 1 && set.title.isEmpty())
+    {
+        auto report = packageReport(source, set.tutorials.front());
+        if (! set.diagnostics.empty())
+        {
+            auto all = report.getProperty("diagnostics", {});
+            if (auto* list = all.getArray())
+                list->addArray(diagnostics);
+            report.getDynamicObject()->setProperty("diagnostics", all);
+            report.getDynamicObject()->setProperty("valid", set.ok());
+        }
+        return report;
+    }
+    auto* result = new juce::DynamicObject();
+    result->setProperty("file", source.getFullPathName());
+    result->setProperty("title", set.title);
+    result->setProperty("description", set.description);
+    result->setProperty("valid", set.ok());
+    result->setProperty("diagnostics", diagnostics);
+    juce::Array<juce::var> tutorials;
+    for (const auto& package : set.tutorials)
+        tutorials.add(packageReport(package.tutorialFile, package));
+    result->setProperty("tutorials", tutorials);
     return juce::var(result);
 }
 } // namespace tutorial

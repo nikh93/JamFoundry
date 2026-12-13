@@ -177,7 +177,7 @@
         }
       ],
       "manual": {
-        "section": "Send-Effekte (Return-Spuren A–D)"
+        "section": "send-effekte-return-spuren-a-d"
       },
       "lostIf": {
         "type": "compare",
@@ -268,7 +268,7 @@
         }
       ],
       "manual": {
-        "section": "Jam-Track erstellen"
+        "section": "jam-track-erstellen"
       },
       "solution": [
         {

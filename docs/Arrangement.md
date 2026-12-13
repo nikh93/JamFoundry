@@ -9,7 +9,7 @@ Aufbau der Oberfläche:
 - **Bearbeitungsleiste**: Werkzeuge Zeiger, Schere, Stretch, Raster, Zoom, Rückgängig/Wiederholen, rechts Import und Export.
 - **Spurspalte**: „+ Spur“ legt Audio-, Drum-, MIDI- oder Return-Spuren an; dieselbe Liste steht per Rechtsklick in die Spurfläche unter **Neue Spur**. Jeder Spurkopf zeigt Name, Aufnahme-Scharfschaltung, Mute, Solo, Quelle mit Abhören (Kopfhörer), FX und SEND, Lautstärke, Panorama und Pegel. Alle Buttons erklären sich per Tooltip.
 
-## Spuren und Eingänge
+## Spuren und Eingänge <!-- id: spuren-und-eingaenge -->
 
 Jede Spur hat eine Aufnahmequelle (Auswahlfeld im Spurkopf):
 
@@ -23,7 +23,7 @@ Mehrere Eingänge aktivierst du in den Audio-Einstellungen (Zahnrad oder Geräte
 Spurkopf: **●** scharf schalten · **M** Stumm · **S** Solo · **FX** eigene Effektkette · **IN** Eingang abhören · Lautstärke · Panorama · Pegelanzeige.
 Rechtsklick auf den Spurkopf: Umbenennen, Farbe, Spur-Effekte, Spur exportieren, Spur löschen.
 
-## Aufnehmen
+## Aufnehmen <!-- id: aufnehmen -->
 
 1. Spur(en) scharf schalten (●). Ist keine Spur scharf, wird die ausgewählte Spur für diese Aufnahme genommen und danach wieder freigegeben.
 2. **REC** oder **F9**. Mit dem **Vorzähler** zählt das Metronom einen Takt vor.
@@ -35,7 +35,7 @@ Rechtsklick auf den Spurkopf: Umbenennen, Farbe, Spur-Effekte, Spur exportieren,
 - Liegen Takes trotzdem leicht daneben: **Zahnrad → Ordner & Programme → Aufnahme-Latenz**.
 - Neue Takes überschreiben den darunterliegenden Bereich. **Strg+Z** stellt ihn wieder her.
 
-### Einfach losspielen: der erste Loop bestimmt Tempo und Takte
+### Einfach losspielen: der erste Loop bestimmt Tempo und Takte <!-- id: einfach-losspielen-der-erste-loop-bestimmt-tempo-und-takte -->
 
 In einem leeren Projekt (noch keine Clips, Akkorde oder Songteile), mit ausgeschaltetem Metronom und ohne von Hand gesetztes Tempo steht im Display **AUTO** statt BPM. Dann gilt:
 
@@ -49,7 +49,7 @@ In einem leeren Projekt (noch keine Clips, Akkorde oder Songteile), mit ausgesch
 - Mit Metronom, einem getippten Tempo oder einem eingeschalteten Loop wird wie gewohnt im Raster aufgenommen. Aufnahmen unter einer halben Sekunde oder über zwei Minuten bleiben gewöhnliche Takes ohne Loop.
 - Die Erkennung ist eine Schätzung: Sie bevorzugt mittlere Tempi und 1, 2, 4 oder 8 Takte. Halbes oder doppeltes Tempo korrigierst du mit **zählt als**.
 
-### Loop-Aufnahme mit Takes
+### Loop-Aufnahme mit Takes <!-- id: loop-aufnahme-mit-takes -->
 
 Loop einschalten (**Strg+L**, Bereich in der Loop-Spur über dem Lineal ziehen) und aufnehmen (**F9**): Der Loop läuft weiter und jede Runde wird ein **Take**. Nach dem Stopp liegt ein Clip über dem Loop-Bereich, der den zuletzt vollständig gespielten Take abspielt.
 
@@ -60,7 +60,7 @@ Loop einschalten (**Strg+L**, Bereich in der Loop-Spur über dem Lineal ziehen) 
 - Steht die Abspielposition außerhalb des Loops, beginnen Wiedergabe und Aufnahme am Loop-Anfang (mit Vorzähler einen Takt davor). Innerhalb des Loops beginnen sie an der Abspielposition; diese angefangene erste Runde wird kein Take, ebenso eine letzte Runde unter einer halben Loop-Länge. Wird die Aufnahme bei laufender Wiedergabe vor dem Loop gestartet, bleibt der Vorlauf ein eigener Clip.
 - Alle Takes liegen in derselben Aufnahmedatei; Wechseln kostet nichts und ist rückgängig machbar. Takes werden mit dem Projekt gespeichert.
 
-## Effekte pro Spur (NAM, IR, EQ, Graphic EQ, Effekte, VST3)
+## Effekte pro Spur (NAM, IR, EQ, Graphic EQ, Effekte, VST3) <!-- id: effekte-pro-spur -->
 
 **FX** im Spurkopf öffnet die Effektkette der Spur. Jede Spur ist unabhängig einstellbar:
 
@@ -73,7 +73,7 @@ Rig-Spuren nehmen das Live-Rig auf. Ihre eigene Kette wirkt dort zusätzlich als
 
 **Was wirkt bei der Wiedergabe?** Nur die Kette der Spur selbst. Das Live-Rig (oben im Tab RIG) verarbeitet ausschließlich das, was gerade am Eingang hereinkommt; Aufnahmen laufen nie noch einmal hindurch. Bei einer Rig-Spur ist der Live-Sound schon in der Aufnahme enthalten: Ein Wah, das beim Einspielen aus war, lässt sich danach nicht mehr über das Rig hinzuschalten – auch kein anderer Rig-Effekt. Wer den Sound nachträglich ändern will, nimmt die Gitarre trocken auf (Audio-Spur mit Eingang, Insert) und baut den Sound in der Spurkette, z. B. mit **Live-Rig übernehmen** – oder spielt sie per Re-Amping erneut durch das Live-Rig.
 
-### Re-Amping
+### Re-Amping <!-- id: re-amping -->
 
 Rechtsklick auf eine Audio-Spur → **Re-Amp: ins Live-Rig spielen**. Bei der Wiedergabe spielt die Spur dann statt der Gitarre durch das Live-Rig: Wah per Maus, Amp, Plugins, Sounds – alles lässt sich live verändern. Eine scharfgeschaltete Rig-Spur nimmt das Ergebnis auf, mit Loop auch als mehrere Takes.
 
@@ -85,7 +85,7 @@ Rechtsklick auf eine Audio-Spur → **Re-Amp: ins Live-Rig spielen**. Bei der Wi
 
 Die Spurkette bearbeitet Clips und das Drum-Instrument einer Drum-Spur gleichermaßen und arbeitet in Stereo: Ausgeschaltete eingebaute Effekte lassen das Stereobild durch, eingeschaltete eingebaute Effekte sind mono, VST3-Plugins stereo. Return-Spuren erhalten so auch das Panorama der sendenden Spuren.
 
-## Send-Effekte (Return-Spuren A–D)
+## Send-Effekte (Return-Spuren A–D) <!-- id: send-effekte-return-spuren-a-d -->
 
 Statt jeder Spur einen eigenen Hall zu geben, teilen sich mehrere Spuren einen Effekt. Das klingt zusammenhängender und spart Rechenleistung.
 
@@ -96,7 +96,7 @@ Statt jeder Spur einen eigenen Hall zu geben, teilen sich mehrere Spuren einen E
 - Return-Spuren haben Lautstärke, Panorama, Mute, Solo und Pegelanzeige. Sie nehmen keine Clips auf. Beim Solo einer anderen Spur bleiben sie hörbar, so bleibt der Hall der Solo-Spur erhalten.
 - Beim Export enthält der Mix die Returns. Bei Stems bekommt jede Return-Spur eine eigene Datei mit dem Effektanteil, die normalen Spuren sind dann trocken.
 
-## Spuren einfrieren (Freeze)
+## Spuren einfrieren (Freeze) <!-- id: spuren-einfrieren-freeze -->
 
 Eine eingefrorene Spur spielt eine fertige Datei statt Amp, Effekten oder Instrument und kostet so gut wie keine Rechenleistung. Der Spurkopf zeigt dann ❄.
 
@@ -132,7 +132,7 @@ Von Hand, für jede Spur außer Returns:
 - **In Audio umwandeln** ersetzt die Clips durch das Ergebnis und schaltet die Kette aus. Die Einstellungen bleiben dabei erhalten.
 - Return-Spuren lassen sich nicht einfrieren.
 
-## Kompressor
+## Kompressor <!-- id: kompressor -->
 
 Im Effekt-Rack (Live-Rig und jede Spur- bzw. Return-Kette) gibt es die Karte **KOMPRESSOR** mit Threshold, Ratio, Attack, Release, Knee, Makeup und Mix.
 
@@ -140,7 +140,7 @@ Im Effekt-Rack (Live-Rig und jede Spur- bzw. Return-Kette) gibt es die Karte **K
 - Vorgaben: **Sanft** (2,5:1), **Clean Sustain** (Pedal), **Funk Squash** (12:1, schnell) und **Parallel** (Mix 45 % für New-York-Kompression).
 - Technik: Feed-Forward, Peak-Detektor über alle Kanäle, Soft Knee, Attack/Release auf der Gainreduktion in dB.
 
-## Wah-Pedal mit Maussteuerung
+## Wah-Pedal mit Maussteuerung <!-- id: wah-pedal-mit-maussteuerung -->
 
 Im Effekt-Rack gibt es die Karte **WAH-PEDAL**: ein klassisches Wah wie Cry Baby oder Vox. Es ist ein resonanter Bandpass, der beim Durchtreten exponentiell von **HEEL** (dunkel) nach **TOE** (hell) wandert. In der Kette sitzt es nach dem Kompressor (Stellung „vor Amp“) und vor Drive und NAM-Amp.
 
@@ -150,7 +150,7 @@ Im Effekt-Rack gibt es die Karte **WAH-PEDAL**: ein klassisches Wah wie Cry Baby
 - Vorgaben: **Cry Baby** (350–2200 Hz), **Vox** (450–1800 Hz), **Bass-Wah** (180–1100 Hz) und **Fester Wah** (ohne Maus, halb getreten).
 - Die Maussteuerung wirkt auf das Live-Rig, auch während der Aufnahme im Arrangement, und auf jede Spurkette, in der beim Wah **MAUS** eingeschaltet ist (bei der Wiedergabe hörbar). Die Taste W schaltet nur das Live-Rig um.
 
-## Tastenkürzel
+## Tastenkürzel <!-- id: tastenkuerzel -->
 
 Das Tastatur-Symbol oben rechts in der Kopfzeile oder **F1** öffnet die Übersicht aller Befehle, nach Bereich sortiert.
 
@@ -160,7 +160,7 @@ Das Tastatur-Symbol oben rechts in der Kopfzeile oder **F1** öffnet die Übersi
 - Ohne Standardtaste und frei belegbar sind z. B. Metronom, Vorzähler, In Audio umwandeln und Sends.
 - Die Mausgesten stehen unten in der Übersicht, sie sind fest.
 
-## Bearbeiten
+## Bearbeiten <!-- id: bearbeiten -->
 
 | Aktion | Bedienung |
 | --- | --- |
@@ -183,14 +183,14 @@ Wiederholungen sind eigene Clips auf derselben Aufnahmedatei: Jede lässt sich e
 Rechtsklick auf einen Clip → **Eigenschaften …** enthält neben Gain die Time-Stretch-Vorgaben (50 % … 200 %, **An ganze Takte anpassen**) und **Transponieren** (Tonhöhe ohne Tempoänderung, −12 … +12 Halbtöne); beides gilt für alle ausgewählten Clips.
 Beides rechnet die Rubber Band Library (R3-Engine, Offline-Modus) im Hintergrund. Bis das Ergebnis fertig ist, hörst du eine Varispeed-Vorschau und im Clip steht „Rubber Band rechnet …“.
 
-## Zoom und Navigation
+## Zoom und Navigation <!-- id: zoom-und-navigation -->
 
 - **Strg + Mausrad**: horizontal zoomen um die Mausposition, auch per Touchpad-Pinch, **Strg + / Strg -** oder die Lupen-Buttons. Der dritte Zoom-Button bzw. **Z** zeigt das ganze Arrangement.
 - **Mausrad**: Spuren scrollen · **Shift + Mausrad**: horizontal scrollen · **Alt + Mausrad**: Spurhöhe.
 - Klick ins Takt-Lineal oder in eine freie Fläche setzt die Abspielposition. **Pos1** springt zum Anfang. **Stop** zweimal = zurück zum Anfang. **F** schaltet das Mitlaufen der Ansicht an/aus.
 - Raster (1 Takt … 1/32 oder aus), Tempo (BPM-Feld: klicken und tippen, nach oben/unten ziehen oder Mausrad), Taktart, Metronom.
 
-## Loop
+## Loop <!-- id: loop -->
 
 Über dem Takt-Lineal liegt die **Loop-Spur**. Fährt die Maus darüber, steht dort, was geht; solange ein Loop an ist, klappt unter der Werkzeugleiste die **Loop-Leiste** auf und erklärt in einer Zeile, was zu dem passt, was du gerade tust. Das **?** rechts blendet diese Erklärungen aus und wieder ein.
 
@@ -213,12 +213,12 @@ Beides rechnet die Rubber Band Library (R3-Engine, Offline-Modus) im Hintergrund
 - **Rückgängig lässt den Loop in Ruhe:** Strg+Z nimmt Bearbeitungen zurück, ohne den Übungsbereich zu verstellen – außer der Schritt selbst hat ihn bewegt (freier Loop, Tempo aus dem Loop, Mitwandern).
 - Play außerhalb des Loops springt an den Loop-Anfang. Während einer Aufnahme läuft der Loop weiter (jede Runde ein Take) und lässt sich nicht verändern.
 
-### Loop, Tempo und Takte
+### Loop, Tempo und Takte <!-- id: loop-tempo-und-takte -->
 
 - **Nur Audio im Projekt** (keine Akkorde, Drum- oder MIDI-Clips): Der Loop darf das Tempo bestimmen. **zählt als N Takte** in der Loop-Leiste (oder Rechtsklick → **Tempo aus dem Loop**) stellt das Tempo so, dass der Loop genau N Takte lang ist, und schiebt alles so, dass er auf einem Taktstrich beginnt. Die Aufnahmen bleiben unverändert. Ändert man danach Tempo oder Taktart, bleibt der Loop auf der Aufnahme liegen.
 - **Mit Akkorden, Drums oder MIDI:** Das Tempo führt. Bei einer Tempo- oder Taktartänderung behält der Loop seine Takte (er bleibt z. B. Takt 5–8); die Auswahl **zählt als** entfällt.
 
-## Import
+## Import <!-- id: import -->
 
 **Import** (**Strg+I**) oder Dateien per Drag & Drop auf die Timeline ziehen. Mehrere Dateien landen auf neuen Spuren.
 
@@ -227,7 +227,7 @@ Beides rechnet die Rubber Band Library (R3-Engine, Offline-Modus) im Hintergrund
 
 FFmpeg wird nicht mitgeliefert. JamFoundry findet `ffmpeg.exe` neben `JamFoundry.exe`, in einem Unterordner `ffmpeg\` bzw. `ffmpeg\bin\`, im `PATH` oder über **Zahnrad → Ordner & Programme → FFmpeg**.
 
-## Export
+## Export <!-- id: export -->
 
 **Bereich:** Das Menü **Export** fragt zuerst, was exportiert wird – für Mix, Stems, einzelne Spuren und MIDI: **Ganzer Song**, **Loop-Bereich** (der Loop, wie er beim Export steht) oder **Eigener Bereich**. Nur beim eigenen Bereich erscheint unter den Spuren der Balken **EXPORT-BEREICH**: Anfang und Ende ziehen (Mauszeiger ↔), die Mitte verschiebt den Bereich, außerhalb des Balkens ziehen legt einen neuen an; alles rastet am Raster ein (Alt: frei). Doppelklick = wieder ganzer Song, der Balken verschwindet. Der Bereich wird mit dem Projekt gespeichert.
 
@@ -246,7 +246,7 @@ Die Effektketten der Spuren (Insert) und der Return-Spuren werden mitgerendert. 
 
 Während des Exports ersetzt ein Fortschrittsbalken die Buttons Import/Export (bei MP3, AAC und Opus folgt „Konvertiere …“ mit FFmpeg). **Abbrechen** stoppt den Export und löscht die angefangenen Dateien.
 
-## Projekte
+## Projekte <!-- id: projekte -->
 
 - Ein Projekt ist ein Ordner mit `Name.tonproj` (XML) und dem Unterordner `Audio/` für Aufnahmen und extrahierte Audiodateien. Importierte WAV- und FLAC-Dateien außerhalb des Projekts werden dort abgespielt, wo sie liegen.
 - Das Projekt speichert alle Spuren so, wie sie sind (Clips, Takes, Fades, Mixer, Sends, Spur-Effekte, Instrumente, Drum- und Jam-Track-Einstellungen), dazu Tempo, Loop, Akkorde, Songteile und Export-Bereich.
@@ -259,7 +259,7 @@ Während des Exports ersetzt ein Fortschrittsbalken die Buttons Import/Export (b
 - `JamFoundry.exe Pfad\zum\Projekt.tonproj` öffnet ein Projekt direkt, z. B. per Dateizuordnung.
 - Ändert sich die Samplerate des Audiogeräts, bleiben die musikalischen Positionen erhalten und das Audio wird neu geladen.
 
-## Akkorde (Lead-Sheet)
+## Akkorde (Lead-Sheet) <!-- id: akkorde-lead-sheet -->
 
 Die Leiste über dem Lineal hat zwei Zeilen: oben die **SONGTEILE**, darunter die **AKKORDE** – pro Takt ein Akkord oder pro halbem Takt zwei.
 
@@ -271,7 +271,7 @@ Die Leiste über dem Lineal hat zwei Zeilen: oben die **SONGTEILE**, darunter di
 - Grundton und Bass werden großgeschrieben (`am` → `Am`, `c/e` → `C/E`); H ist der deutsche Name für B, beide werden akzeptiert. Nicht erkannte Namen erscheinen rot.
 - Akkorde hängen an Takten, nicht an Sekunden: Bei Tempowechseln bleiben sie auf ihrem Takt. Sie werden mit dem Projekt gespeichert, jede Änderung lässt sich rückgängig machen.
 
-## Akkordfolgen-Editor und Bibliothek
+## Akkordfolgen-Editor und Bibliothek <!-- id: akkordfolgen-editor-und-bibliothek -->
 
 Rechtsklick in die Akkordleiste → **Akkordfolgen-Editor & Bibliothek …** (oder Klick auf „AKKORDE · Editor …“ links). Der Editor arbeitet mit den **Songteilen** der Leiste: eine Folge über einen Taktbereich, die dort wiederholt wird – z. B. „Strophe“ Takt 1–8 und „Refrain“ Takt 9–16. So muss man nichts doppelt eintippen.
 
@@ -295,7 +295,7 @@ Rechtsklick in die Akkordleiste → **Akkordfolgen-Editor & Bibliothek …** (od
 | Harmonisch Moll | i–V · i–iv–V–i · Andalusische Kadenz i–bVII–bVI–V · i–bVI–V–i · iiø7–V7–i · Flamenco 8 Takte | V7–i · iv V–i · iiø7 V7–i · Trugschluss V–bVI |
 | Melodisch Moll | i(maj7)–IV7 · i–IV · i(maj7)–ii7–V7–i(maj7) · i–bIII+–IV–V | V7–i · IV7 V7–i · ii7 V7–i |
 
-## Drum-Arrangement: Editor und Groove-Bibliothek
+## Drum-Arrangement: Editor und Groove-Bibliothek <!-- id: drum-arrangement-editor-und-groove-bibliothek -->
 
 Rechtsklick auf den Kopf einer Drum-Spur (oder in ihre Spur) → **Drum-Arrangement: Editor & Groove-Bibliothek …**, oder der Knopf **Drum-Arrangement …** oben im Drumcomputer – das Gegenstück zum Akkordfolgen-Editor.
 
@@ -306,7 +306,7 @@ Rechtsklick auf den Kopf einer Drum-Spur (oder in ihre Spur) → **Drum-Arrangem
 - Patterns aus der Bibliothek, die über die acht Plätze A–H hinausgehen, erreicht man im Drumcomputer über die Auswahl **Weitere: …** oben – dort lassen sie sich bearbeiten wie A–H.
 - **Jede Änderung gilt sofort** auf der Drum-Spur (je ein Schritt für Rückgängig): Geänderte Abschnitte werden neu geschrieben, gelöschte oder verschobene räumen ihre alten Takte; gleiche Takte hintereinander werden ein Clip. Die Abschnitte werden mit der Spur gespeichert.
 
-## Jam-Track erstellen
+## Jam-Track erstellen <!-- id: jam-track-erstellen -->
 
 Ein Dialog für alles, was sich erzeugen lässt – Akkordfolge, Schlagzeug und die Instrumente, die die Akkorde spielen. Er öffnet sich über **„Jam-Track …“** links in der Akkordleiste, über **+ Spur → Jam-Track erstellen …** oder per Rechtsklick in die Akkordleiste.
 
@@ -322,7 +322,7 @@ Ein Dialog für alles, was sich erzeugen lässt – Akkordfolge, Schlagzeug und 
 
 **Was das Würfeln macht:** Es wählt eine Tonart. Grundton und Tonart lassen sich unter *Akkordfolge → Anpassen* einzeln festlegen oder auf „Zufällig“ stellen (z. B. fest E, Tonart zufällig – oder fest Dorisch, Grundton zufällig). Zufällig heißt: meist Dur oder Moll, seltener die anderen Modi; gitarrenfreundliche Grundtöne häufiger. Dann füllt es die gewählte Zahl Takte ab Takt 1 mit einem **Song aus Teilen**: je nach Länge Strophe und Refrain (8/16 Takte), dazu Pre-Chorus und Outro (24), Intro und Bridge (32) bis zu Intro · Strophe 1 · Pre-Chorus · Refrain 1 · Strophe 2 · Pre-Chorus · Refrain 2 · Bridge · Refrain 3 · Outro (64 Takte). Die Strophe kreist über einer Folge aus der Bibliothek, der Refrain bekommt bewusst eine **andere** Folge (wenn möglich mit anderem Anfangsakkord), der Pre-Chorus endet offen auf der Dominante bzw. dem Spannungsakkord der Tonart, die Bridge weicht aus und führt zurück, das Intro spielt die Strophenfolge an. Vor dem Refrain steht ein Halbschluss, am Ende ein Schluss auf der Tonika. Jeder Teil bekommt außerdem einen **Dynamikwert** (Song-Bogen, siehe „Dynamik“ unten). Gefällt das Ergebnis nicht: nochmal würfeln.
 
-### Dynamik: eine Kurve über dem Song
+### Dynamik: eine Kurve über dem Song <!-- id: dynamik-eine-kurve-ueber-dem-song -->
 
 Zur gewürfelten Akkordfolge gehört ein **Dynamikverlauf**: Jeder Songteil hat einen Wert von leise (0) bis volle Kraft (1) für Anfang und Ende, dazwischen verläuft er gerade. Unter *Akkordfolge würfeln → Anpassen* wählt man die **Länge** (8 bis 64 Takte – je länger, desto mehr Teile) und die **Dynamik**; darunter zeigt eine Vorschau die Kurve über den Songteilen und die Akkorde jedes Teils. Die Dynamik lässt sich umstellen, ohne neu zu würfeln.
 
@@ -345,7 +345,7 @@ Die Begleitspuren sind mit den Akkorden verknüpft und ziehen sofort mit, wenn s
 
 Grenze: Verzerrte Gitarren werden durch den Verstärker kaum leiser, wenn man sie weicher anschlägt. Der Lautstärkeunterschied im Mix entsteht deshalb vor allem durch die Besetzung und Spielweise (wer spielt, wie dicht), durch Schlagzeug, Bass und Orgel – nicht durch einen Lautstärkeregler hinter dem Amp.
 
-## Begleitung aus Akkorden
+## Begleitung aus Akkorden <!-- id: begleitung-aus-akkorden -->
 
 Die Instrumente des Jam-Tracks im Einzelnen. Ein Klick auf das Schild **AKKORDE** einer erzeugten Spur (bei der Drum-Spur **SONGTEILE**) öffnet **Stil ändern**: den Jam-Track-Dialog, auf den Baustein dieser Spur beschränkt, mit **Übernehmen** statt *Erzeugen*. Ein eigenes Fenster dafür gibt es nicht mehr. Neue Begleitspuren entstehen nur im Jam-Track-Dialog. Es gibt zwei Stile: **Sphärisch** (Synth-Flächen, wie unten beschrieben) und **Rock** (Gitarren über Verstärker-Modelle, Bass und Schlagzeug – siehe [Rock-Modus](#rock-modus-gitarren-über-nam-bass-schlagzeug)). Beide lassen sich nebeneinander verwenden.
 
@@ -364,7 +364,7 @@ Im Stil *Sphärisch* wird jede gewählte Ebene eine eigene MIDI-Spur:
 - Takte ohne Akkord, `N.C.` und rot markierte (unbekannte) Akkorde sind Pausen; zwischen solchen Lücken entstehen getrennte Clips. Statt des eingebauten Synths kann jede Spur über den Instrument-Knopf auch ein VST3-Instrument spielen – die Noten bleiben verknüpft.
 - Erzeugen, Ändern und jedes Nachziehen nach einer Akkordänderung sind ein gemeinsamer Schritt für Rückgängig (Strg+Z).
 
-### Rock-Modus: Gitarren über NAM, Bass, Schlagzeug
+### Rock-Modus: Gitarren über NAM, Bass, Schlagzeug <!-- id: rock-modus-gitarren-ueber-nam-bass-schlagzeug -->
 
 Stil **Rock** im selben Dialog baut aus den Akkorden eine Band. Ein Verstärker-Modell erzeugt keine Gitarre – es reagiert auf ein trockenes Gitarrensignal. Deshalb spielt hier eine gesampelte **DI-Gitarre** (direkt aufgenommen, ohne Verstärker), und der Klang entsteht wie beim eigenen Spielen in der Effektkette der Spur: NAM-Modell und Box.
 
@@ -399,7 +399,7 @@ Stil **Rock** im selben Dialog baut aus den Akkorden eine Band. Ein Verstärker-
 - Die Spurlautstärken sind so gesetzt, dass der Mix ausgewogen ist und der Master nicht übersteuert (Drums −4 dB, Gitarren, Bass und Orgel −2 dB). Die Orgel ist so gepegelt, dass sie im Refrain etwa so laut ist wie eine der beiden Gitarren und knapp unter beiden zusammen liegt.
 - Die beiden Instrumente stehen auch jeder anderen MIDI-Spur zur Verfügung (Instrument-Knopf im Spurkopf → *Gesampelte Instrumente*), zum Selberspielen und -schreiben.
 
-## MIDI-Spuren und Piano-Roll
+## MIDI-Spuren und Piano-Roll <!-- id: midi-spuren-und-piano-roll -->
 
 **+ Spur → MIDI-Spur** legt eine Instrumentspur an. Ihr Klang kommt vom Knopf im Spurkopf: der **eingebaute Synth** (Pad, Keys, Bass, Lead – funktioniert ohne Plugins), ein **gesampeltes Instrument** – die trockene **E-Gitarre (DI)** für Verstärker-Modelle in den Spur-Effekten (Anschlag unter 64 = Palm Mute) oder der **E-Bass (Plektrum)** –, die **Hammond-Orgel mit Leslie** oder ein **VST3-Instrument** wie Vital oder Surge XT (dort auch „Plugin-Fenster öffnen“). VST3-Instrumente empfangen die Noten auf MIDI-Kanal 1.
 
@@ -441,7 +441,7 @@ Stil **Rock** im selben Dialog baut aus den Akkorden eine Band. Ein Verstärker-
 - **Live spielen und aufnehmen:** Eine scharf geschaltete MIDI-Spur wird von den MIDI-Keyboards (und virtuellen MIDI-Ports) gespielt – das Live-Rig bekommt die Keyboards dann nicht. Mit **Aufnahme** werden die gespielten Noten zu einem MIDI-Clip (auf ganze Takte gerundet). Im Loop entsteht ein Clip über den Loop, in dem alle Runden zusammenkommen.
 - Wiedergabe-Stopp, Sprünge und Loop-Wiederholungen beenden alle Noten, es bleibt nichts hängen.
 
-## Drumcomputer
+## Drumcomputer <!-- id: drumcomputer -->
 
 **+ Spur → Drum-Spur (Drumcomputer)** legt eine Drum-Spur an und öffnet den Step-Sequencer (später über den Button **Drumcomputer** im Spurkopf oder per Doppelklick auf einen Pattern-Clip).
 
@@ -467,7 +467,7 @@ Für JDrummer oder jedes andere VST3-Drum-Instrument gibt es einen eigenen Test,
 & "JamFoundry.exe" --drum-instrument-test "C:\Program Files\Common Files\VST3\jdrummer.vst3" report.xml
 ```
 
-## Live-Transponieren (PITCH, Rubber Band)
+## Live-Transponieren (PITCH, Rubber Band) <!-- id: live-transponieren-pitch-rubber-band -->
 
 **PITCH** im Live-Rig (neben GRAPHIC EQ) und der Pitch-Bereich im Spur-Effektfenster transponieren das Live-Signal mit der Rubber Band Library, z. B. **eine Oktave tiefer** (Schnellwahl −24, −12, −7, −5, +5, +7, +12).
 
@@ -484,14 +484,14 @@ Für JDrummer oder jedes andere VST3-Drum-Instrument gibt es einen eigenen Test,
 - Die Verzögerung ist dennoch hörbar. Für knackiges Live-Spielen eher kleine Interface-Puffer verwenden, gut geeignet ist es z. B. für Bass-Oktaven zum Schichten.
 - Zwei Oktaven (±24) klingen im Niedrig-Latenz-Modus hörbar ungenauer.
 
-## Graphic EQ
+## Graphic EQ <!-- id: graphic-eq -->
 
 10 Bänder nach ISO-Oktaven (31,5 Hz … 16 kHz, ±12 dB) mit Frequenzgang-Anzeige und Presets.
 Im Live-Rig über den Block **GRAPHIC EQ** der Signalkette (wird mit Sounds/A-B gespeichert); seine Regler erscheinen rechts neben der Amp-Karte, sobald der Block angeklickt ist – im Live-Rig wie im FX-Fenster der Spur.
 Er sitzt in der Kette nach dem Amp-EQ und vor Kompressor (Stellung „nach Amp“), Auto-Wah, Chorus, Delay und Reverb.
 Technisch sind es konstant-Q-RBJ-Peaking-Filter aus JUCEs `dsp::IIR::ArrayCoefficients`, die ohne Speicherallokation auskommen und damit echtzeitsicher sind.
 
-## Tutorial
+## Tutorial <!-- id: tutorial -->
 
 Der Knopf **Tutorial** oben rechts öffnet die Liste der Tutorials. Ein gestartetes Tutorial klappt rechts eine Sidebar auf: oben die Aufgabe, darunter die Zwischenziele. Was schon erledigt ist, hakt die App von selbst ab – auch wenn man es vor dem Start getan hat.
 - **Tipp** zeigt einen Hinweis nach dem anderen.
@@ -506,14 +506,14 @@ Der Knopf **Tutorial** oben rechts öffnet die Liste der Tutorials. Ein gestarte
 - Bei schmalem Fenster liegt die Sidebar über dem rechten Rand und lässt sich mit **›** auf eine schmale Leiste einklappen. Tastenkürzel funktionieren weiter. Die **Textgröße der Tutorial-Leiste** (100–150 %) steht im Tutorial-Menü.
 - Die Liste ist nach Kapiteln geordnet. Erledigte Tutorials tragen ein ✓, angefangene „(begonnen)“. Der Fortschritt bleibt über das Schließen hinaus erhalten: Ein begonnenes Tutorial macht dort weiter, ein erledigtes beginnt von vorn und behält sein ✓. Ein Wechsel zu einem anderen Tutorial beendet das laufende erst, wenn das neue startbar ist. **Fortschritt zurücksetzen** im selben Menü fängt eines neu an.
 - Tutorials sind Dateien (`*.tutorial.json`), weitergegeben als Paket (`*.tutorial.zip`) mit ihren Bildern, Hörbeispielen und Übungsdateien. Mitgeliefert ist vorerst der **Rundgang**.
-- **Tutorial importieren …** im Tutorial-Menü übernimmt ein Paket oder eine Tutorial-Datei dauerhaft; ebenso, wenn man die Datei auf das Fenster zieht oder JamFoundry damit öffnet. Die App prüft das Tutorial vorher vollständig; ein fehlerhaftes wird nicht übernommen, und die App zeigt, was nicht stimmt. Vor dem Import zeigt sie Titel, Autor, Dauer, Schwierigkeit und Beschreibung und fragt; ist es schon importiert, nennt die Frage beide Versionen. Danach steht es im Menü, und **Jetzt starten** beginnt es sofort. **Importiertes Tutorial entfernen** löscht es wieder; der Fortschritt bleibt für einen erneuten Import.
+- **Tutorial importieren …** im Tutorial-Menü übernimmt ein Paket oder eine Tutorial-Datei dauerhaft; ebenso, wenn man die Datei auf das Fenster zieht oder JamFoundry damit öffnet. Die App prüft das Tutorial vorher vollständig; ein fehlerhaftes wird nicht übernommen, und die App zeigt, was nicht stimmt. Vor dem Import zeigt sie Titel, Autor, Dauer, Schwierigkeit und Beschreibung und fragt; ist es schon importiert, nennt die Frage beide Versionen. Ein Paket kann mehrere Tutorials enthalten: Die App prüft alle, importiert alle oder keines und stellt eine Frage für das ganze Paket (neu oder ersetzt, mit Versionen). Danach steht es im Menü, und **Jetzt starten** beginnt es sofort. **Importiertes Tutorial entfernen** löscht es wieder; der Fortschritt bleibt für einen erneuten Import.
 - Jedes Tutorial hat einen Autor und heißt `autor.id` (der Autor `jamfoundry` gehört den mitgelieferten Tutorials); ein Import kann daher kein mitgeliefertes ersetzen. Im Menü stehen bei jedem Tutorial Dauer und Schwierigkeit, die Beschreibung erscheint als Hinweis. Es erscheint in der Sprache der App, wenn es eine Übersetzung gibt, sonst in der Sprache der Datei. Eigene Dateien direkt im Ordner `tutorials` des Einstellungsordners erscheinen ebenfalls in der Liste. **Tutorial-Datei nur für diese Sitzung öffnen …** lädt eine Datei, ohne sie zu übernehmen (zum Schreiben und Testen von Tutorials).
 - Eine fehlerhafte Datei startet nicht. Sie steht unter **Fehlerhafte Tutorial-Dateien**; ein Klick zeigt, was an welcher Stelle nicht stimmt. Fehlt etwas, das ein Tutorial voraussetzt (z. B. ein Plugin), sagt die App das vor dem Start. Ein Tutorial für eine neuere JamFoundry-Version steht ausgegraut in der Liste.
 - Ändert man die Datei eines laufenden Tutorials, lädt die App sie sofort neu; der Fortschritt bleibt.
 - Was in Tutorials passiert (begonnen, Tipps, Vorführungen, erreichte Ziele), protokolliert die App nur auf dem eigenen Rechner (`tutorial-log.jsonl` im Einstellungsordner). Es kommt nur in einen Problembericht, den man selbst verschickt.
 - Das Format beschreibt `docs/Tutorial-Format.md`, die App-Seite `docs/Tutorial.md`.
 
-## Lizenzen
+## Lizenzen <!-- id: lizenzen -->
 
 - **Gitarren- und Bass-Samples** (`resources/guitars`): „EGuitar FSBS direct“ (Version 2022-09-11) und „Picked Bass YR“ (Version 2019-09-30, Andrea Biasior) aus dem [FreePats](http://freepats.zenvoid.org/)-Projekt, beide **CC0 1.0** (gemeinfrei). Für die App gekürzt und neu verpackt mit `tools/guitars/convert_freepats.py`; der Lizenztext liegt jeweils im Ordner.
 - **Rubber Band Library** (Breakfast Quay / Particular Programs, <https://breakfastquay.com/rubberband/>) liegt als Submodul unter `third_party/rubberband` (v4.0.0) und wird über den Single-File-Build einkompiliert. Lizenz: GPL-2.0-or-later. Wer die Anwendung unter anderen Bedingungen als der GPL verbreiten will, braucht eine kommerzielle Rubber-Band-Lizenz.

@@ -40,6 +40,15 @@ public:
                     return arg.fromFirstOccurrenceOf("=", false, false).unquoted();
             return {};
         };
+        // Every value of a switch given more than once (--tutorial-pack takes several files).
+        const auto arguments = [&args](const juce::String& name)
+        {
+            juce::StringArray values;
+            for (const auto& arg : args)
+                if (arg.startsWith(name + "="))
+                    values.add(arg.fromFirstOccurrenceOf("=", false, false).unquoted());
+            return values;
+        };
         if (const auto folder = argument("--tutorial-schema"); folder.isNotEmpty())
         {
             const auto target = juce::File::getCurrentWorkingDirectory().getChildFile(folder);
@@ -78,10 +87,10 @@ public:
             {
                 if (tutorial::isTutorialPackage(file))
                 {
-                    // A package: unpacked and checked with everything in it (translations included).
-                    const auto package = tutorial::readPackage(file, scratch.getFile());
-                    errors += juce::jmax(package.errors(), package.ok() ? 0 : 1);
-                    reports.add(tutorial::packageReport(file, package));
+                    // A package: unpacked and every tutorial in it checked with everything it names (translations included).
+                    const auto set = tutorial::readPackages(file, scratch.getFile());
+                    errors += juce::jmax(set.errors(), set.ok() ? 0 : 1);
+                    reports.add(tutorial::packageSetReport(file, set));
                     continue;
                 }
                 const auto loaded = tutorial::loadTutorial(file, tutorial::Catalog::instance(), tutorialLanguage);
@@ -105,7 +114,7 @@ public:
         // Sharing tutorials: a checked file packed with everything it names (--tutorial-pack=file [--tutorial-out=folder]),
         // and a file or package imported into the user's tutorial folder, as the menu does (--tutorial-import=path).
         // Both print a report like --tutorial-check (and write it with --tutorial-report=file); exit 1 on errors.
-        const auto packOrImport = [&](const juce::String& path, bool install)
+        const auto packOrImport = [&](const juce::StringArray& paths, bool install)
         {
             const auto here = juce::File::getCurrentWorkingDirectory();
             for (const auto& handbook : { here.getChildFile("resources/Handbuch.md"), here.getChildFile("docs/Arrangement.md") })
@@ -114,25 +123,45 @@ public:
                     tutorial::setHandbook(handbook);
                     break;
                 }
-            const auto source = here.getChildFile(path);
+            juce::Array<juce::File> sources;
+            for (const auto& path : paths)
+                sources.add(here.getChildFile(path));
             const juce::TemporaryFile scratch;
-            const auto package = tutorial::readPackage(source, scratch.getFile());
-            auto report = tutorial::packageReport(source, package);
-            auto result = juce::Result::fail(tutorial::text("Das Tutorial hat Fehler."));
-            if (package.ok())
+            const auto set = tutorial::readPackages(sources, scratch.getFile());
+            auto report = tutorial::packageSetReport(sources.getFirst(), set);
+            auto result = juce::Result::fail(tutorial::text("Das Paket hat Fehler."));
+            if (set.ok())
             {
+                // Per tutorial: a single one reports at the top, several in "tutorials".
+                const auto each = [&report, &set](const std::function<void(juce::DynamicObject&, const tutorial::Package&)>& add)
+                {
+                    if (auto* list = report.getProperty("tutorials", {}).getArray())
+                    {
+                        for (int index = 0; index < list->size() && index < static_cast<int>(set.tutorials.size()); ++index)
+                            add(*(*list)[index].getDynamicObject(), set.tutorials[static_cast<size_t>(index)]);
+                    }
+                    else
+                        add(*report.getDynamicObject(), set.tutorials.front());
+                };
                 if (install)
                 {
                     auto options = AppSettings::defaultOptions();
                     const auto folder = options.getDefaultFile().getParentDirectory().getChildFile("tutorials");
-                    result = tutorial::installPackage(package, folder);
-                    report.getDynamicObject()->setProperty("installed", tutorial::installedFolder(folder, package.id).getFullPathName());
+                    result = tutorial::installPackages(set, folder);
+                    each([&folder](juce::DynamicObject& object, const tutorial::Package& package)
+                         { object.setProperty("installed", tutorial::installedFolder(folder, package.id).getFullPathName()); });
                 }
                 else
                 {
-                    const auto out = argument("--tutorial-out").isNotEmpty() ? here.getChildFile(argument("--tutorial-out")) : source.getParentDirectory();
-                    const auto archive = out.getChildFile(package.id + tutorial::packageSuffix);
-                    result = tutorial::writePackage(package, archive);
+                    const auto out = argument("--tutorial-out").isNotEmpty() ? here.getChildFile(argument("--tutorial-out"))
+                                                                            : sources.getFirst().getParentDirectory();
+                    // One tutorial: named by its id. Several: by the folder they came from, else "<author>.bundle".
+                    juce::String name = set.tutorials.front().id;
+                    if (set.tutorials.size() > 1 || set.title.isNotEmpty())
+                        name = sources.size() == 1 && sources.getFirst().isDirectory() ? sources.getFirst().getFileName()
+                                                                                       : set.tutorials.front().id.upToFirstOccurrenceOf(".", false, false) + ".bundle";
+                    const auto archive = out.getChildFile(name + tutorial::packageSuffix);
+                    result = tutorial::writePackages(set, archive);
                     report.getDynamicObject()->setProperty("package", archive.getFullPathName());
                 }
             }
@@ -148,14 +177,14 @@ public:
             std::fflush(stdout);
             return result.wasOk() ? 0 : 1;
         };
-        if (const auto path = argument("--tutorial-pack"); path.isNotEmpty())
+        if (const auto paths = arguments("--tutorial-pack"); ! paths.isEmpty())
         {
-            setApplicationReturnValue(packOrImport(path, false));
+            setApplicationReturnValue(packOrImport(paths, false));
             quit(); return;
         }
-        if (const auto path = argument("--tutorial-import"); path.isNotEmpty())
+        if (const auto paths = arguments("--tutorial-import"); ! paths.isEmpty())
         {
-            setApplicationReturnValue(packOrImport(path, true));
+            setApplicationReturnValue(packOrImport(paths, true));
             quit(); return;
         }
         if (args.size()==3 && args[0]=="--rig-test")

@@ -116,7 +116,7 @@ bricht die Sidebar selbst um.
 | `keys` | Liste von Tasten | nein | Tastenkürzel, die zum Ziel führen; die Sidebar zeigt sie als Tasten (siehe 13). |
 | `image` | `{"file": Pfad .png/.jpg/.jpeg, "alt": Text}` | nein | Bild unter dem Text; `alt` beschreibt es für Vorleser. |
 | `listen` | Liste von `{"label": Text, "file": Pfad .wav/.flac}` | nein | Hörbeispiele: Die DI-Aufnahme läuft statt der Gitarre durch das Live-Rig. |
-| `manual` | `{"section": Text}` | nein | Knopf „Im Handbuch: …“: zeigt diesen Abschnitt des Handbuchs (Überschrift `##` oder `###` in `docs/Arrangement.md`, wörtlich; sonst `unknownManualSection`). |
+| `manual` | `{"section": Text}` | nein | Knopf „Im Handbuch: …“: zeigt diesen Abschnitt des Handbuchs: bevorzugt die feste Abschnitts-Id (siehe 13), auch die Überschrift (`##` oder `###`) wörtlich. Kennt das Handbuch den Abschnitt nicht, ist das nur eine Warnung (`unknownManualSection`); der Knopf entfällt dann. |
 | `solution` | Liste von Lösungsschritten | nein | Was ein Nutzer tut, um das Ziel zu erreichen; `--tutorial-verify` führt es aus (siehe 14). |
 
 Ein Ziel ohne `tips` und ohne `steps` ist gültig, ergibt aber die Warnung `noHelp`; eines ohne
@@ -355,6 +355,13 @@ Sidebar zeigt sie deutsch („Strg + Umschalt + R“).
 zeigt den Abschnitt (bis zur nächsten Überschrift gleicher oder höherer Ebene) in einem eigenen
 Fenster, mit „Ganzes Handbuch öffnen“.
 
+Jede `##`- und `###`-Überschrift des Handbuchs trägt am Zeilenende eine **feste Abschnitts-Id** als
+unsichtbaren Kommentar: `## Loop <!-- id: loop -->`. Die Id besteht aus `a`–`z`, `0`–`9` und `-`
+und bleibt, auch wenn die Überschrift umformuliert wird; `manual` nennt sie statt der Überschrift
+(`{"section": "send-effekte-return-spuren-a-d"}`). Die Sidebar zeigt die aktuelle Überschrift. Eine
+Id wird nie entfernt oder anderswohin gelegt; neue Abschnitte bekommen neue Ids. Ein Tutorial, das
+eine Id oder Überschrift nennt, die ein App-Update nicht mehr kennt, läuft weiter, nur ohne den Knopf.
+
 Tastatur in der App, während ein Tutorial läuft: **F2** Tipp, **F3** Zeig es mir / Vorführung
 anhalten, **F4** Weiter. Die Textgröße der Sidebar (100–150 %) steht im Tutorial-Menü.
 
@@ -420,14 +427,25 @@ Ein Tutorial, das man weitergibt, ist ein **Paket**: die Tutorial-Datei mit alle
 **Paket als Archiv** `<autor>.<id>.tutorial.zip` (ZIP; der Name ist die vollständige Kennung):
 - Die Tutorial-Datei liegt oben im Archiv. Liegt oben nur ein einziger Ordner, gilt dessen oberste
   Ebene (so entsteht ein Archiv, wenn man einen Ordner packt).
-- Genau eine Tutorial-Datei auf dieser Ebene, sonst `packageInvalid`. Ein Paket enthält genau ein Tutorial.
+- Genau eine Tutorial-Datei auf dieser Ebene, sonst `packageInvalid`.
+- **Mehrere Tutorials:** Oben liegt dann je Tutorial ein Ordner mit genau einer Tutorial-Datei und
+  allem, was sie nennt (Pfade relativ zu diesem Ordner); oben liegt keine Tutorial-Datei. Ein
+  Ordner ohne Tutorial-Datei oder mit mehreren ist `packageInvalid`. Jedes Tutorial wird für sich
+  geprüft (siehe unten); dieselbe Kennung zweimal im Paket ist `duplicateId`. Die Ordnernamen
+  sind beliebig.
+- Optional liegt oben `package.json`: `{"format": 1, "title": Text, "description": Text}`
+  (`format` und `title` Pflicht, `description` optional, sonst kein Feld). Der Importdialog zeigt
+  Titel und Beschreibung des Pakets. Ein fehlerhaftes `package.json` ist `packageInvalid`. Es
+  gehört nicht zu den Dateien der Tutorials und löst kein `unusedFile` aus.
+- `after` darf Tutorials desselben Pakets nennen; nach dem Import kennt der Manager sie alle,
+  `unknownTutorial` entfällt also.
 - Alle anderen Dateien liegen an dem relativen Pfad, den die Tutorial-Datei nennt.
 - Jeder Eintrag ist ein relativer Pfad mit `/`, kein Teil beginnt mit `.` oder ist `..`, keine
   Verknüpfungen; sonst `packageInvalid`. Was Archivprogramme selbst beilegen (`__MACOSX/`,
   `.DS_Store`, `Thumbs.db`, `desktop.ini`), wird übergangen.
-- Höchstens 2000 Dateien und 1 GB entpackt (`packageInvalid`).
+- Höchstens 2000 Dateien und 1 GB entpackt, je Archiv (also je Paket, nicht je Tutorial; `packageInvalid`).
 - Eine Datei, die das Tutorial nicht nennt: Warnung `unusedFile`, sie wird nicht übernommen.
-- `--tutorial-pack="<Datei>"` erzeugt ein solches Archiv aus einer geprüften Tutorial-Datei
+- `--tutorial-pack` erzeugt ein solches Archiv aus geprüften Tutorial-Dateien oder aus einem Ordner
   (siehe 18). Wer ein Paket von Hand packt, prüft es mit `--tutorial-check="<Paket>"`.
 
 **Importieren.** Wege in der App:
@@ -437,17 +455,20 @@ Ein Tutorial, das man weitergibt, ist ein **Paket**: die Tutorial-Datei mit alle
 - ohne Fenster: `--tutorial-import="<Paket oder Datei>"` (siehe 18).
 
 Ablauf:
-1. Das Archiv wird in einen temporären Ordner entpackt und das Tutorial vollständig geprüft, in
+1. Das Archiv wird in einen temporären Ordner entpackt und **jedes** Tutorial vollständig geprüft, in
    seiner Sprache und mit jeder Übersetzung, wie bei `--tutorial-check`.
-2. Hat es Fehler, wird nichts kopiert; die App zeigt die Befunde. Bei `catalogTooNew` sagt sie, dass
+2. Hat auch nur eines Fehler, wird nichts kopiert, auch von den fehlerfreien nicht; die App zeigt
+   die Befunde je Tutorial. Bei `catalogTooNew` sagt sie, dass
    eine neuere JamFoundry-Version nötig ist.
    Der Autor `jamfoundry` ist mitgelieferten Tutorials vorbehalten: ein Import damit scheitert mit
-   `reservedAuthor`. Ein Import kann also nie ein mitgeliefertes Tutorial ersetzen.
+   `reservedAuthor` (je Tutorial geprüft). Ein Import kann also nie ein mitgeliefertes Tutorial ersetzen.
 3. Die App zeigt, was importiert wird (Titel, Autor, Dauer, Schwierigkeit, Beschreibung) und fragt.
-   Ist schon ein Tutorial gleicher Kennung importiert, nennt die Frage beide Versionsnummern.
-4. Was zum Tutorial gehört, wird nach `tutorials/<autor>.<id>/` kopiert, an dieselben relativen Pfade. Der
-   Ordner wird als Ganzes ersetzt: Erst wird vollständig kopiert, dann getauscht. Schlägt das
-   Kopieren fehl, bleibt das vorige Tutorial.
+   Bei mehreren Tutorials gibt es **eine** Rückfrage für das ganze Paket: sie nennt Titel und
+   Beschreibung aus `package.json` und je Tutorial, ob es neu ist oder ein importiertes gleicher
+   Kennung ersetzt, mit beiden Versionsnummern.
+4. Was zu einem Tutorial gehört, wird nach `tutorials/<autor>.<id>/` kopiert, an dieselben relativen Pfade. Der
+   Ordner wird als Ganzes ersetzt: Erst wird alles vollständig kopiert, dann getauscht. Schlägt
+   das Kopieren oder Tauschen fehl, bleiben die vorigen Tutorials (auch bei einem Paket: ganz oder gar nicht).
 5. Das Tutorial steht sofort im Menü; die App bietet „Jetzt starten“ an.
 
 Der Fortschritt hängt an der vollständigen Kennung und bleibt beim Ersetzen erhalten. Ob er für die neue `version`
@@ -477,7 +498,7 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `emptyText` | error | Leerer Text. |
 | `emptyList` | error | Leere Liste. |
 | `duplicateKey` | error | Schlüssel doppelt im selben Objekt. |
-| `duplicateId` | error | Ziel-Id oder Merker-Name doppelt. |
+| `duplicateId` | error | Ziel-Id oder Merker-Name doppelt; in einem Paket auch dieselbe Kennung in zwei Tutorials. |
 | `invalidValue` | error | Wert außerhalb der erlaubten Werte oder Grenzen, ungültige Id. |
 | `unknownAnchor`, `unknownQuery`, `unknownAction`, `unknownEvent` | error | Id nicht im Katalog. |
 | `missingKey` | error | Schlüssel einer Referenz fehlt. |
@@ -491,16 +512,17 @@ Eine Datei mit mindestens einem `error` startet nicht.
 | `mediaNotFound` | error | Bild, Hörbeispiel oder Übungsdatei fehlt neben der Datei, oder eine Audiodatei des Übungsprojekts fehlt. |
 | `projectNotSelfContained` | error | Das Übungsprojekt spielt eine Datei außerhalb seines Ordners. |
 | `projectWithoutSound` | error | `sound` `project`, aber das Projekt wurde ohne Sound gespeichert. |
-| `unknownManualSection` | error | Das Handbuch hat keine solche Überschrift. |
+| `unknownManualSection` | warning | Das Handbuch hat keinen solchen Abschnitt (Id oder Überschrift); der Knopf „Im Handbuch“ entfällt. |
 | `missingTranslation` | error | Übersetzung oder ein Text darin fehlt. |
 | `unknownTranslation` | error | Übersetzter Text für eine Stelle, die kein Text ist. |
 | `translationOutdated` | error | Die Übersetzung gehört zu einer anderen `version`. |
 | `reservedAuthor` | error | Der Autor `jamfoundry` ist den mitgelieferten Tutorials vorbehalten (Import, Paket; in der App auch eine Datei im Nutzerordner). |
-| `packageInvalid` | error | Paket unbrauchbar: kein lesbares ZIP, unsicherer Pfad, keine oder mehrere Tutorial-Dateien oben, zu groß, eine genannte Datei außerhalb des Ordners der Tutorial-Datei, oder weder `.tutorial.json` noch `.tutorial.zip`. |
+| `packageInvalid` | error | Paket unbrauchbar: kein lesbares ZIP, unsicherer Pfad, keine oder mehrere Tutorial-Dateien oben (oder in einem Tutorial-Ordner), fehlerhaftes `package.json`, zu groß, eine genannte Datei außerhalb des Ordners der Tutorial-Datei, oder weder `.tutorial.json` noch `.tutorial.zip`. |
 | `noHelp` | warning | Ziel ohne Tipps und ohne Schritte. |
 | `noSolution` | warning | Ziel ohne `solution`: `--tutorial-verify` kann es nicht prüfen. |
 | `replacesTutorial` | warning | Diese Datei, nur für die Sitzung geöffnet, ersetzt ein Tutorial gleicher Kennung. |
 | `duplicateTutorial` | error | Die vollständige Kennung gibt es schon in einer Datei eines früheren Ordners; diese Datei gilt nicht (nur in der App). |
+| `olderVersion` | warning | Dieselbe Kennung gibt es in einer neueren Fassung: Die nur für die Sitzung geöffnete Datei ist älter als die, die sie ersetzt; oder eine spätere Datei in den Ordnern hat die höhere Version, gilt aber nicht (nur in der App). |
 | `unknownTutorial` | warning | `after` nennt ein Tutorial, das es nicht gibt (nur in der App, nicht bei `--tutorial-check`). |
 | `duplicateOffer` | warning | Ein anderes Tutorial wird schon nach der Einrichtung angeboten (nur in der App). |
 | `unusedFile` | warning | Eine Datei im Paket, die das Tutorial nicht nennt; sie wird nicht übernommen. `path` ist ihr Pfad im Paket. |
@@ -515,12 +537,12 @@ Alle Schalter am Programm (`JamFoundry.exe`, Arbeitsverzeichnis = Projektordner)
 | Schalter | Wirkung |
 |---|---|
 | `--tutorial-schema="<Ordner>"` | Schreibt `tutorial-1.schema.json` und `Tutorial-Katalog.md`, beendet sich (Exit 0). Dieselben Dateien liegen in `docs/`. |
-| `--tutorial-check="<Datei oder Ordner>"` | Prüft die Datei, das Paket bzw. alle `*.tutorial.json` und `*.tutorial.zip` des Ordners, schreibt den Bericht nach stdout, beendet sich mit Exit 0 (alles gültig) oder 1. Mit `--tutorial-report="<Datei>"` zusätzlich als Datei (unter Windows sicherer, weil die App keine Konsole hat). Öffnet kein Fenster und ändert keine Einstellungen. |
+| `--tutorial-check="<Datei oder Ordner>"` | Prüft die Datei, das Paket (jedes Tutorial darin, Bericht je Tutorial) bzw. alle `*.tutorial.json` und `*.tutorial.zip` des Ordners, schreibt den Bericht nach stdout, beendet sich mit Exit 0 (alles gültig) oder 1. Mit `--tutorial-report="<Datei>"` zusätzlich als Datei (unter Windows sicherer, weil die App keine Konsole hat). Öffnet kein Fenster und ändert keine Einstellungen. |
 | `--tutorial-preview="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) auf simuliertem Interface aus: je Ziel ein Bild mit dem ersten Tipp, je Schritt ein Bild des Fensters, in dem der Anker liegt (App, eigenes Fenster oder Menü), dazu `report.json`; beendet sich. Schreibt die **echten Einstellungen** neu: vorher sichern. |
 | `--tutorial-verify="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) mit seiner Übung aus und spielt je Ziel dessen `solution` mit künstlicher Maus und Tastatur. Schreibt `verify.json` und je Ziel ein Bild (`verify-NN-<ziel>.png`), beendet sich mit Exit 0 (jedes Ziel mit Lösungsweg erreicht) oder 1. Bewegt dabei den echten Mauszeiger: währenddessen Maus und Tastatur nicht benutzen. Schreibt die **echten Einstellungen** neu. |
 | `--tutorial-anchors="<Ordner>"` | Prüft den Katalog gegen die App: legt ein Projekt mit Audio-, Drum-, MIDI- und Return-Spur an und öffnet jeden Anker mit jedem Wert über seinen Weg. Schreibt `anchors.json` (und je fehlendem Anker ein Bild), Exit 0 oder 1. Schreibt die **echten Einstellungen** neu. |
-| `--tutorial-pack="<Datei>"` | Prüft die Tutorial-Datei samt Übersetzungen und schreibt das Paket `<autor>.<id>.tutorial.zip` neben sie oder nach `--tutorial-out="<Ordner>"`. Bericht wie unten (mit `files` und `package`), Exit 0 oder 1. Ändert keine Einstellungen. |
-| `--tutorial-import="<Paket oder Datei>"` | Importiert wie das Menü, ohne Fenster und ohne Rückfrage (ersetzt ein importiertes gleicher `id`). Bericht mit `installed` (Ordner), Exit 0 oder 1. Schreibt in den **echten** Tutorial-Ordner. |
+| `--tutorial-pack="<Datei oder Ordner>"` | Prüft die Tutorial-Datei samt Übersetzungen und schreibt das Paket `<autor>.<id>.tutorial.zip` neben sie oder nach `--tutorial-out="<Ordner>"`. Mehrere Tutorials: den Schalter mehrmals angeben (`--tutorial-pack=a --tutorial-pack=b`) oder einen Ordner nennen (seine `*.tutorial.json`, sonst je eine aus seinen Unterordnern; ein `package.json` darin wird übernommen). Das Paket heißt dann wie der Ordner, sonst `<autor>.bundle.tutorial.zip`. Jedes Tutorial wird geprüft; hat eines Fehler, entsteht nichts. Bericht wie unten (mit `files`/`tutorials` und `package`), Exit 0 oder 1. Ändert keine Einstellungen. |
+| `--tutorial-import="<Paket oder Datei>"` | Importiert wie das Menü, ohne Fenster und ohne Rückfrage (ersetzt ein importiertes gleicher `id`). Bei einem Paket mit mehreren Tutorials alle oder keines. Bericht mit `installed` (Ordner, je Tutorial), Exit 0 oder 1. Schreibt in den **echten** Tutorial-Ordner. |
 | `"<Paket oder Datei>"` (einziges Argument) | Startet die App und importiert die Datei mit Rückfragen, wie über das Menü. |
 | `--tutorial-language=<sprache>` | Zu den anderen Schaltern: Texte aus der Übersetzung (siehe 15). |
 | `--tutorial=<id oder Datei>` | Startet ein Tutorial direkt. |
@@ -539,7 +561,9 @@ Bericht von `--tutorial-check`:
 Für ein Paket steht in `files` statt des Datei-Eintrags oben:
 `{ "file", "id", "valid", "files": [Pfade im Paket], "diagnostics": [...] }`; `--tutorial-pack` und
 `--tutorial-import` geben genau dieses Objekt aus, ergänzt um `package` bzw. `installed` und bei
-einem Fehler beim Schreiben um `error`.
+einem Fehler beim Schreiben um `error`. Ein Paket mit mehreren Tutorials (oder mit `package.json`)
+meldet stattdessen `{ "file", "title", "description", "valid", "diagnostics" (des Pakets selbst),
+"tutorials": [ <das Objekt oben je Tutorial> ] }`; `installed` steht dann in jedem Tutorial.
 
 `report.json` von `--tutorial-preview`:
 - `steps`: je Schritt `goal`, `step` (ab 0), `anchor` (aufgelöst, z. B. `track.arm/<uuid>`),
@@ -582,6 +606,12 @@ Format 1 ist unveröffentlicht und wurde um Autor (`author`, vollständige Kennu
 (`description`, `minutes`, `difficulty`), beliebige Sprachkürzel und Inhaltsgrenzen ergänzt, ohne
 `format` zu erhöhen.
 
+- **Zusage:** Katalogeinträge (Anker, Abfragen, Aktionen, Ereignisse, Schlüssel und Auswahlwerte)
+  werden nie entfernt oder umgedeutet, nur ergänzt. Ebenso werden Abschnitts-Ids des Handbuchs
+  (siehe 13) nie entfernt oder anderswohin gelegt. Ein Tutorial, das mit einer früheren
+  Revision lief, läuft also mit jeder späteren; ein Test hält den Stand jeder Revision fest
+  (`tests/catalog-revisions/revision-N.txt`; für eine neue Revision die Datei mit
+  `JAMFOUNDRY_WRITE_CATALOG_REVISION=<Datei>` beim Testlauf schreiben lassen).
 - Neue Katalogeinträge (Anker, Abfragen, Aktionen, Ereignisse, Auswahlwerte) ändern `format` nicht,
   erhöhen aber `Catalog::revision`. Eine Datei, die sie nutzt, nennt diese Revision in `catalog`.
 - Jede andere Änderung an Feldern oder Bedeutungen erhöht `format`. Die App lehnt Dateien mit einem
