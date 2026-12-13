@@ -36,6 +36,31 @@ Rundgang → R1 → R2 → A1 → A2 → A3 → A4 → A5 → A6
                  └→ B1 → R3     └→ A7      A1 → A8      A3 → A9
 ```
 
+## Kennungen und Angaben
+
+Alle Tutorials dieses Plans werden mitgeliefert (`resources/tutorials/<id>/<id>.tutorial.json`,
+Autor `jamfoundry`). Die Pflichtangaben des Formats stehen damit fest:
+
+| Nr. | `id` | `chapter` | `order` | `difficulty` | `after` |
+|---|---|---|---|---|---|
+| R1 | `amp` | Dein Sound | 10 | beginner | `jamfoundry.rundgang` |
+| R2 | `pedalboard` | Dein Sound | 20 | beginner | `jamfoundry.amp` |
+| R3 | `plugins` | Dein Sound | 30 | intermediate | `jamfoundry.pedalboard`, `jamfoundry.bibliothek` |
+| A1 | `erster-loop` | Aufnehmen | 40 | beginner | `jamfoundry.pedalboard` |
+| A2 | `akkorde` | Song und Band | 50 | beginner | `jamfoundry.erster-loop` |
+| A3 | `band` | Song und Band | 60 | beginner | `jamfoundry.akkorde` |
+| A4 | `takes` | Aufnehmen | 70 | intermediate | `jamfoundry.band` |
+| A5 | `mischen` | Mischen und abgeben | 80 | intermediate | `jamfoundry.takes` |
+| A6 | `export` | Mischen und abgeben | 90 | beginner | `jamfoundry.mischen` |
+| A7 | `groove` | Vertiefung | 100 | intermediate | `jamfoundry.band` |
+| A8 | `ueben` | Vertiefung | 110 | intermediate | `jamfoundry.erster-loop` |
+| A9 | `midi` | Vertiefung | 120 | intermediate | `jamfoundry.band` |
+| B1 | `bibliothek` | Bibliothek | 130 | beginner | `jamfoundry.pedalboard` |
+
+`minutes` ist die Dauer aus dem Überblick, `description` ein bis zwei Sätze aus der „Idee“ des
+Tutorials, `offer` überall `never` (angeboten wird weiter nur der Rundgang). Die Kennungen sind
+endgültig: An ihnen hängt der Fortschritt der Nutzer.
+
 ## Leitlinien für alle Tutorials
 
 **Aufbau**
@@ -63,6 +88,28 @@ Rundgang → R1 → R2 → A1 → A2 → A3 → A4 → A5 → A6
   es ein Hörbeispiel, damit das Ziel auch ohne Gitarre Sinn ergibt.
 - Kein Ziel verlangt Können am Instrument. Aufnahmeziele gelten bei jeder Aufnahme, auch einer
   schlechten.
+
+**Mittel des Formats und wofür sie da sind**
+- **Lesen und Hören** (`done` `confirmed`, Knopf „Weiter“): für eine kurze Erklärung oder ein
+  Hörbeispiel vor der ersten Handlung, höchstens zwei je Tutorial und nie zwei hintereinander.
+  Sie zählen zu den 4 bis 6 Zielen.
+- **Rückmeldung** (`reached`): ein Satz, der sagt, was sich gerade geändert hat („Der Amp wird
+  jetzt härter angefahren“). Bei jedem Ziel, an dem man etwas hören soll.
+- **Auszeichnung:** fett nur für das, was auf dem Bildschirm so heißt (Knöpfe, Menüeinträge),
+  Listen für Aufzählungen im Intro und Outro. Kein Schmuck.
+- **Links:** Suchbegriffe (B1, R3) als Link auf die fertige Suche, dazu der Begriff im Klartext,
+  damit man ihn auch ohne Klick lernt. Links stehen in Zieltext, Tipps und Outro, nie in der
+  Sprechblase (dort sind sie nicht klickbar). Keine Links auf einzelne Downloads.
+- **Hörbeispiele** (`play`): `asIs` für „so klingt es“ (Vergleiche zwischen Amps, Boxen,
+  Reihenfolgen, unabhängig vom Sound des Nutzers); `throughRig` für „spiel es durch deinen Sound“,
+  wenn der Nutzer ohne Gitarre hören soll, was seine eigene Einstellung bewirkt.
+- **Bilder, GIF, Video:** für alles außerhalb der App (Browser, Entpacken, Installer,
+  Dateidialoge) und für Gesten, die ein Standbild nicht zeigt (Block ziehen, Clip teilen). In der
+  App geht „Zeig es mir“ vor.
+- **Handbuch** (`manual`): je Tutorial bei ein bis zwei Zielen, mit der festen Abschnitts-Id.
+- **Rücksprung** („Zurück zum letzten Ziel“) gibt es nur in Übungsprojekten, also in A1 bis A9,
+  nicht in R1 bis R3 und B1. Dort müssen die Ziele so gebaut sein, dass man sich nicht verrennen
+  kann (jedes Ziel von jedem Zustand aus erreichbar).
 
 **Motivation**
 - Fortschritt ist sichtbar: Häkchen in der Sidebar, ✓ im Menü, „Als Nächstes“ nach dem Ende.
@@ -317,8 +364,9 @@ Loop, eigener Bereich), Mix, Stems, MIDI.
 | Extra: Stems oder MIDI exportieren | Einzelspuren für andere Programme oder Mitmusiker |
 
 **Hinweise:** Das kürzeste Tutorial, bewusst als Zieleinlauf. Dateidialoge bekommen keine
-Vorführung; die Tipps beschreiben sie in Worten. Das Speichern-Ziel betrifft das Übungsprojekt:
-Der Text sagt, dass man es behalten darf. Das Outro fasst den ganzen Weg von R1 bis hier zusammen
+Vorführung; die Tipps beschreiben sie in Worten. Das Speichern-Ziel betrifft das Übungsprojekt.
+Die App löscht die Übung, wenn das Tutorial fertig ist: Der Text sagt deshalb, dass das Lied nur
+bleibt, wenn man es mit „Speichern unter“ an einen eigenen Ort legt. Das Outro fasst den ganzen Weg von R1 bis hier zusammen
 und nennt die Vertiefungen.
 
 ### A7 – Groove nach Maß (Kapitel „Vertiefung“)
@@ -356,8 +404,9 @@ Zoom und Navigation, PITCH, Stretch-Werkzeug.
 | Mit PITCH die eigene Gitarre an die Tonart des Stücks anpassen | Umstimmen ohne umzustimmen |
 | Extra: das Tempo des Projekts an das Stück angleichen | Raster und Metronom passen dann zum Lied |
 
-**Hinweise:** Das Paket bringt ein kurzes, freies Musikstück als Übungsdatei mit, damit niemand
-erst eine Datei suchen muss.
+**Hinweise:** Ein kurzes, freies Musikstück soll als Übungsdatei beiliegen, damit niemand erst
+eine Datei suchen muss. Das Format kennt solche Beigaben noch nicht (siehe „Was die App dafür noch
+braucht“); bis dahin nimmt der Nutzer eine eigene Datei.
 
 ### A9 – Tasten und MIDI (Kapitel „Vertiefung“)
 
@@ -400,8 +449,12 @@ verknüpfen, Verwendung im RIG.
 | Extra: einen ganzen Ordner auf einmal importieren | Für heruntergeladene Pakete |
 
 **Hinweise:**
-- Das Paket bringt ein freies Modell und eine freie IR als Übungsdateien mit, damit das Tutorial
-  ohne Internet funktioniert. Die Ziele gelten aber für jede importierte Datei.
+- Ein freies Modell und eine freie IR sollen als Übungsdateien beiliegen, damit das Tutorial
+  ohne Internet funktioniert. Das Format kennt solche Beigaben noch nicht (siehe „Was die App
+  dafür noch braucht“); bis dahin lädt der Nutzer beide selbst über die Suchbegriffe. Die Ziele
+  gelten für jede importierte Datei.
+- Beginnt mit einem Ziel zum Lesen und Hören: was ein Modell ist und was eine Box (`asIs`:
+  derselbe Riff ohne Box, mit Box).
 - Dateidialoge bekommen keine Vorführung; Drag & Drop ist der Weg, den die Vorführung zeigt.
 - „Fehlende Datei neu verknüpfen“ wird nur im Text erwähnt, nicht geübt.
 
@@ -433,7 +486,14 @@ aktuellen Seiten (TONE3000, Neural Amp Modeler), nennt keine Preise und verlinkt
 
 ## Was die App dafür noch braucht
 
-Der Katalog (Revision 2) deckt RIG und Arrangement in Grundzügen ab. Bevor ein Tutorial
+**Format.** Zwei Stellen des Plans kann Format 1 noch nicht ausdrücken:
+
+| Für | Was fehlt |
+|---|---|
+| B1, A8 | **Beigaben:** Dateien, die der Nutzer selbst importieren soll (Modell, IR, Musikstück). Ein Tutorial darf nur Dateien mitbringen, die es als Bild, Video, Hörbeispiel oder Übungsprojekt nennt; alles andere bleibt beim Import zurück (`unusedFile`). Nötig: ein Feld für Beigaben und eine Aktion „Ordner der Beigaben zeigen“. |
+| R3, B1, A6, A8 | **Dateidialoge** bleiben ohne Vorführung. Kein Formatfehler, aber jeder dieser Wege braucht einen zweiten ohne Dialog (Drag & Drop) oder ein Bild. |
+
+**Katalog.** Der Katalog (Revision 2) deckt RIG und Arrangement in Grundzügen ab. Bevor ein Tutorial
 geschrieben wird, stellt sein Umsetzungsagent fest, welche Anker, Abfragen und Ereignisse fehlen,
 und ergänzt sie zuerst (`docs/Tutorial.md`, „Den Katalog erweitern“). Absehbar fehlt:
 
@@ -459,6 +519,10 @@ und ergänzt sie zuerst (`docs/Tutorial.md`, „Den Katalog erweitern“). Abseh
 2. A1, dann das gemeinsame Lied bauen und in den Ständen „nach A2“ bis „nach A4“ speichern.
 3. A2 bis A6 in dieser Reihenfolge, je ein Agent pro Tutorial.
 4. B1 (braucht die größte Katalog-Erweiterung) und R3, danach A7 bis A9.
+
+Vor dem ersten Tutorial liest der Umsetzungsagent `docs/Tutorial-Format.md` ganz; das Format hat
+Pflichtfelder (`author`, `description`, `minutes`, `difficulty`, `listen[].play`), die der Rundgang
+nur zum Teil zeigt.
 
 Ein Tutorial ist fertig, wenn `--tutorial-check` es gültig nennt, `--tutorial-verify` jedes Ziel
 über seinen Lösungsweg erreicht und ein Mensch es einmal ohne „Zeig es mir“ durchgespielt hat.
