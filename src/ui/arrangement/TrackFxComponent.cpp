@@ -30,6 +30,7 @@ TrackFxComponent::TrackFxComponent(daw::ArrangementController& c, const juce::Uu
     for (const auto& [anchorId, part] : parts)
         anchors.add(anchorId, *part);
     anchors.add("trackfx.block", chainStrip, [this](const juce::String& block) { return chainStrip.blockArea(block); });
+    anchors.add("trackfx.blockSwitch", chainStrip, [this](const juce::String& block) { return chainStrip.switchArea(block); });
     insertMode.setButtonText(text("Insert (nachträglich)"));
     printMode.setButtonText("Mit aufnehmen");
     fromLiveRig.setButtonText(text("Live-Rig übernehmen"));

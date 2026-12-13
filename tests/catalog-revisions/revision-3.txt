@@ -69,6 +69,7 @@ anchor|menu.section.soft||
 anchor|menu.section.medium||
 anchor|menu.section.loud||
 anchor|menu.section.full||
+anchor|send.amount||return:1:A,B,C,D
 anchor|menu.take.next||
 anchor|menu.take.previous||
 anchor|menu.instrument.organ||
@@ -99,6 +100,7 @@ anchor|trackfx.editor||
 anchor|trackfx.active||
 anchor|trackfx.fromLiveRig||
 anchor|trackfx.block||block:1:pitch,compressor,wah,drive,pedal,amp,ir,ampEq,geq,autoWah,chorus,delay,reverb
+anchor|trackfx.blockSwitch||block:1:pitch,compressor,wah,drive,pedal,amp,ir,geq,autoWah,chorus,delay,reverb
 anchor|drumarr.sections||
 anchor|drumarr.groove||
 anchor|drumarr.fill||

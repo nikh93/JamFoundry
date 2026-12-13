@@ -469,6 +469,7 @@ public:
             };
             addAndMakeVisible(row->label);
             addAndMakeVisible(row->slider);
+            tutorial::anchors().add("send.amount", row->slider, juce::String::charToString(static_cast<juce::juce_wchar>('A' + slot)));
         }
         hint.setText(rows.empty() ? text("Noch keine Return-Spur: \"+ Spur\" → \"Return-Spur (Send-Effekt)\".")
                                   : text("Post-Fader: der Send folgt Lautstärke, Panorama und Mute der Spur."),

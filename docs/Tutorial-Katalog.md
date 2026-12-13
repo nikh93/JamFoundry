@@ -79,6 +79,7 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `menu.section.medium` | – | Menü eines Songteils | Eintrag „Mittel“ (Dynamik des Songteils). Nur sichtbar, wenn das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile). |
 | `menu.section.loud` | – | Menü eines Songteils | Eintrag „Laut“ (Dynamik des Songteils). Nur sichtbar, wenn das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile). |
 | `menu.section.full` | – | Menü eines Songteils | Eintrag „Volle Kraft“ (Dynamik des Songteils). Nur sichtbar, wenn das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile). |
+| `send.amount` | `return`: A, B, C, D | SEND-Fenster einer Spur | Regler des Anteils zu einer Return-Spur, in dB (−60 = aus; „set“ mit dB-Wert). Nur sichtbar, wenn das SEND-Fenster einer Spur offen ist (Klick auf SEND im Spurkopf). |
 | `menu.take.next` | – | Take-Menü eines Clips | Eintrag „Nächster Take“ (gilt für die ausgewählten Clips). Nur sichtbar, wenn das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips). |
 | `menu.take.previous` | – | Take-Menü eines Clips | Eintrag „Vorheriger Take“ (gilt für die ausgewählten Clips). Nur sichtbar, wenn das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips). |
 | `menu.instrument.organ` | – | Instrument-Menü einer MIDI-Spur | Eintrag „Zugriegel, Leslie und Zerre einstellen …“: Orgel wählen und ihren Editor öffnen. Nur sichtbar, wenn das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll). |
@@ -109,6 +110,7 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `trackfx.active` | – | Fenster Spur-Effekte | Schalter „Effekte aktiv“. |
 | `trackfx.fromLiveRig` | – | Fenster Spur-Effekte | Knopf „Live-Rig übernehmen“. |
 | `trackfx.block` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, ampEq, geq, autoWah, chorus, delay, reverb | Fenster Spur-Effekte | Ein Block der Kette der Spur (Klick zeigt seine Regler, die Leuchte schaltet). |
+| `trackfx.blockSwitch` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, geq, autoWah, chorus, delay, reverb | Fenster Spur-Effekte | Die Leuchte eines Blocks der Kette der Spur: schaltet ihn ein und aus. |
 | `drumarr.sections` | – | Fenster Drum-Arrangement | Liste der Abschnitte. |
 | `drumarr.groove` | – | Fenster Drum-Arrangement | Groove des Abschnitts. |
 | `drumarr.fill` | – | Fenster Drum-Arrangement | Fill des Abschnitts. |
@@ -227,7 +229,7 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | Id | Schlüssel | Beschreibung |
 |---|---|---|
 | `view` | `view`: rig, arrangement, library | Ansicht wechseln. |
-| `openWindow` | `window`: jamTrack, progressionEditor, drumArrangement, drumMachine, trackFx, pianoRoll, organ | Fenster im Arrangement öffnen (Spur-FX: ausgewählte Spur, sonst erste Audiospur; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel). |
+| `openWindow` | `window`: jamTrack, progressionEditor, drumArrangement, drumMachine, trackFx, pianoRoll, organ | Fenster im Arrangement öffnen (Spur-FX: ausgewählte Audiospur, sonst erste Audiospur, sonst ausgewählte Spur – für eine bestimmte Spur besser auf ihr FX klicken; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel). |
 | `closeWindow` | `window`: jamTrack, progressionEditor, drumArrangement, drumMachine, trackFx, pianoRoll, organ | Fenster schließen. |
 | `openBlock` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, ampEq, geq, autoWah, chorus, delay, reverb | Regler eines Kettenblocks öffnen (wechselt ins RIG). |
 | `openMenu` | `menu`: addTrack, export, project | Menü öffnen, wenn noch keines offen ist. |

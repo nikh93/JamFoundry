@@ -425,11 +425,14 @@ void ArrangementView::configureTutorials()
             openDrumMachine(drums, 0);
             return true;
         }
-        // Track FX: the selected track, else the first audio track.
+        // Track FX: the selected audio track, else the first audio track, else the selected track.
         const auto& tracks = controller.state().tracks;
         const auto selectedIndex = selectedTrackIndex();
-        const auto selected = juce::isPositiveAndBelow(selectedIndex, static_cast<int>(tracks.size())) ? tracks[static_cast<size_t>(selectedIndex)].id : juce::Uuid::null();
-        const auto audio = ! selected.isNull() ? selected : firstTrack([](const daw::Track& track) { return ! track.hasInstrument() && ! track.isReturn(); });
+        const auto isAudio = [](const daw::Track& track) { return ! track.hasInstrument() && ! track.isReturn(); };
+        const auto* selectedTrack = juce::isPositiveAndBelow(selectedIndex, static_cast<int>(tracks.size())) ? &tracks[static_cast<size_t>(selectedIndex)] : nullptr;
+        auto audio = selectedTrack != nullptr && isAudio(*selectedTrack) ? selectedTrack->id : firstTrack(isAudio);
+        if (audio.isNull() && selectedTrack != nullptr)
+            audio = selectedTrack->id;
         if (target == "trackFx" && ! audio.isNull())
         {
             openTrackFx(audio);

@@ -2634,6 +2634,29 @@
         },
         {
           "type": "object",
+          "description": "Regler des Anteils zu einer Return-Spur, in dB (−60 = aus; „set“ mit dB-Wert).",
+          "properties": {
+            "id": {
+              "const": "send.amount"
+            },
+            "return": {
+              "enum": [
+                "A",
+                "B",
+                "C",
+                "D"
+              ],
+              "description": "Welche Return-Spur (Platz)."
+            }
+          },
+          "required": [
+            "id",
+            "return"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Eintrag „Nächster Take“ (gilt für die ausgewählten Clips).",
           "properties": {
             "id": {
@@ -3081,6 +3104,37 @@
         },
         {
           "type": "object",
+          "description": "Die Leuchte eines Blocks der Kette der Spur: schaltet ihn ein und aus.",
+          "properties": {
+            "id": {
+              "const": "trackfx.blockSwitch"
+            },
+            "block": {
+              "enum": [
+                "pitch",
+                "compressor",
+                "wah",
+                "drive",
+                "pedal",
+                "amp",
+                "ir",
+                "geq",
+                "autoWah",
+                "chorus",
+                "delay",
+                "reverb"
+              ],
+              "description": "Welcher Block mit Leuchte."
+            }
+          },
+          "required": [
+            "id",
+            "block"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Liste der Abschnitte.",
           "properties": {
             "id": {
@@ -3451,7 +3505,7 @@
         },
         {
           "type": "object",
-          "description": "Fenster im Arrangement öffnen (Spur-FX: ausgewählte Spur, sonst erste Audiospur; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel).",
+          "description": "Fenster im Arrangement öffnen (Spur-FX: ausgewählte Audiospur, sonst erste Audiospur, sonst ausgewählte Spur – für eine bestimmte Spur besser auf ihr FX klicken; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel).",
           "properties": {
             "id": {
               "const": "openWindow"

@@ -262,7 +262,7 @@ Catalog::Catalog()
 
     // Actions -------------------------------------------------------------------
     actionSpecs.push_back({ "view", text("Ansicht wechseln."), { choiceKey("view", views, text("Welche Ansicht.")) }, "view", {} });
-    actionSpecs.push_back({ "openWindow", text("Fenster im Arrangement öffnen (Spur-FX: ausgewählte Spur, sonst erste Audiospur; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel)."),
+    actionSpecs.push_back({ "openWindow", text("Fenster im Arrangement öffnen (Spur-FX: ausgewählte Audiospur, sonst erste Audiospur, sonst ausgewählte Spur – für eine bestimmte Spur besser auf ihr FX klicken; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel)."),
                             { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "trackFx", "pianoRoll", "organ" }, text("Welches Fenster.")) }, "open", {} });
     actionSpecs.push_back({ "closeWindow", text("Fenster schließen."),
                             { choiceKey("window", { "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "trackFx", "pianoRoll", "organ" }, text("Welches Fenster.")) }, "close", {} });
@@ -400,6 +400,9 @@ void Catalog::addArrangementRevision3()
     for (const auto& [id, entry] : dynamics)
         add(id, text("Menü eines Songteils"), text("Eintrag „") + text(entry) + text("“ (Dynamik des Songteils)."), {}, {},
             text("das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile)"));
+    add("send.amount", text("SEND-Fenster einer Spur"), text("Regler des Anteils zu einer Return-Spur, in dB (−60 = aus; „set“ mit dB-Wert)."), {},
+        { choiceKey("return", { "A", "B", "C", "D" }, text("Welche Return-Spur (Platz).")) },
+        text("das SEND-Fenster einer Spur offen ist (Klick auf SEND im Spurkopf)"));
     add("menu.take.next", text("Take-Menü eines Clips"), text("Eintrag „Nächster Take“ (gilt für die ausgewählten Clips)."), {}, {},
         text("das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips)"));
     add("menu.take.previous", text("Take-Menü eines Clips"), text("Eintrag „Vorheriger Take“ (gilt für die ausgewählten Clips)."), {}, {},
@@ -440,6 +443,8 @@ void Catalog::addArrangementRevision3()
         add(id, "Fenster Spur-Effekte", text(description), toTrackFx);
     add("trackfx.block", "Fenster Spur-Effekte", text("Ein Block der Kette der Spur (Klick zeigt seine Regler, die Leuchte schaltet)."), toTrackFx,
         { choiceKey("block", blocks(), text("Welcher eingebaute Block.")) });
+    add("trackfx.blockSwitch", "Fenster Spur-Effekte", text("Die Leuchte eines Blocks der Kette der Spur: schaltet ihn ein und aus."), toTrackFx,
+        { choiceKey("block", switchable, text("Welcher Block mit Leuchte.")) });
 
     const std::vector<juce::String> toDrumArrangement { "view:arrangement", "open:drumArrangement" };
     const std::pair<const char*, const char*> drumArrangement[] {
