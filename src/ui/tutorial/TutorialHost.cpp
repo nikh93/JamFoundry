@@ -51,17 +51,19 @@ TutorialHost::TutorialHost(juce::Component& parentComponent, const Probe& appPro
 
 TutorialHost::~TutorialHost()
 {
+    if (listeningToInput)
+        juce::Desktop::getInstance().removeGlobalMouseListener(this);
     setEventSink({});
     stopListening();
     spotlight.hide();
     parent.removeChildComponent(&sidebar);
 }
 
-void TutorialHost::start(Tutorial tutorial, const Progress& resume)
+void TutorialHost::start(Tutorial tutorial, const Progress& resume, bool runPrepare)
 {
     stopWalkthrough();
     stopListening();
-    const auto prepare = tutorial.prepare;
+    const auto prepare = runPrepare ? tutorial.prepare : std::vector<juce::String>();
     guide.start(std::move(tutorial), probe, resume);
     saved = guide.progress();
     setEventSink([this](const juce::String& event) { guide.post(event); });
@@ -69,7 +71,7 @@ void TutorialHost::start(Tutorial tutorial, const Progress& resume)
         actions().run(action);
     confirmedGoal = -1;
     shownGoal = guide.currentGoal();
-    startedAt = goalSince = lastActivity = now();
+    startedAt = goalSince = lastActivity = lastInput = now();
     tipsThisGoal = 0;
     walkthroughThisGoal = nudgedTip = nudgedShowMe = false;
     notice = paused = {};
@@ -80,8 +82,31 @@ void TutorialHost::start(Tutorial tutorial, const Progress& resume)
     sidebar.setVisible(true);
     refreshSidebar();
     startTimerHz(10);
+    if (! listeningToInput)
+    {
+        juce::Desktop::getInstance().addGlobalMouseListener(this);
+        listeningToInput = true;
+    }
     if (onLayoutChanged)
         onLayoutChanged();
+}
+
+void TutorialHost::pollInput() noexcept
+{
+    static const int keys[] = { juce::KeyPress::spaceKey, juce::KeyPress::returnKey, juce::KeyPress::escapeKey, juce::KeyPress::backspaceKey,
+                                juce::KeyPress::deleteKey, juce::KeyPress::tabKey, juce::KeyPress::upKey, juce::KeyPress::downKey,
+                                juce::KeyPress::leftKey, juce::KeyPress::rightKey, juce::KeyPress::homeKey, juce::KeyPress::endKey };
+    if (std::any_of(std::begin(keys), std::end(keys), [](int key) { return juce::KeyPress::isKeyCurrentlyDown(key); }))
+        return noteInput();
+    for (int key = 'A'; key <= 'Z'; ++key)
+        if (juce::KeyPress::isKeyCurrentlyDown(key))
+            return noteInput();
+    for (int key = '0'; key <= '9'; ++key)
+        if (juce::KeyPress::isKeyCurrentlyDown(key))
+            return noteInput();
+    for (int key = juce::KeyPress::F1Key; key <= juce::KeyPress::F12Key; ++key)
+        if (juce::KeyPress::isKeyCurrentlyDown(key))
+            return noteInput();
 }
 
 void TutorialHost::stop()
@@ -93,6 +118,11 @@ void TutorialHost::stop()
     log(finished ? "closed" : "stopped", goal, { { "seconds", juce::roundToInt((now() - startedAt) / 1000.0) }, { "reached", guide.numReached() } });
     const auto ended = guide.tutorial();
     stopTimer();
+    if (listeningToInput)
+    {
+        juce::Desktop::getInstance().removeGlobalMouseListener(this);
+        listeningToInput = false;
+    }
     stopWalkthrough();
     stopListening();
     guide.stop();
@@ -378,8 +408,10 @@ void TutorialHost::update()
     if (goal >= 0 && ! walkthrough.isRunning())
     {
         const auto idleSeconds = (now() - lastActivity) / 1000.0;
+        // The tip is offered after a pause in the user's own input, not since the goal began.
+        const auto inputIdleSeconds = (now() - lastInput) / 1000.0;
         const auto& nudge = nudgeFor(goal);
-        if (! nudgedTip && guide.hasMoreTips() && idleSeconds > nudge.tipAfterSeconds)
+        if (! nudgedTip && guide.hasMoreTips() && inputIdleSeconds > nudge.tipAfterSeconds)
         {
             nudgedTip = true;
             log("nudge", goal, { { "kind", "tip" } });
@@ -495,6 +527,10 @@ void TutorialHost::refreshSidebar()
     content.finished = guide.isFinished();
     if (content.finished)
     {
+        for (const auto& id : guide.skippedIds())
+            for (const auto& goal : tutorial.goals)
+                if (goal.id == id)
+                    content.skipped.add(goal.title);
         content.outro = tutorial.outro;
         if (recommendNext && onNextTutorial)
             content.nextTutorial = recommendNext(tutorial);

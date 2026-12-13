@@ -108,6 +108,25 @@ void TutorialManager::rescan()
     times = fileTimes();
 }
 
+/** Whether following "after" from the entry leads back to it (the ids that exist only). */
+bool TutorialManager::reachesItself(const Entry& start) const
+{
+    juce::StringArray seen, open = start.after;
+    while (! open.isEmpty())
+    {
+        const auto id = open[open.size() - 1];
+        open.remove(open.size() - 1);
+        if (id == start.id)
+            return true;
+        if (seen.contains(id))
+            continue;
+        seen.add(id);
+        if (const auto* other = find(id); other != nullptr && other->valid())
+            open.addArray(other->after);
+    }
+    return false;
+}
+
 void TutorialManager::crossCheck()
 {
     // What one file cannot know: the ids it names in "after", and a second offer after setup.
@@ -120,6 +139,9 @@ void TutorialManager::crossCheck()
             if (find(entry.after[index]) == nullptr)
                 entry.diagnostics.push_back({ Diagnostic::Severity::warning, "/after/" + juce::String(index), "unknownTutorial",
                                               text("Kein Tutorial mit der Kennung „") + entry.after[index] + text("“: die Empfehlung entfällt.") });
+        if (reachesItself(entry))
+            entry.diagnostics.push_back({ Diagnostic::Severity::warning, "/after", "afterCycle",
+                                          text("„after“ führt im Kreis zurück zu diesem Tutorial: die Empfehlungen laufen sich fest.") });
         if (entry.offerAfterSetup)
         {
             if (offered != nullptr)
@@ -133,27 +155,30 @@ void TutorialManager::crossCheck()
 
 std::map<juce::String, juce::Time> TutorialManager::fileTimes() const
 {
+    // Only the files opened for this session: the folders are not walked every second.
     std::map<juce::String, juce::Time> result;
-    for (const auto& folder : folders)
-        for (const auto& file : tutorialFilesIn(folder))
-            result[file.getFullPathName()] = file.getLastModificationTime();
     for (const auto& file : handFiles)
+    {
         result[file.getFullPathName()] = file.getLastModificationTime();
-    // A translation changes the texts too.
-    for (const auto& entry : list)
-        if (const auto translated = translationFile(entry.file, lang); translated.existsAsFile())
+        // A translation changes the texts too.
+        if (const auto translated = translationFile(file, lang); translated.existsAsFile())
             result[translated.getFullPathName()] = translated.getLastModificationTime();
+    }
     return result;
 }
 
 juce::StringArray TutorialManager::poll()
 {
+    if (handFiles.empty())
+        return {};
     const auto now = fileTimes();
     if (now == times)
         return {};
     juce::StringArray changed;
     for (const auto& entry : list)
     {
+        if (! entry.openedByHand)
+            continue;
         const auto file = entry.file.getFullPathName();
         const auto translated = translationFile(entry.file, lang).getFullPathName();
         const auto differs = [&](const juce::String& path)
@@ -184,8 +209,7 @@ juce::String TutorialManager::recommendedAfter(const juce::String& id) const
         if (entry.valid() && entry.id != id && entry.after.contains(id) && status(entry.id) != Status::finished)
         {
             const auto others = missingBefore(entry.id);
-            const auto* self = find(id);
-            if (others.isEmpty() || (others.size() == 1 && self != nullptr && others[0] == self->title))
+            if (others.isEmpty() || (others.size() == 1 && others[0] == id))
                 return entry.id;
         }
     return {};
@@ -193,12 +217,12 @@ juce::String TutorialManager::recommendedAfter(const juce::String& id) const
 
 juce::StringArray TutorialManager::missingBefore(const juce::String& id) const
 {
-    juce::StringArray titles;
+    juce::StringArray ids;
     if (const auto* entry = find(id))
         for (const auto& before : entry->after)
             if (const auto* other = find(before); other != nullptr && other->valid() && status(before) != Status::finished)
-                titles.add(other->title);
-    return titles;
+                ids.addIfNotAlreadyThere(other->id);
+    return ids;
 }
 
 juce::String TutorialManager::offerAfterSetup() const
@@ -381,7 +405,11 @@ std::optional<TutorialManager::Completion> TutorialManager::completion(const juc
     const auto completed = tutorialData(id).getProperty("completed", {});
     if (! stillMeaningful(completed, find(id)))
         return std::nullopt;
-    return Completion { static_cast<int>(completed.getProperty("version", 0)), juce::Time::fromISO8601(completed.getProperty("date", {}).toString()) };
+    Completion result { static_cast<int>(completed.getProperty("version", 0)), juce::Time::fromISO8601(completed.getProperty("date", {}).toString()), {} };
+    if (const auto* skipped = completed.getProperty("skipped", {}).getArray())
+        for (const auto& goal : *skipped)
+            result.skipped.add(goal.toString());
+    return result;
 }
 
 TutorialManager::Status TutorialManager::status(const juce::String& id) const
@@ -420,6 +448,10 @@ void TutorialManager::saveProgress(const juce::String& id, int version, const Pr
             auto* completed = new juce::DynamicObject();
             completed->setProperty("version", version);
             completed->setProperty("date", juce::Time::getCurrentTime().toISO8601(true));
+            juce::Array<juce::var> skipped;
+            for (const auto& goal : now.skipped)
+                skipped.add(goal);
+            completed->setProperty("skipped", skipped);
             entry->setProperty("completed", juce::var(completed));
         }
     }

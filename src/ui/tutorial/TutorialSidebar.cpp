@@ -18,7 +18,7 @@ bool SidebarContent::operator==(const SidebarContent& other) const
         && nudgeTip == other.nudgeTip && nudgeShowMe == other.nudgeShowMe && notice == other.notice && paused == other.paused
         && showing == other.showing && step == other.step && steps == other.steps && stepCaption == other.stepCaption
         && stepKeys == other.stepKeys && stepNeedsNext == other.stepNeedsNext && stepOffScreen == other.stepOffScreen
-        && finished == other.finished && outro == other.outro && nextTutorial == other.nextTutorial;
+        && finished == other.finished && outro == other.outro && skipped == other.skipped && nextTutorial == other.nextTutorial;
 }
 
 namespace
@@ -378,8 +378,13 @@ void TutorialSidebar::layoutContent()
         y += px(6.0f);
         const auto top = y;
         y += px(14.0f);
-        texts.push_back(paragraph(text("Geschafft!"), 16.0f, Theme::positive(), x + px(14.0f), y, column - px(28.0f), true));
+        texts.push_back(paragraph(shown.skipped.isEmpty() ? text("Geschafft!") : text("Fertig!"), 16.0f, Theme::positive(), x + px(14.0f), y, column - px(28.0f), true));
         y += px(6.0f);
+        if (! shown.skipped.isEmpty())
+        {
+            texts.push_back(paragraph(text("Übersprungen: ") + shown.skipped.joinIntoString(", "), 12.5f, Theme::amberBright(), x + px(14.0f), y, column - px(28.0f)));
+            y += px(6.0f);
+        }
         if (shown.outro.isNotEmpty())
             texts.push_back(paragraph(shown.outro, 13.5f, Theme::text(), x + px(14.0f), y, column - px(28.0f)));
         y += px(12.0f);
