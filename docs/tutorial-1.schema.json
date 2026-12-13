@@ -2479,6 +2479,25 @@
         },
         {
           "type": "object",
+          "description": "Die Loop-Spur über einem Songteil: Doppelklick legt den Loop genau auf diesen Teil.",
+          "properties": {
+            "id": {
+              "const": "loopLane.section"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name des Songteils, z. B. „Refrain“ (Groß- und Kleinschreibung egal)."
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Eine Taktzahl hinter „zählt als“: Der Loop zählt so viele Takte, das Tempo folgt.",
           "properties": {
             "id": {
@@ -2606,6 +2625,32 @@
           "properties": {
             "id": {
               "const": "menu.section.full"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Nächster Take“ (gilt für die ausgewählten Clips).",
+          "properties": {
+            "id": {
+              "const": "menu.take.next"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Vorheriger Take“ (gilt für die ausgewählten Clips).",
+          "properties": {
+            "id": {
+              "const": "menu.take.previous"
             }
           },
           "required": [

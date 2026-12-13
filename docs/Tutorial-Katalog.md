@@ -70,6 +70,7 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `arrangement.zoomOut` | – | ARRANGEMENT | Herauszoomen (Lupe −). |
 | `arrangement.zoomFit` | – | ARRANGEMENT | Alles zeigen. |
 | `arrangement.loopLane` | – | ARRANGEMENT | Loop-Spur über den Spuren: ziehen setzt den Loop, Doppelklick legt ihn auf den Songteil darunter. |
+| `loopLane.section` | `name`: Text | ARRANGEMENT | Die Loop-Spur über einem Songteil: Doppelklick legt den Loop genau auf diesen Teil. |
 | `loopBar.count` | `bars`: 1, 2, 3, 4, 6, 8, 12, 16, 24, 32 | ARRANGEMENT, Loop-Leiste | Eine Taktzahl hinter „zählt als“: Der Loop zählt so viele Takte, das Tempo folgt. Nur sichtbar, wenn eine freie Aufnahme ihren Loop geschlossen hat (nur sinnvolle Taktzahlen stehen da). |
 | `chords.bar` | `bar`: 1, 2, 3, 4 | ARRANGEMENT, AKKORDE-Zeile | Ein Takt der AKKORDE-Zeile: Klick, Akkord tippen, Enter (Tab: nächster Takt). |
 | `chords.section` | `name`: Text | ARRANGEMENT, AKKORDE-Zeile | Ein Songteil im Streifen über den Akkorden: Klick öffnet sein Menü (Dynamik), ziehen verschiebt. |
@@ -78,6 +79,8 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `menu.section.medium` | – | Menü eines Songteils | Eintrag „Mittel“ (Dynamik des Songteils). Nur sichtbar, wenn das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile). |
 | `menu.section.loud` | – | Menü eines Songteils | Eintrag „Laut“ (Dynamik des Songteils). Nur sichtbar, wenn das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile). |
 | `menu.section.full` | – | Menü eines Songteils | Eintrag „Volle Kraft“ (Dynamik des Songteils). Nur sichtbar, wenn das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile). |
+| `menu.take.next` | – | Take-Menü eines Clips | Eintrag „Nächster Take“ (gilt für die ausgewählten Clips). Nur sichtbar, wenn das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips). |
+| `menu.take.previous` | – | Take-Menü eines Clips | Eintrag „Vorheriger Take“ (gilt für die ausgewählten Clips). Nur sichtbar, wenn das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips). |
 | `menu.instrument.organ` | – | Instrument-Menü einer MIDI-Spur | Eintrag „Zugriegel, Leslie und Zerre einstellen …“: Orgel wählen und ihren Editor öffnen. Nur sichtbar, wenn das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll). |
 | `track.pan` | `track`: Spurauswahl | ARRANGEMENT, Spurkopf | Panorama. |
 | `track.lane` | `track`: Spurauswahl | ARRANGEMENT, SpurflÃ¤che | Die Spur in der Spurfläche (Doppelklick in eine leere MIDI-Spur legt einen Clip an). |

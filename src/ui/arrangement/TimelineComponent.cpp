@@ -56,6 +56,20 @@ TimelineComponent::TimelineComponent(daw::ArrangementController& c) : controller
     {
         return getLocalBounds().removeFromTop(loopLaneHeight);
     });
+    anchors.add("loopLane.section", *this, [this](const juce::String& name) -> std::optional<juce::Rectangle<int>>
+    {
+        const auto bar = controller.grid().samplesPerBar();
+        for (const auto& section : controller.state().chordSections)
+            if (section.name.trim().equalsIgnoreCase(name.trim()))
+            {
+                const auto from = std::max(0.0f, sampleToX(static_cast<juce::int64>(section.firstBar * bar)));
+                const auto to = std::min(static_cast<float>(getWidth()), sampleToX(static_cast<juce::int64>((section.firstBar + section.bars) * bar)));
+                if (to - from < 8.0f)
+                    return std::nullopt;
+                return juce::Rectangle<float>(from, 0.0f, to - from, static_cast<float>(loopLaneHeight)).toNearestInt();
+            }
+        return std::nullopt;
+    });
     anchors.add("track.lane", *this, [this, shown](const juce::String& key) -> std::optional<juce::Rectangle<int>>
     {
         const auto index = controller.state().trackIndex(juce::Uuid(key));
@@ -90,6 +104,8 @@ TimelineComponent::TimelineComponent(daw::ArrangementController& c) : controller
         const auto bounds = clipOf(key, false);
         return bounds.has_value() ? shown(*bounds) : std::nullopt;
     });
+    anchors.addMenuItem("menu.take.next", *this, text("Nächster Take"), false);
+    anchors.addMenuItem("menu.take.previous", *this, text("Vorheriger Take"), false);
     anchors.add("track.take", *this, [this, clipOf, shown](const juce::String& key) -> std::optional<juce::Rectangle<int>>
     {
         const auto bounds = clipOf(key, true);

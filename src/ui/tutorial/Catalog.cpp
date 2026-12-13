@@ -385,6 +385,8 @@ void Catalog::addArrangementRevision3()
     add("arrangement.zoomOut", "ARRANGEMENT", text("Herauszoomen (Lupe −)."), toArrangement);
     add("arrangement.zoomFit", "ARRANGEMENT", text("Alles zeigen."), toArrangement);
     add("arrangement.loopLane", "ARRANGEMENT", text("Loop-Spur über den Spuren: ziehen setzt den Loop, Doppelklick legt ihn auf den Songteil darunter."), toArrangement);
+    add("loopLane.section", "ARRANGEMENT", text("Die Loop-Spur über einem Songteil: Doppelklick legt den Loop genau auf diesen Teil."), toWholeSong,
+        { partKey() }, {}, songParts);
     add("loopBar.count", "ARRANGEMENT, Loop-Leiste", text("Eine Taktzahl hinter „zählt als“: Der Loop zählt so viele Takte, das Tempo folgt."), toArrangement,
         { choiceKey("bars", { "1", "2", "3", "4", "6", "8", "12", "16", "24", "32" }, text("Wie viele Takte.")) },
         text("eine freie Aufnahme ihren Loop geschlossen hat (nur sinnvolle Taktzahlen stehen da)"));
@@ -398,6 +400,10 @@ void Catalog::addArrangementRevision3()
     for (const auto& [id, entry] : dynamics)
         add(id, text("Menü eines Songteils"), text("Eintrag „") + text(entry) + text("“ (Dynamik des Songteils)."), {}, {},
             text("das Menü eines Songteils offen ist (Klick auf den Songteil in der AKKORDE-Zeile)"));
+    add("menu.take.next", text("Take-Menü eines Clips"), text("Eintrag „Nächster Take“ (gilt für die ausgewählten Clips)."), {}, {},
+        text("das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips)"));
+    add("menu.take.previous", text("Take-Menü eines Clips"), text("Eintrag „Vorheriger Take“ (gilt für die ausgewählten Clips)."), {}, {},
+        text("das Take-Menü offen ist (Klick auf das Feld TAKE eines Clips)"));
     add("menu.instrument.organ", text("Instrument-Menü einer MIDI-Spur"), text("Eintrag „Zugriegel, Leslie und Zerre einstellen …“: Orgel wählen und ihren Editor öffnen."), {}, {},
         text("das Instrument-Menü einer MIDI-Spur offen ist (Knopf mit der Tastatur im Spurkopf oder in der Piano-Roll)"));
 

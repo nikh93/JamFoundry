@@ -60,6 +60,7 @@ anchor|arrangement.zoomIn||
 anchor|arrangement.zoomOut||
 anchor|arrangement.zoomFit||
 anchor|arrangement.loopLane||
+anchor|loopLane.section||name:2:
 anchor|loopBar.count||bars:1:1,2,3,4,6,8,12,16,24,32
 anchor|chords.bar||bar:1:1,2,3,4
 anchor|chords.section||name:2:
@@ -68,6 +69,8 @@ anchor|menu.section.soft||
 anchor|menu.section.medium||
 anchor|menu.section.loud||
 anchor|menu.section.full||
+anchor|menu.take.next||
+anchor|menu.take.previous||
 anchor|menu.instrument.organ||
 anchor|track.pan||track:0:
 anchor|track.lane||track:0:
