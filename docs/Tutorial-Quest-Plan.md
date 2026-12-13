@@ -3,7 +3,7 @@
 Welche Tutorials JamFoundry als Erstes bekommt, was in welches gehört und wie sie aufgebaut sind.
 Dieser Plan ist die Vorlage für die Agenten, die die Tutorials als `*.tutorial.json` schreiben
 (`docs/Tutorial-Format.md`, `docs/Tutorial-Katalog.md`). Er legt Gruppen, Zwischenziele und
-Lernabsicht fest, keine Klicks, Texte oder Bedingungen. Er ersetzt `docs/Tutorial-Quests-v1.md`.
+Lernabsicht fest, keine Klicks, Texte oder Bedingungen.
 
 ## Überblick
 
