@@ -49,7 +49,8 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
   Pfade sind relativ, mit `/` getrennt; kein Teil beginnt mit `.`, kein Pfad mit `/`, `\` oder
   einem Laufwerk (`invalidValue`). Fehlt die Datei: `mediaNotFound`.
 - Ändert sich die Datei eines laufenden Tutorials (oder ihre Übersetzung), lädt die App sie binnen
-  einer Sekunde neu. Erreichte Ziele bleiben erreicht. Hat die neue Fassung Fehler, läuft die alte
+  einer Sekunde neu, wenn sie nur für diese Sitzung geöffnet wurde; Dateien in den beiden Ordnern
+  werden nicht überwacht. Erreichte Ziele bleiben erreicht, `prepare` läuft nicht noch einmal. Hat die neue Fassung Fehler, läuft die alte
   weiter, und die Sidebar sagt es.
 
 ## 2. Allgemeine Regeln
@@ -63,7 +64,7 @@ Ein vollständiges Beispiel ist `resources/tutorials/rundgang.tutorial.json`.
 | Listen sind nie leer. Optionale Listen lässt man weg, statt `[]` zu schreiben. | `emptyList` |
 | Texte sind nie leer oder nur Leerzeichen. | `emptyText` |
 | Ids: Buchstabe am Anfang, dann Buchstaben, Ziffern und einzelne Bindestriche (`^[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$`). | `invalidValue` |
-| Grenzen des Inhalts: höchstens 100 Ziele, 50 Schritte je Ziel, 20 Tipps je Ziel, 4000 Zeichen je Text; Bilder bis 4096 × 4096 Pixel und 10 MB, Hörbeispiele (`listen`, `playInput`) bis 50 MB je Datei. | `invalidValue` |
+| Grenzen des Inhalts: höchstens 100 Ziele, 50 Schritte je Ziel, 20 Tipps je Ziel, 4000 Zeichen je Text; Bilder bis 4096 × 4096 Pixel und 10 MB, GIFs, Videos und Hörbeispiele (`listen`, `playInput`) bis 50 MB je Datei. | `invalidValue` |
 | Auswahlwerte (`enum`) nur aus der angegebenen Liste. | `invalidValue` |
 | Ziel-Ids und Merker-Namen sind je Datei eindeutig. | `duplicateId` |
 
@@ -398,11 +399,12 @@ Ist etwas anderes als `current` gewählt:
 | Feld | Typ | Bedeutung |
 |---|---|---|
 | `tipAfterSeconds` | Ganzzahl 5 … 3600 | So lange ohne Maus- oder Tastatureingabe in der App (gezählt ab der letzten Eingabe, nicht ab Beginn des Ziels): Der Knopf „Tipp“ pulsiert. |
-| `showMeAfterSeconds` | Ganzzahl 5 … 3600, größer als `tipAfterSeconds` | Danach pulsiert „Zeig es mir“. |
+| `showMeAfterSeconds` | Ganzzahl 5 … 3600, größer als `tipAfterSeconds` | So lange seit Beginn des Ziels bzw. seit der letzten Hilfe (Tipp, Vorführung): „Zeig es mir“ pulsiert. |
 | `missedClicks` | Ganzzahl 1 … 20 | So viele Klicks neben dem leuchtenden Anker eines `click`-Schritts: Der Ring wird deutlicher. |
 
-Gezählt wird ab Beginn des Ziels bzw. ab der letzten Hilfe. Ein Anstoß drängt nie etwas auf, er
-macht nur sichtbar.
+Die beiden Zeiten laufen auf verschiedenen Uhren: Wer ohne Erfolg weiterklickt, bekommt deshalb
+unter Umständen „Zeig es mir“ vor „Tipp“ angeboten. Ein Anstoß drängt nie etwas auf, er macht nur
+sichtbar.
 
 **Taste** (`keys`): `{"key": Text, "ctrl": Wahrheitswert, "shift": Wahrheitswert, "alt": Wahrheitswert}`,
 alle vier Felder Pflicht. `key` ist `A` … `Z`, `0` … `9` oder einer dieser Namen: `space`, `tab`,
@@ -410,7 +412,7 @@ alle vier Felder Pflicht. `key` ist `A` … `Z`, `0` … `9` oder einer dieser N
 `F12`, `+`, `-`, `[`, `]` (sonst `invalidValue`). `ctrl` ist unter macOS die Befehlstaste. Die
 Sidebar zeigt sie deutsch („Strg + Umschalt + R“).
 
-**Bilder, Animationen, Videos.** `image` (am Ziel und am Schritt) zeigt `.png`, `.jpg` oder `.gif`
+**Bilder, Animationen, Videos.** `image` (am Ziel und am Schritt) zeigt `.png`, `.jpg`, `.jpeg` oder `.gif`
 in der Breite der Sidebar (höchstens 170 Punkte hoch); `alt` ist Pflicht. Ein GIF liest die App
 mit einem eigenen Dekoder (JUCE liest nur das erste Bild): Es läuft in einer Schleife, ein Knopf
 „Pause“ hält es an. Grenzen: höchstens 4096 × 4096 Punkte, 500 Bilder und 48 Millionen Punkte
@@ -617,10 +619,10 @@ Alle Schalter am Programm (`JamFoundry.exe`, Arbeitsverzeichnis = Projektordner)
 | `--tutorial-verify="<Ordner>"` | Führt `--tutorial-file="<Datei>"` (sonst den Rundgang) mit seiner Übung aus und spielt je Ziel dessen `solution` mit künstlicher Maus und Tastatur. Schreibt `verify.json` und je Ziel ein Bild (`verify-NN-<ziel>.png`), beendet sich mit Exit 0 (jedes Ziel mit Lösungsweg erreicht) oder 1. Bewegt dabei den echten Mauszeiger: währenddessen Maus und Tastatur nicht benutzen. Schreibt die **echten Einstellungen** neu. |
 | `--tutorial-anchors="<Ordner>"` | Prüft den Katalog gegen die App: legt ein Projekt mit Audio-, Drum-, MIDI- und Return-Spur an und öffnet jeden Anker mit jedem Wert über seinen Weg. Schreibt `anchors.json` (und je fehlendem Anker ein Bild), Exit 0 oder 1. Schreibt die **echten Einstellungen** neu. |
 | `--tutorial-pack="<Datei oder Ordner>"` | Prüft die Tutorial-Datei samt Übersetzungen und schreibt das Paket `<autor>.<id>.tutorial.zip` neben sie oder nach `--tutorial-out="<Ordner>"`. Mehrere Tutorials: den Schalter mehrmals angeben (`--tutorial-pack=a --tutorial-pack=b`) oder einen Ordner nennen (seine `*.tutorial.json`, sonst je eine aus seinen Unterordnern; ein `package.json` darin wird übernommen). Das Paket heißt dann wie der Ordner, sonst `<autor>.bundle.tutorial.zip`. Jedes Tutorial wird geprüft; hat eines Fehler, entsteht nichts. Bericht wie unten (mit `files`/`tutorials` und `package`), Exit 0 oder 1. Ändert keine Einstellungen. |
-| `--tutorial-import="<Paket oder Datei>"` | Importiert wie das Menü, ohne Fenster und ohne Rückfrage (ersetzt ein importiertes gleicher `id`). Bei einem Paket mit mehreren Tutorials alle oder keines. Bericht mit `installed` (Ordner, je Tutorial), Exit 0 oder 1. Schreibt in den **echten** Tutorial-Ordner. |
+| `--tutorial-import="<Paket oder Datei>"` | Importiert wie das Menü, ohne Fenster und ohne Rückfrage (ersetzt ein importiertes gleicher Kennung). Bei einem Paket mit mehreren Tutorials alle oder keines. Bericht mit `installed` (Ordner, je Tutorial), Exit 0 oder 1. Schreibt in den **echten** Tutorial-Ordner. |
 | `"<Paket oder Datei>"` (einziges Argument) | Startet die App und importiert die Datei mit Rückfragen, wie über das Menü. |
 | `--tutorial-language=<sprache>` | Zu den anderen Schaltern: Texte aus der Übersetzung (siehe 15). |
-| `--tutorial=<id oder Datei>` | Startet ein Tutorial direkt. |
+| `--tutorial=<Kennung oder Datei>` | Startet ein Tutorial direkt (vollständige Kennung, z. B. `jamfoundry.rundgang`). |
 
 `--tutorial-pack`, `--tutorial-import` und `--tutorial-check` schreiben mit
 `--tutorial-report="<Datei>"` den Bericht auch in eine Datei.

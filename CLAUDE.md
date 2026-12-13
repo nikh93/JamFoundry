@@ -24,7 +24,7 @@ Commits und README englisch.
   (Bilder je Schritt), `--tutorial-verify="<Ordner>"` (Lösungswege mit künstlicher Maus/Tastatur,
   Exit 1 bei Fehlern), `--tutorial-anchors="<Ordner>"` (jeder Katalog-Anker, Exit 1 bei Fehlern).
   Pakete ohne Fenster: `--tutorial-check` nimmt auch `*.tutorial.zip`, `--tutorial-pack="<Datei>"`
-  schreibt `<id>.tutorial.zip`, `--tutorial-import="<Paket>"` installiert in den echten Tutorial-Ordner.
+  schreibt `<autor>.<id>.tutorial.zip`, `--tutorial-import="<Paket>"` installiert in den echten Tutorial-Ordner.
 - Diese Schalter schreiben die **echten Einstellungen** in `%APPDATA%\JamFoundry` neu: Ordner
   vorher sichern, danach zurückspielen.
 

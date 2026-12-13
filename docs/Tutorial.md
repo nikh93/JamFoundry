@@ -159,7 +159,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 - Fortschritt (`Progress`): `TutorialHost::onProgress` meldet erreichte Ziel-Ids, gemerkte Spuren
   und „fertig“; `MainComponent`
   speichert sie (nicht während `--tutorial-preview`). Ein begonnenes Tutorial setzt fort, ein
-  fertiges beginnt neu. Datei: `{"format":1,"tutorials":{<id>:{"run":{…},"completed":{"version","date"}}}}`;
+  fertiges beginnt neu. Datei: `{"format":1,"tutorials":{<autor>.<id>:{"run":{…},"completed":{"version","date"}}}}`;
   `run` ist der Durchgang (hier kommt später der volle Zustand hinein), `completed` bleibt davon
   getrennt (`completion`, `status`). `saveProgress` mit `finished` macht aus dem Durchgang den
   Abschluss; `resetRun` löscht nur den Durchgang, `resetProgress` beides („Fortschritt
