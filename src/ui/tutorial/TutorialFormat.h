@@ -40,6 +40,8 @@ struct LoadOptions
     juce::File folder;
     /** The handbook's headings; empty: "manual" sections are not checked. */
     juce::StringArray manualSections;
+    /** The handbook's fixed section ids -> heading ("manual" may name either). */
+    juce::StringPairArray manualIds;
 };
 
 /** Checks the text and builds the tutorial (anew each time: conditions keep
@@ -65,9 +67,16 @@ void setHandbook(const juce::File&);
 [[nodiscard]] juce::File handbook();
 /** The headings (##, ###) of the handbook, without the hashes. */
 [[nodiscard]] juce::StringArray handbookSections();
-/** The text of one handbook section: from its heading up to the next heading
-    of the same or a higher level (subsections included); empty if unknown. */
-[[nodiscard]] juce::String handbookSection(const juce::String& heading);
+/** The fixed section ids of the handbook -> heading. A heading carries its id as a
+    comment at the end of its line ("## Loop <!-- id: loop -->"): invisible when rendered,
+    stable when the heading is reworded. Ids are only ever added. */
+[[nodiscard]] juce::StringPairArray handbookIds();
+/** The heading a "manual" section names (an id or a heading); empty if the handbook has none. */
+[[nodiscard]] juce::String handbookHeading(const juce::String& idOrHeading);
+/** The text of one handbook section (named by id or heading): from its heading up to the next
+    heading of the same or a higher level (subsections included), without the id comments;
+    empty if unknown. */
+[[nodiscard]] juce::String handbookSection(const juce::String& idOrHeading);
 
 /** The JSON Schema (draft 2020-12) of format 1 with every catalog entry. */
 [[nodiscard]] juce::String tutorialSchema(const Catalog& = Catalog::instance());

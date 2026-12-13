@@ -228,6 +228,15 @@ private:
         expectProblem(media.replace(R"("file":"anim.gif","alt":"Schritt")", R"("file":"nicht.gif","alt":"Schritt")"), "mediaNotFound", "/goals/0/steps/0/image/file", options);
         expectProblem(media.replace(R"("file":"anim.gif","alt":"Schritt")", R"("file":"kaputt.gif","alt":"Schritt")"), "invalidMedia", "/goals/0/steps/0/image/file", options);
         expectProblem(media.replace(R"("file":"anim.gif","alt":"Schritt")", R"("file":"anim.gif")"), "missingField", "/goals/0/steps/0/image/alt", options);
+        // Animations, videos and recordings: up to 50 MB each (sparse files, nothing is read).
+        for (const auto* name : { "big.gif", "big.mp4", "big.wav" })
+        {
+            juce::FileOutputStream out(folder.getChildFile(name));
+            expect(out.openedOk() && out.setPosition(51 * 1024 * 1024) && out.writeByte(0));
+        }
+        expectProblem(media.replace("anim.gif", "big.gif"), "invalidValue", "/goals/0/image/file", options);
+        expectProblem(media.replace("film.mp4", "big.mp4"), "invalidValue", "/goals/0/video/file", options);
+        expectProblem(media.replace("riff.wav", "big.wav"), "invalidValue", "/goals/0/listen/0/file", options);
         folder.deleteRecursively();
     }
 

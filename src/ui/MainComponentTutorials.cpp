@@ -961,15 +961,17 @@ void MainComponent::importTutorials(juce::Array<juce::File> files)
         }
     };
 
-    // Checked completely (an archive unpacked into a scratch folder) before anything is copied.
+    // Every tutorial checked completely (an archive unpacked into a scratch folder) before anything is copied.
     const auto scratch = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("JamFoundry-tutorial-import", "", false);
-    auto package = std::make_shared<tutorial::Package>(tutorial::readPackage(source, scratch));
+    auto set = std::make_shared<tutorial::PackageSet>(tutorial::readPackages(source, scratch));
     const auto cleanUp = [scratch] { scratch.deleteRecursively(); };
-    const auto title = package->title.isNotEmpty() ? package->title : source.getFileName();
-    if (! package->ok())
+    const auto many = set->tutorials.size() > 1 || set->title.isNotEmpty();
+    const auto title = set->title.isNotEmpty() ? set->title
+                       : set->tutorials.size() == 1 && set->tutorials.front().title.isNotEmpty() ? set->tutorials.front().title : source.getFileName();
+    if (! set->ok())
     {
         cleanUp();
-        if (package->catalogTooNew)
+        if (set->catalogTooNew())
         {
             auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
                                .withTitle(uiText("Tutorial nicht importiert"))
@@ -978,20 +980,27 @@ void MainComponent::importTutorials(juce::Array<juce::File> files)
             juce::AlertWindow::showAsync(options, [next](int) { next(); });
             return;
         }
+        // The findings per tutorial; nothing of the package is imported.
         juce::StringArray lines;
-        for (const auto& diagnostic : package->diagnostics)
-            if (diagnostic.isError())
-                lines.add((diagnostic.path.isNotEmpty() ? diagnostic.path + "  " : juce::String()) + diagnostic.message);
+        const auto add = [&lines, many](const juce::String& who, const std::vector<tutorial::Diagnostic>& diagnostics)
+        {
+            for (const auto& diagnostic : diagnostics)
+                if (diagnostic.isError())
+                    lines.add((many && who.isNotEmpty() ? who + ": " : juce::String()) + (diagnostic.path.isNotEmpty() ? diagnostic.path + "  " : juce::String()) + diagnostic.message);
+        };
+        add({}, set->diagnostics);
+        for (const auto& package : set->tutorials)
+            add(package.title.isNotEmpty() ? package.title : package.id, package.diagnostics);
         showTutorialProblems(uiText("„") + title + uiText("“ lässt sich nicht importieren"), lines);
         next();
         return;
     }
 
-    const auto install = [safe = juce::Component::SafePointer<MainComponent>(this), package, title, cleanUp, next]
+    const auto install = [safe = juce::Component::SafePointer<MainComponent>(this), set, title, many, cleanUp, next]
     {
         if (safe == nullptr)
             return cleanUp();
-        const auto result = tutorial::installPackage(*package, safe->tutorialUserFolder());
+        const auto result = tutorial::installPackages(*set, safe->tutorialUserFolder());
         cleanUp();
         if (result.failed())
         {
@@ -999,16 +1008,24 @@ void MainComponent::importTutorials(juce::Array<juce::File> files)
             return next();
         }
         safe->tutorialManager->rescan();
-        if (safe->tutorialUsage != nullptr)
-            safe->tutorialUsage->write(package->id, package->version, "imported", {});
-        auto message = uiText("„") + title + uiText("“ steht jetzt im Tutorial-Menü.");
-        const auto notes = std::count_if(package->diagnostics.begin(), package->diagnostics.end(), [](const tutorial::Diagnostic& d) { return ! d.isError(); });
+        int notes = 0;
+        juce::String firstNote;
+        for (const auto& package : set->tutorials)
+        {
+            if (safe->tutorialUsage != nullptr)
+                safe->tutorialUsage->write(package.id, package.version, "imported", {});
+            for (const auto& diagnostic : package.diagnostics)
+                if (! diagnostic.isError() && ++notes == 1)
+                    firstNote = diagnostic.message;
+        }
+        auto message = many ? uiText("„") + title + uiText("“ (") + juce::String(static_cast<int>(set->tutorials.size())) + uiText(" Tutorials) steht jetzt im Tutorial-Menü.")
+                            : uiText("„") + title + uiText("“ steht jetzt im Tutorial-Menü.");
         if (notes > 0)
-            message << uiText("\n\n") << juce::String(static_cast<int>(notes)) << uiText(" Hinweis(e), z. B.: ") << package->diagnostics.front().message;
+            message << uiText("\n\n") << juce::String(notes) << uiText(" Hinweis(e), z. B.: ") << firstNote;
         auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
                            .withTitle(uiText("Tutorial importiert")).withMessage(message)
                            .withButton(uiText("Jetzt starten")).withButton(uiText("Später")).withAssociatedComponent(safe.getComponent());
-        juce::AlertWindow::showAsync(options, [safe, id = package->id, next](int button)
+        juce::AlertWindow::showAsync(options, [safe, id = set->tutorials.front().id, next](int button)
         {
             if (safe != nullptr && button == 1)
             {
@@ -1020,17 +1037,42 @@ void MainComponent::importTutorials(juce::Array<juce::File> files)
         });
     };
 
-    // The dialog tells what is imported (author, duration, level, description) and, if an imported one
-    // with the same full id exists, that it is replaced. Nothing is copied before the answer.
-    const auto* existing = tutorialManager->find(package->id);
-    auto message = uiText("„") + title + uiText("“ von ") + package->authorName + "\n" + tutorialFacts(package->minutes, package->difficulty)
-                   + "\n\n" + tutorial::markup::plain(package->description);
-    if (existing != nullptr && ! existing->openedByHand && tutorial::isRemovable(existing->file, tutorialUserFolder()))
-        message << uiText("\n\nEs ersetzt die importierte Version ") << juce::String(existing->version)
-                << (package->version < existing->version ? uiText(" (die neue ist älter): Version ") : uiText(" durch Version "))
-                << juce::String(package->version) << ".";
+    // One question for the whole package: what is new, what is replaced (with both versions). Nothing is copied before the answer.
+    const auto plan = tutorial::importPlan(*set, [this](const juce::String& id) -> std::optional<int>
+    {
+        const auto* existing = tutorialManager->find(id);
+        if (existing != nullptr && ! existing->openedByHand && tutorial::isRemovable(existing->file, tutorialUserFolder()))
+            return existing->version;
+        return std::nullopt;
+    });
+    juce::String message;
+    if (! many)
+    {
+        const auto& package = set->tutorials.front();
+        message = uiText("„") + title + uiText("“ von ") + package.authorName + "\n" + tutorialFacts(package.minutes, package.difficulty)
+                  + "\n\n" + tutorial::markup::plain(package.description);
+        if (plan.front().replaces)
+            message << uiText("\n\nEs ersetzt die importierte Version ") << juce::String(plan.front().replacedVersion)
+                    << (package.version < plan.front().replacedVersion ? uiText(" (die neue ist älter): Version ") : uiText(" durch Version "))
+                    << juce::String(package.version) << ".";
+    }
+    else
+    {
+        message = uiText("Paket „") + title + uiText("“ mit ") + juce::String(static_cast<int>(set->tutorials.size())) + uiText(" Tutorials");
+        if (set->description.isNotEmpty())
+            message << "\n\n" << tutorial::markup::plain(set->description);
+        for (size_t index = 0; index < plan.size(); ++index)
+        {
+            const auto& entry = plan[index];
+            const auto& package = set->tutorials[index];
+            message << "\n\n" << (entry.replaces ? uiText("ersetzt: ") : uiText("neu: ")) << "„" << entry.title << uiText("“ von ") << package.authorName
+                    << " (" << tutorialFacts(package.minutes, package.difficulty) << "), " << uiText("Version ") << juce::String(entry.version);
+            if (entry.replaces)
+                message << uiText(" statt ") << juce::String(entry.replacedVersion) << (entry.version < entry.replacedVersion ? uiText(" (älter)") : juce::String());
+        }
+    }
     auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
-                       .withTitle(uiText("Tutorial importieren?")).withMessage(message)
+                       .withTitle(many ? uiText("Tutorial-Paket importieren?") : uiText("Tutorial importieren?")).withMessage(message)
                        .withButton(uiText("Importieren")).withButton(uiText("Abbrechen")).withAssociatedComponent(this);
     juce::AlertWindow::showAsync(options, [install, cleanUp, next](int button)
     {

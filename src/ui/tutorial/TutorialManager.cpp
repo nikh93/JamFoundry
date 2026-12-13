@@ -85,6 +85,15 @@ void TutorialManager::rescan()
     {
         // Only a file opened by hand replaces an entry with the same id (folderIndex < 0); in the folders the first one stays.
         auto existing = std::find_if(list.begin(), list.end(), [&](const Entry& other) { return entry.id.isNotEmpty() && other.id == entry.id; });
+        // A copy with the same id but another version: say which is older, so nobody tests the wrong file.
+        if (existing != list.end() && entry.valid() && existing->valid() && folderIndex < 0 && entry.version < existing->version)
+            entry.diagnostics.push_back({ Diagnostic::Severity::warning, "/version", "olderVersion",
+                                          text("Diese Fassung (Version ") + juce::String(entry.version) + text(") ist älter als die ersetzte (Version ")
+                                              + juce::String(existing->version) + text(").") });
+        else if (existing != list.end() && entry.valid() && existing->valid() && folderIndex >= 0 && entry.version > existing->version)
+            existing->diagnostics.push_back({ Diagnostic::Severity::warning, "/version", "olderVersion",
+                                              text("Eine neuere Fassung (Version ") + juce::String(entry.version) + text(") liegt in ")
+                                                  + entry.file.getFullPathName() + text(" und wird nicht verwendet.") });
         if (folderIndex > 0 && entry.valid() && entry.authorId == reservedAuthor)
             entry.diagnostics.push_back({ Diagnostic::Severity::error, "/author/id", "reservedAuthor",
                                           text("Der Autor „") + juce::String(reservedAuthor) + text("“ ist den mitgelieferten Tutorials vorbehalten.") });

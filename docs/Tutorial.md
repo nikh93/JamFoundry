@@ -26,7 +26,7 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
 | `Markup.h`, `RichText.h`, `GifDecoder.h` | Auszeichnung der Texte (Prüfung ohne Oberfläche), ihr Satz für Sidebar und Sprechblase, GIF-Dekoder |
 | `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
-| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackage` (entpacken, prüfen, Dateiliste), `writePackage`, `installPackage` nach `tutorials/<autor>.<id>/`, `removeInstalled`; ohne Oberfläche |
+| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`; ohne Oberfläche |
 | `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
 | `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
 
@@ -153,7 +153,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
   kopiert → Rückfrage mit Titel, Autor, Dauer, Schwierigkeit und Beschreibung (bei gleicher Kennung mit beiden Versionen) → `installPackage` (erst `.importing-<autor>.<id>`
   füllen, dann gegen `<autor>.<id>` tauschen) → `rescan` → „Jetzt starten“. Protokoll: Ereignis `imported`.
   Spezifikation: `docs/Tutorial-Format.md`, Abschnitt 16.
-- Doppelte Kennung in den Ordnern: die erste Datei bleibt, die spätere gilt als fehlerhaft (`duplicateTutorial`); der Autor `jamfoundry` außerhalb des ersten Ordners ebenso (`reservedAuthor`). Nur eine für die Sitzung geöffnete Datei ersetzt eine gleiche Kennung (Warnung `replacesTutorial`).
+- Doppelte Kennung in den Ordnern: die erste Datei bleibt, die spätere gilt als fehlerhaft (`duplicateTutorial`); der Autor `jamfoundry` außerhalb des ersten Ordners ebenso (`reservedAuthor`). Nur eine für die Sitzung geöffnete Datei ersetzt eine gleiche Kennung (Warnung `replacesTutorial`). Ist die geöffnete Fassung älter als die ersetzte, oder liegt in den Ordnern eine neuere Fassung unter derselben Kennung, die nicht gilt, warnt der Manager (`olderVersion`).
   Eine fehlerhafte ersetzt nie und steht im Menü unter „Fehlerhafte Tutorial-Dateien“.
 - Von Hand geöffnete Dateien (`addFile`) überleben `rescan`.
 - Fortschritt (`Progress`): `TutorialHost::onProgress` meldet erreichte Ziel-Ids, gemerkte Spuren

@@ -1147,8 +1147,20 @@ private:
             {
                 onlyFields(*manual, path + "/manual", { "section" });
                 result.manualSection = string(*manual, path + "/manual", "section");
-                if (result.manualSection.isNotEmpty() && ! options.manualSections.isEmpty() && ! options.manualSections.contains(result.manualSection))
-                    error(path + "/manual/section", "unknownManualSection", text("Das Handbuch hat keinen Abschnitt „") + result.manualSection + text("“."));
+                // An id or a heading, resolved to the heading now. An unknown one is only a warning (an app update
+                // may have renamed it): the button is left out.
+                if (result.manualSection.isNotEmpty() && ! options.manualSections.isEmpty())
+                {
+                    const auto named = result.manualSection;
+                    if (options.manualIds.containsKey(named))
+                        result.manualSection = options.manualIds[named];
+                    else if (! options.manualSections.contains(named))
+                    {
+                        warning(path + "/manual/section", "unknownManualSection",
+                                text("Das Handbuch hat keinen Abschnitt „") + named + text("“; der Knopf „Im Handbuch“ entfällt."));
+                        result.manualSection = {};
+                    }
+                }
             }
         if (const auto* list = optionalList(*object, path, "solution"))
             for (int index = 0; index < list->size(); ++index)
@@ -1503,48 +1515,109 @@ juce::File translationFile(const juce::File& tutorialFile, const juce::String& l
 void setHandbook(const juce::File& file) { handbookFile() = file; }
 juce::File handbook() { return handbookFile(); }
 
-juce::StringArray handbookSections()
+namespace
 {
-    juce::StringArray sections;
-    if (! handbookFile().existsAsFile())
-        return sections;
-    juce::StringArray lines;
-    lines.addLines(handbookFile().loadFileAsString());
-    for (const auto& line : lines)
-        if (line.startsWith("## ") || line.startsWith("### "))
-            sections.add(line.fromFirstOccurrenceOf(" ", false, false).trim());
-    return sections;
-}
-
-juce::String handbookSection(const juce::String& heading)
-{
-    if (! handbookFile().existsAsFile() || heading.isEmpty())
-        return {};
-    juce::StringArray lines;
-    lines.addLines(handbookFile().loadFileAsString());
-    const auto level = [](const juce::String& line)
+    /** A heading line of the handbook ("## " or "### ") split into its text and its fixed id ("<!-- id: x -->"). */
+    struct HeadingLine
     {
+        int level = 0;
+        juce::String heading, id;
+    };
+
+    HeadingLine parseHeading(const juce::String& line)
+    {
+        HeadingLine result;
         int hashes = 0;
         while (hashes < line.length() && line[hashes] == '#')
             ++hashes;
-        return hashes > 0 && line[hashes] == ' ' ? hashes : 0;
-    };
+        if (hashes == 0 || line[hashes] != ' ')
+            return result;
+        result.level = hashes;
+        auto text = line.substring(hashes + 1).trim();
+        if (const auto open = text.lastIndexOf("<!--"); open >= 0 && text.endsWith("-->"))
+        {
+            const auto inside = text.substring(open + 4, text.length() - 3).trim();
+            if (inside.startsWith("id:"))
+            {
+                result.id = inside.fromFirstOccurrenceOf(":", false, false).trim();
+                text = text.substring(0, open).trim();
+            }
+        }
+        result.heading = text;
+        return result;
+    }
+
+    /** Lines [from, to) as text; the heading shows without its id comment. */
+    juce::String sectionText(const juce::StringArray& lines, int from, int to)
+    {
+        juce::StringArray part;
+        for (int index = from; index < to; ++index)
+        {
+            const auto heading = parseHeading(lines[index]);
+            part.add(heading.level > 0 ? juce::String::repeatedString("#", heading.level) + " " + heading.heading : lines[index]);
+        }
+        return part.joinIntoString("\n").trim();
+    }
+
+    juce::StringArray handbookLines()
+    {
+        juce::StringArray lines;
+        if (handbookFile().existsAsFile())
+            lines.addLines(handbookFile().loadFileAsString());
+        return lines;
+    }
+} // namespace
+
+juce::StringArray handbookSections()
+{
+    juce::StringArray sections;
+    for (const auto& line : handbookLines())
+        if (const auto heading = parseHeading(line); heading.level == 2 || heading.level == 3)
+            sections.add(heading.heading);
+    return sections;
+}
+
+juce::StringPairArray handbookIds()
+{
+    juce::StringPairArray ids;
+    for (const auto& line : handbookLines())
+        if (const auto heading = parseHeading(line); (heading.level == 2 || heading.level == 3) && heading.id.isNotEmpty())
+            ids.set(heading.id, heading.heading);
+    return ids;
+}
+
+juce::String handbookHeading(const juce::String& idOrHeading)
+{
+    if (idOrHeading.isEmpty())
+        return {};
+    const auto ids = handbookIds();
+    if (ids.containsKey(idOrHeading))
+        return ids[idOrHeading];
+    return handbookSections().contains(idOrHeading) ? idOrHeading : juce::String();
+}
+
+juce::String handbookSection(const juce::String& idOrHeading)
+{
+    const auto heading = handbookHeading(idOrHeading);
+    if (heading.isEmpty())
+        return {};
+    const auto lines = handbookLines();
     int start = -1, depth = 0;
     for (int index = 0; index < lines.size(); ++index)
     {
-        const auto here = level(lines[index]);
+        const auto here = parseHeading(lines[index]);
         if (start < 0)
         {
-            if ((here == 2 || here == 3) && lines[index].fromFirstOccurrenceOf(" ", false, false).trim() == heading)
+            if ((here.level == 2 || here.level == 3) && here.heading == heading)
             {
                 start = index;
-                depth = here;
+                depth = here.level;
             }
         }
-        else if (here > 0 && here <= depth)
-            return lines.joinIntoString("\n", start, index - start).trim();
+        else if (here.level > 0 && here.level <= depth)
+            return sectionText(lines, start, index);
     }
-    return start < 0 ? juce::String() : lines.joinIntoString("\n", start, lines.size() - start).trim();
+    return start < 0 ? juce::String() : sectionText(lines, start, lines.size());
 }
 
 Loaded parseTutorial(const juce::String& json, const Catalog& catalog, const LoadOptions& options)
@@ -1573,6 +1646,7 @@ Loaded loadTutorial(const juce::File& file, const Catalog& catalog, const juce::
     LoadOptions options;
     options.folder = file.getParentDirectory();
     options.manualSections = handbookSections();
+    options.manualIds = handbookIds();
     const auto json = file.loadFileAsString();
     juce::var root;
     if (const auto parsed = juce::JSON::parse(json, root); parsed.failed())
