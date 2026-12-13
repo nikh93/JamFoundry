@@ -86,8 +86,8 @@
           "skipIf": { "type": "compare", "query": { "id": "section.exists", "name": "Strophe" }, "op": "eq", "value": true }
         },
         {
-          "anchor": { "id": "progression.bars" },
-          "say": "Links daneben Ab Takt 5: Dein Intro bleibt stehen.",
+          "anchor": { "id": "progression.from" },
+          "say": "Ab Takt 5: Dein Intro bleibt stehen.",
           "advance": { "on": "next" }
         },
         {
@@ -112,6 +112,7 @@
         { "do": "action", "action": { "id": "openWindow", "window": "progressionEditor" } },
         { "do": "wait", "ms": 800 },
         { "do": "click", "anchor": { "id": "progression.add" } },
+        { "do": "set", "anchor": { "id": "progression.from" }, "value": 5 },
         { "do": "type", "anchor": { "id": "progression.name" }, "text": "Strophe", "enter": true },
         { "do": "select", "anchor": { "id": "progression.key" }, "item": "G" },
         { "do": "select", "anchor": { "id": "progression.mode" }, "item": "Ionisch (Dur)" },

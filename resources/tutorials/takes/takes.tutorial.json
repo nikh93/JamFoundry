@@ -149,8 +149,8 @@
           "advance": { "on": "click" }
         },
         {
-          "anchor": { "id": "menu.take.previous" },
-          "say": "Wähl einen Take aus der Liste oder blättere.",
+          "anchor": { "id": "menu.entry", "text": "Take 2" },
+          "say": "Wähl einen Take aus der Liste, zum Beispiel Take 2.",
           "advance": { "on": "goalDone" }
         }
       ],
@@ -241,7 +241,13 @@
       },
       "steps": [
         {
-          "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "gitarre" } },
+          "anchor": { "id": "arrangement.pointer" },
+          "say": "Nimm den Zeiger (V), die Schere schneidet nur.",
+          "advance": { "on": "click" },
+          "keys": [ { "key": "V", "ctrl": false, "shift": false, "alt": false } ]
+        },
+        {
+          "anchor": { "id": "track.fadeOut", "track": { "by": "remembered", "name": "gitarre" } },
           "say": "Zieh am Schnitt die obere Ecke zur Mitte.",
           "advance": { "on": "goalDone" }
         }

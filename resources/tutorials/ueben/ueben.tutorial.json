@@ -136,8 +136,12 @@
       "keys": [ { "key": "T", "ctrl": false, "shift": false, "alt": false } ],
       "reached": "Das Stück läuft langsamer, die Tonhöhe bleibt gleich. Liegt der Lauf nicht mehr im Loop, zieh den Balken nach.",
       "solution": [
-        { "do": "click", "anchor": { "id": "arrangement.stretch" } },
-        { "do": "post", "event": { "id": "clip.edited", "edit": "stretch" } }
+        { "do": "click", "anchor": { "id": "arrangement.pointer" } },
+        { "do": "doubleClick", "anchor": { "id": "track.clip", "track": { "by": "index", "index": 1 } } },
+        { "do": "wait", "ms": 800 },
+        { "do": "type", "anchor": { "id": "clipProps.stretch" }, "text": "125", "enter": false },
+        { "do": "click", "anchor": { "id": "dialog.ok" } },
+        { "do": "wait", "ms": 1500 }
       ]
     },
     {
@@ -172,8 +176,8 @@
           "skipIf": { "type": "showing", "anchor": { "id": "rig.pitch", "control": "semitones" } }
         },
         {
-          "anchor": { "id": "rig.pitch", "control": "semitones" },
-          "say": "Stell die Halbtöne ein, zum Beispiel +5.",
+          "anchor": { "id": "rig.pitchQuick", "interval": "+5" },
+          "say": "Stell die Halbtöne ein, zum Beispiel mit +5.",
           "advance": { "on": "goalDone" }
         }
       ],
@@ -182,7 +186,7 @@
       "solution": [
         { "do": "click", "anchor": { "id": "chain.blockSwitch", "block": "pitch" } },
         { "do": "click", "anchor": { "id": "chain.block", "block": "pitch" } },
-        { "do": "set", "anchor": { "id": "rig.pitch", "control": "semitones" }, "value": 5 },
+        { "do": "click", "anchor": { "id": "rig.pitchQuick", "interval": "+5" } },
         { "do": "wait", "ms": 500 }
       ]
     },

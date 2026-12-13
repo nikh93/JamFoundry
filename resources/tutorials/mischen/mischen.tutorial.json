@@ -197,21 +197,20 @@
       "solution": [
         { "do": "click", "anchor": { "id": "track.clip", "track": { "by": "index", "index": 5 } } },
         { "do": "key", "key": { "key": "F", "ctrl": true, "shift": true, "alt": false } },
-        { "do": "wait", "ms": 45000 },
-        { "do": "wait", "ms": 100 }
+        { "do": "wait", "ms": 45000 }
       ]
     },
     {
       "id": "reamping",
       "title": "Extra: Re-Amping ausprobieren",
-      "text": "Für Fortgeschrittene: Beim Re-Amping spielt die Aufnahme statt der Gitarre durch das Live-Rig. So probierst du ganze Sounds am fertigen Take aus und nimmst das Ergebnis auf einer neuen Spur auf. Probier es aus und drück dann **Weiter**.",
+      "text": "Für Fortgeschrittene: Beim Re-Amping spielt die Aufnahme statt der Gitarre durch das Live-Rig. So probierst du ganze Sounds am fertigen Take aus und nimmst das Ergebnis auf einer neuen Spur auf. Probier es aus.",
       "optional": true,
       "baseline": "goalCurrent",
       "tips": [
         "Re-Amping startest du im Menü der Spur (Rechtsklick auf den Spurkopf). Eine eingefrorene Spur taust du vorher mit der Schneeflocke auf.",
         "Rechtsklick auf **Gitarre** → **Re-Amp: ins Live-Rig spielen**, dann abspielen und im RIG den Sound ändern. **RE-AMP** im Spurkopf schaltet es wieder aus."
       ],
-      "done": { "type": "confirmed" },
+      "done": { "type": "compare", "query": { "id": "reamp.active" }, "op": "eq", "value": true },
       "steps": [
         {
           "anchor": { "id": "track.thaw", "track": { "by": "index", "index": 5 } },
@@ -224,13 +223,25 @@
         },
         {
           "anchor": { "id": "track.header", "track": { "by": "index", "index": 5 } },
-          "say": "Rechtsklick, dann Re-Amp: ins Live-Rig spielen.",
-          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "reamp.active" }, "op": "eq", "value": true } },
+          "say": "Rechtsklick auf den Spurkopf öffnet sein Menü.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "menu.trackHeader.reamp" } } },
           "skipIf": { "type": "compare", "query": { "id": "reamp.active" }, "op": "eq", "value": true }
         },
-        { "anchor": { "id": "tabs.tab", "tab": "rig" }, "say": "Spiel ab und ändere im RIG den Sound.", "advance": { "on": "goalDone" } }
+        {
+          "anchor": { "id": "menu.trackHeader.reamp" },
+          "say": "Re-Amp: ins Live-Rig spielen. Dann abspielen und im RIG den Sound ändern.",
+          "advance": { "on": "goalDone" }
+        }
       ],
-      "manual": { "section": "re-amping" }
+      "manual": { "section": "re-amping" },
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.thaw", "track": { "by": "index", "index": 5 } } },
+        { "do": "wait", "ms": 1000 },
+        { "do": "click", "anchor": { "id": "track.header", "track": { "by": "index", "index": 5 } } },
+        { "do": "action", "action": { "id": "openMenu", "menu": "trackHeader" } },
+        { "do": "click", "anchor": { "id": "menu.trackHeader.reamp" } },
+        { "do": "wait", "ms": 500 }
+      ]
     }
   ]
 }

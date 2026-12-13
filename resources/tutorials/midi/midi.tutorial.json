@@ -165,13 +165,18 @@
         {
           "anchor": { "id": "track.instrument", "track": { "by": "remembered", "name": "stimme" } },
           "say": "Klick auf das Instrument und wähl ein anderes.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.instrument.synth", "preset": "keys" },
+          "say": "Zum Beispiel Keys.",
           "advance": { "on": "goalDone" }
         }
       ],
       "reached": "Dieselben Noten, ein anderer Klang: Das Instrument lässt sich jederzeit tauschen.",
       "solution": [
         { "do": "click", "anchor": { "id": "track.instrument", "track": { "by": "remembered", "name": "stimme" } } },
-        { "do": "click", "anchor": { "id": "menu.instrument.organ" } },
+        { "do": "click", "anchor": { "id": "menu.instrument.synth", "preset": "keys" } },
         { "do": "wait", "ms": 800 }
       ]
     },

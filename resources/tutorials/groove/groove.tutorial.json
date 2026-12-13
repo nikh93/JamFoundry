@@ -42,15 +42,23 @@
       },
       "steps": [
         {
-          "anchor": { "id": "track.header", "track": { "by": "index", "index": 1 } },
-          "say": "Rechtsklick auf den Kopf der Drum-Spur.",
+          "anchor": { "id": "track.drums", "track": { "by": "index", "index": 1 } },
+          "say": "Öffne den Drumcomputer der Drum-Spur.",
+          "skipIf": { "type": "showing", "anchor": { "id": "drummachine.arrangement" } },
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "drummachine.arrangement" } } }
+        },
+        {
+          "anchor": { "id": "drummachine.arrangement" },
+          "say": "Drum-Arrangement … öffnet den Editor. Rechtsklick auf den Spurkopf geht auch.",
           "advance": { "on": "goalDone" }
         }
       ],
       "reached": "Links stehen die Abschnitte Intro, Strophe, Refrain und Schluss, jeder mit seinem Groove und Fill.",
       "manual": { "section": "drum-arrangement-editor-und-groove-bibliothek" },
       "solution": [
-        { "do": "action", "action": { "id": "openWindow", "window": "drumArrangement" } },
+        { "do": "click", "anchor": { "id": "track.drums", "track": { "by": "index", "index": 1 } } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "drummachine.arrangement" } },
         { "do": "wait", "ms": 800 }
       ]
     },
@@ -158,6 +166,11 @@
           "say": "Öffne den Drumcomputer der Drum-Spur.",
           "skipIf": { "type": "showing", "anchor": { "id": "drummachine.grid" } },
           "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "drummachine.grid" } } }
+        },
+        {
+          "anchor": { "id": "drummachine.more" },
+          "say": "Unter Weitere liegen die Grooves deines Songs. Wähl den des Refrains.",
+          "advance": { "on": "next" }
         },
         {
           "anchor": { "id": "drummachine.grid" },
