@@ -38,6 +38,7 @@
 #include "ui/onboarding/SetupWizard.h"
 #include "ui/onboarding/IntroAnimation.h"
 #include "update/Updater.h"
+#include "ui/tutorial/Checkpoints.h"
 #include "ui/tutorial/TutorialHost.h"
 #include "ui/tutorial/TutorialManager.h"
 
@@ -194,6 +195,18 @@ private:
     void leavePractice(bool finished);
     [[nodiscard]] juce::File practiceFolder(const juce::String& tutorialId);
     void tutorialEnded(const tutorial::Tutorial&, bool finished);
+    /** The rest of startTutorial once it is clear where the run goes on: another tutorial
+        ends, the practice opens, the run begins (`begun`: it goes on from `resume`). */
+    bool launchTutorial(tutorial::Tutorial, const tutorial::Progress& resume, bool begun);
+    [[nodiscard]] juce::File practiceProjectFile(const tutorial::Tutorial&);
+    /** The state of the practice now, kept as the way back from a goal reached or the start. */
+    void makeCheckpoint(const juce::String& goal, const tutorial::Progress&);
+    /** "Zurück zum letzten Ziel": asks, then restores the newest checkpoint (or the one before it). */
+    void goBackInTutorial();
+    /** "Tutorial neu beginnen": asks (if there is something to lose), drops the run and its checkpoints, starts anew. */
+    void restartTutorial(const juce::String& id);
+    /** At the start: the tutorial that ran when the app closed is offered once more. */
+    void offerTutorialResume();
     void showHandbookSection(const juce::String& section);
     void offerTutorialAfterSetup();
     void reloadTutorialFiles();
@@ -228,6 +241,9 @@ private:
         std::optional<SoundState> sound;
     };
     std::optional<PracticeReturn> practiceReturn;
+    /** The jump-back points of the running tutorial's practice (none in the user's own project). */
+    std::unique_ptr<tutorial::Checkpoints> checkpoints;
+    juce::StringArray checkpointedGoals;
     bool offerTutorialAfterIntro = false;
     bool tutorialOfferSuppressed = false;
     /** Main views, chosen with the tabs in the header. */

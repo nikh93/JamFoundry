@@ -102,6 +102,13 @@ public:
     void resetRun(const juce::String& id);
     /** Drops everything kept of the tutorial, the completion too. */
     void resetProgress(const juce::String& id);
+    /** The tutorial to offer going on with at the next start: the one that ran when the
+        app closed or was left with "Später" in its practice; empty if none or it is no
+        longer begun. Deliberately closing a tutorial, finishing or resetting it takes it back. */
+    [[nodiscard]] juce::String resumeOffer() const;
+    void setResumeOffer(const juce::String& id);
+    /** Takes the offer back if it is for `id`. */
+    void clearResumeOffer(const juce::String& id);
     /** Where an unreadable progress file was put aside. */
     [[nodiscard]] juce::File brokenProgressFile() const { return progress.getSiblingFile("tutorial-progress.broken.json"); }
 
@@ -112,6 +119,8 @@ private:
     /** Progress written before authors existed is keyed by "<id>": rewritten to "jamfoundry.<id>". */
     void migrateLegacyProgressKeys();
     void writeProgress() const;
+    /** Takes the offer back if it is for `id` (the caller writes). */
+    void dropResumeOffer(const juce::String& id);
     void putAsideBroken(const juce::String& why);
     [[nodiscard]] juce::var tutorialData(const juce::String& id) const;
     [[nodiscard]] juce::DynamicObject& tutorialsObject() const;

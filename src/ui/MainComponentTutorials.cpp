@@ -119,7 +119,8 @@ void MainComponent::configureTutorials()
                     return true;
             return false;
         },
-        [this] { return juce::String(arrangementController.projectGeneration()); } });
+        [this] { return juce::String(arrangementController.projectGeneration()); },
+        [this] { return arrangementController.projectFile().getFullPathName(); } });
     tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
     tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
 
@@ -142,9 +143,34 @@ void MainComponent::configureTutorials()
     tutorialHost->setUsageLog(tutorialUsage.get());
     tutorialHost->onProgress = [this](const tutorial::Tutorial& running, const tutorial::Progress& now)
     {
-        if (! tutorialPreviewRunning && tutorialManager->find(running.id) != nullptr)
-            tutorialManager->saveProgress(running.id, running.version, now);
+        if (tutorialPreviewRunning || tutorialManager->find(running.id) == nullptr)
+            return;
+        tutorialManager->saveProgress(running.id, running.version, now);
+        if (checkpoints == nullptr)
+            return;
+        if (now.finished)
+        {
+            // Done: the way back is no longer needed.
+            checkpoints->clear();
+            checkpoints.reset();
+            return;
+        }
+        // A checkpoint for what was reached since the last one (several at once get the last one's name).
+        juce::StringArray fresh;
+        for (const auto& goal : now.reached)
+            if (! checkpointedGoals.contains(goal))
+                fresh.add(goal);
+        checkpointedGoals = now.reached;
+        if (! fresh.isEmpty())
+            makeCheckpoint(fresh[fresh.size() - 1], now);
     };
+    tutorialHost->onRestart = [this]
+    {
+        if (tutorialHost->isActive())
+            restartTutorial(tutorialHost->tutorialGuide().tutorial().id);
+    };
+    tutorialHost->onGoBack = [this] { goBackInTutorial(); };
+    tutorialHost->canGoBack = [this] { return checkpoints != nullptr && checkpoints->canGoBack(); };
     tutorialHost->onEnded = [this](const tutorial::Tutorial& ended, bool finished) { tutorialEnded(ended, finished); };
     tutorialHost->blockedReason = [this]
     {
@@ -328,8 +354,18 @@ void MainComponent::showTutorialMenu()
     juce::PopupMenu reset;
     for (const auto& entry : tutorialManager->entries())
         if (entry.valid() && tutorialManager->status(entry.id) != Status::fresh)
-            reset.addItem(entry.title, [this, id = entry.id] { tutorialManager->resetProgress(id); });
+            reset.addItem(entry.title, [this, id = entry.id]
+            {
+                tutorialManager->resetProgress(id);
+                if (! (practiceReturn.has_value() && practiceReturn->tutorialId == id))
+                    practiceFolder(id).getChildFile("checkpoints").deleteRecursively();
+            });
     menu.addSubMenu(uiText("Fortschritt zurücksetzen"), reset, reset.getNumItems() > 0);
+    juce::PopupMenu restart;
+    for (const auto& entry : tutorialManager->entries())
+        if (entry.valid() && (tutorialManager->status(entry.id) != Status::fresh || (tutorialHost->isActive() && tutorialHost->tutorialGuide().tutorial().id == entry.id)))
+            restart.addItem(entry.title, [this, id = entry.id] { restartTutorial(id); });
+    menu.addSubMenu(uiText("Tutorial neu beginnen"), restart, restart.getNumItems() > 0);
     juce::PopupMenu size;
     for (const auto scale : { 1.0f, 1.15f, 1.3f, 1.5f })
         size.addItem(juce::String(juce::roundToInt(scale * 100.0f)) + " %", true,
@@ -377,21 +413,251 @@ bool MainComponent::startTutorial(const juce::String& id)
         showTutorialProblems(running.title + uiText(": noch nicht möglich"), unmet);
         return false;   // the running tutorial goes on
     }
+    // A begun tutorial goes on where it was; a finished one starts over, and
+    // keeps its "done" mark (kept apart from the run).
+    auto resume = tutorialManager->savedProgress(id);
+    auto begun = tutorialManager->status(id) == tutorial::TutorialManager::Status::begun;
+    auto practiceLost = false;
+    const auto fresh = [this, &id, &resume, &begun]
+    {
+        tutorialManager->resetRun(id);
+        practiceFolder(id).getChildFile("checkpoints").deleteRecursively();
+        resume = {};
+        begun = false;
+    };
+    if (begun && running.practice.project != tutorial::Practice::Project::current && ! practiceProjectFile(running).existsAsFile())
+    {
+        // The practice is gone: reached goals in an empty project would mean nothing.
+        fresh();
+        practiceLost = true;
+    }
+    else if (begun && running.practice.project == tutorial::Practice::Project::current && resume.projectPath.isNotEmpty()
+             && resume.projectPath != arrangementController.projectFile().getFullPathName())
+    {
+        // Begun in another project than the one open now: open that one or begin anew here.
+        const juce::File theirs(resume.projectPath);
+        auto options = juce::MessageBoxOptions()
+                           .withIconType(juce::MessageBoxIconType::QuestionIcon)
+                           .withTitle(uiText("Tutorial fortsetzen"))
+                           .withMessage(uiText("„") + running.title + uiText("“ wurde im Projekt „") + theirs.getFileNameWithoutExtension()
+                                        + uiText("“ begonnen. Jetzt ist „") + arrangementController.projectFile().getFileNameWithoutExtension() + uiText("“ offen.")
+                                        + (theirs.existsAsFile() ? juce::String() : uiText(" Das Projekt gibt es nicht mehr.")))
+                           .withAssociatedComponent(this);
+        if (theirs.existsAsFile())
+            options = options.withButton(uiText("Dieses Projekt öffnen"));
+        options = options.withButton(uiText("Hier neu beginnen")).withButton(uiText("Abbrechen"));
+        const auto canOpen = theirs.existsAsFile();
+        auto pending = std::make_shared<tutorial::Tutorial>(std::move(running));
+        juce::AlertWindow::showAsync(options, [safe = juce::Component::SafePointer<MainComponent>(this), pending, resume, canOpen, theirs, id](int button)
+        {
+            if (safe == nullptr)
+                return;
+            safe->grabKeyboardFocus();
+            const auto choice = canOpen ? button : button + 1;   // 1 open, 2 begin anew here, 0 or 3 cancel
+            if (choice == 1)
+            {
+                safe->arrangementView.autosave();
+                if (const auto result = safe->arrangementController.openProject(theirs); result.failed())
+                {
+                    safe->showTutorialProblems(pending->title, { result.getErrorMessage() });
+                    return;
+                }
+                safe->launchTutorial(std::move(*pending), resume, true);
+            }
+            else if (choice == 2)
+            {
+                safe->tutorialManager->resetRun(id);
+                safe->launchTutorial(std::move(*pending), {}, false);
+            }
+        });
+        return true;
+    }
+    if (! launchTutorial(std::move(running), resume, begun))
+        return false;
+    if (practiceLost)
+        tutorialHost->showNotice(uiText("Die Übung dieses Tutorials gab es nicht mehr; es beginnt von vorn."));
+    return true;
+}
+
+bool MainComponent::launchTutorial(tutorial::Tutorial running, const tutorial::Progress& resume, bool begun)
+{
     // Loaded and possible: now another tutorial ends (its practice is left without asking).
     if (tutorialHost->isActive())
     {
         const juce::ScopedValueSetter<bool> switching(switchingTutorial, true);
         tutorialHost->stop();
     }
-    // A begun tutorial goes on where it was; a finished one starts over, and
-    // keeps its "done" mark (kept apart from the run).
-    const auto resume = tutorialManager->savedProgress(id);
-    if (! enterPractice(running, ! resume.reached.isEmpty()))
+    checkpoints.reset();
+    const auto id = running.id;
+    const auto inPractice = running.practice.project != tutorial::Practice::Project::current;
+    if (! enterPractice(running, begun))
         return false;
     tutorialHost->start(std::move(running), resume);
-    if (practiceReturn.has_value())
+    if (! tutorialPreviewRunning)
+    {
+        tutorialManager->setResumeOffer(id);
+        if (inPractice && practiceReturn.has_value() && practiceReturn->tutorialId == id)
+        {
+            checkpoints = std::make_unique<tutorial::Checkpoints>(practiceFolder(id).getChildFile("checkpoints"));
+            checkpointedGoals = resume.reached;
+            if (! begun)
+            {
+                checkpoints->clear();
+                makeCheckpoint(tutorial::Checkpoints::startGoal, tutorialHost->tutorialGuide().progress());
+            }
+        }
+    }
+    if (practiceReturn.has_value() && ! tutorialHost->sidebarComponent().content().notice.isNotEmpty())
         tutorialHost->showNotice(uiText("Du übst in einem eigenen Projekt. Dein Projekt und dein Sound sind gesichert und kommen danach zurück."));
     return true;
+}
+
+juce::File MainComponent::practiceProjectFile(const tutorial::Tutorial& running)
+{
+    return practiceFolder(running.id).getChildFile(running.practice.project == tutorial::Practice::Project::file ? running.practice.projectFile.getFileName()
+                                                                                                                   : uiText("Übung.tonproj"));
+}
+
+void MainComponent::makeCheckpoint(const juce::String& goal, const tutorial::Progress& progress)
+{
+    if (checkpoints == nullptr)
+        return;
+    const auto folder = checkpoints->folderFor(goal);
+    folder.deleteRecursively();
+    folder.createDirectory();
+    auto kept = progress;
+    kept.projectPath = arrangementController.projectFile().getFullPathName();
+    // The project as it is now, with the live sound and the view; recordings stay where they are.
+    if (const auto result = arrangementController.saveCopy(folder.getChildFile(uiText("Übung.tonproj"))); result.failed())
+    {
+        folder.deleteRecursively();
+        audioEngine.diagnosticLog().log(Logger::Level::warning, "[Tutorial] checkpoint not written: " + result.getErrorMessage());
+        return;
+    }
+    checkpoints->push(goal, kept);
+}
+
+void MainComponent::goBackInTutorial()
+{
+    if (checkpoints == nullptr || ! tutorialHost->isActive() || ! practiceReturn.has_value())
+        return;
+    const auto target = checkpoints->peekBack();
+    if (! target.has_value())
+        return;
+    const auto& running = tutorialHost->tutorialGuide().tutorial();
+    juce::String goalTitle;
+    for (const auto& goal : running.goals)
+        if (goal.id == target->goal)
+            goalTitle = goal.title;
+    const auto message = goalTitle.isEmpty() ? uiText("Zurück zum Anfang des Tutorials? Alles, was du seitdem in der Übung gemacht hast, geht verloren.")
+                                             : uiText("Zurück zu dem Stand, als du „") + goalTitle + uiText("“ erreicht hast? Alles, was du seitdem in der Übung gemacht hast, geht verloren.");
+    auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
+                       .withTitle(uiText("Zurück zum letzten Ziel"))
+                       .withMessage(message).withButton(uiText("Zurück")).withButton(uiText("Abbrechen")).withAssociatedComponent(this);
+    juce::AlertWindow::showAsync(options, [safe = juce::Component::SafePointer<MainComponent>(this), id = running.id](int button)
+    {
+        if (safe == nullptr)
+            return;
+        safe->grabKeyboardFocus();
+        if (button != 1 || safe->checkpoints == nullptr || ! safe->tutorialHost->isActive() || safe->tutorialHost->tutorialGuide().tutorial().id != id)
+            return;
+        // The practice project is the one open: the checkpoint's project goes over it, so the files it names resolve.
+        const auto live = safe->arrangementController.projectFile();
+        if (! live.isAChildOf(safe->practiceFolder(id)))
+        {
+            safe->showTutorialProblems(uiText("Zurück zum letzten Ziel"), { uiText("Das Übungsprojekt ist nicht mehr offen.") });
+            return;
+        }
+        const auto entry = safe->checkpoints->stepBack();
+        if (! entry.has_value())
+            return;
+        const auto saved = safe->checkpoints->folderFor(entry->goal).getChildFile(uiText("Übung.tonproj"));
+        juce::Result result = saved.existsAsFile() && saved.copyFileTo(live) ? juce::Result::ok() : juce::Result::fail(uiText("Der Rücksprungpunkt ist nicht mehr da."));
+        if (result.wasOk())
+        {
+            const juce::ScopedValueSetter<SessionRestore> asSaved(safe->sessionRestore, SessionRestore::tutorial);
+            result = safe->arrangementController.openProject(live);
+        }
+        if (result.failed())
+        {
+            safe->showTutorialProblems(uiText("Zurück zum letzten Ziel"), { result.getErrorMessage() });
+            return;
+        }
+        // The run goes on from there; what was measured before is measured anew.
+        auto again = safe->tutorialHost->tutorialGuide().tutorial();
+        safe->checkpointedGoals = entry->progress.reached;
+        safe->tutorialHost->start(std::move(again), entry->progress);
+        if (entry->progress.reached.isEmpty() && entry->progress.skipped.isEmpty())
+            safe->tutorialManager->resetRun(id);
+        else
+            safe->tutorialManager->saveProgress(id, safe->tutorialHost->tutorialGuide().tutorial().version, entry->progress);
+        if (safe->tutorialUsage != nullptr)
+            safe->tutorialUsage->write(id, safe->tutorialHost->tutorialGuide().tutorial().version, "goBack", entry->goal);
+    });
+}
+
+void MainComponent::restartTutorial(const juce::String& id)
+{
+    const auto* entry = tutorialManager != nullptr ? tutorialManager->find(id) : nullptr;
+    if (entry == nullptr)
+        return;
+    const auto running = tutorialHost->isActive() && tutorialHost->tutorialGuide().tutorial().id == id;
+    const auto inPractice = (practiceReturn.has_value() && practiceReturn->tutorialId == id) || practiceFolder(id).isDirectory();
+    auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
+                       .withTitle(uiText("Tutorial neu beginnen"))
+                       .withMessage(uiText("„") + entry->title + uiText("“ beginnt von vorn: Der Fortschritt")
+                                    + (inPractice ? uiText(", die Übung und die Rücksprungpunkte gehen verloren; die Übung wird frisch angelegt.")
+                                                  : uiText(" geht verloren; dein Projekt bleibt, wie es ist."))
+                                    + (tutorialManager->status(id) == tutorial::TutorialManager::Status::finished ? uiText(" Das Häkchen bleibt.") : juce::String()))
+                       .withButton(uiText("Neu beginnen")).withButton(uiText("Abbrechen")).withAssociatedComponent(this);
+    juce::AlertWindow::showAsync(options, [safe = juce::Component::SafePointer<MainComponent>(this), id, running](int button)
+    {
+        if (safe == nullptr)
+            return;
+        safe->grabKeyboardFocus();
+        if (button != 1)
+            return;
+        // A practice left with "Später" is closed first, so a fresh one is made.
+        if (! running && safe->practiceReturn.has_value() && safe->practiceReturn->tutorialId == id)
+            safe->leavePractice(false);
+        safe->checkpoints.reset();
+        safe->tutorialManager->resetRun(id);
+        safe->practiceFolder(id).getChildFile("checkpoints").deleteRecursively();
+        if (safe->tutorialUsage != nullptr)
+            if (const auto* known = safe->tutorialManager->find(id))
+                safe->tutorialUsage->write(id, known->version, "restart");
+        safe->startTutorial(id);
+    });
+}
+
+void MainComponent::offerTutorialResume()
+{
+    if (tutorialManager == nullptr || tutorialHost == nullptr || tutorialHost->isActive() || tutorialOfferSuppressed || tutorialPreviewRunning)
+        return;
+    const auto id = tutorialManager->resumeOffer();
+    const auto* entry = tutorialManager->find(id);
+    if (entry == nullptr)
+        return;
+    const auto reached = tutorialManager->savedProgress(id).reached.size();
+    auto options = juce::MessageBoxOptions()
+                       .withIconType(juce::MessageBoxIconType::QuestionIcon)
+                       .withTitle(uiText("Tutorial fortsetzen?"))
+                       .withMessage(uiText("„") + entry->title + uiText("“ ist noch nicht fertig (") + juce::String(reached) + uiText(" Ziele erreicht). Dort weitermachen, wo du aufgehört hast?"))
+                       .withButton(uiText("Fortsetzen"))
+                       .withButton(uiText("Später"))
+                       .withAssociatedComponent(this);
+    juce::AlertWindow::showAsync(options, [safe = juce::Component::SafePointer<MainComponent>(this), id, version = entry->version](int button)
+    {
+        if (safe == nullptr)
+            return;
+        safe->grabKeyboardFocus();
+        // Asked once; "Später" leaves the run (and the menu's "begonnen") as it is.
+        safe->tutorialManager->clearResumeOffer(id);
+        if (safe->tutorialUsage != nullptr)
+            safe->tutorialUsage->write(id, version, button == 1 ? "resumeAccepted" : "resumeDeclined");
+        if (button == 1)
+            safe->startTutorial(id);
+    });
 }
 
 //==============================================================================
@@ -446,7 +712,7 @@ bool MainComponent::enterPractice(const tutorial::Tutorial& running, bool resume
         arrangementView.autosave();
         back.project = arrangementController.projectFile();
         const auto folder = practiceFolder(running.id);
-        const auto target = folder.getChildFile(practice.project == Practice::Project::file ? practice.projectFile.getFileName() : uiText("Übung.tonproj"));
+        const auto target = practiceProjectFile(running);
         // A begun tutorial goes on in its practice project; a new start begins afresh.
         if (! (resumed && target.existsAsFile()))
         {
@@ -500,6 +766,8 @@ void MainComponent::leavePractice(bool finished)
         return;
     const auto back = std::move(*practiceReturn);
     practiceReturn.reset();
+    if (! switchingTutorial && ! tutorialPreviewRunning && tutorialManager != nullptr)
+        tutorialManager->clearResumeOffer(back.tutorialId);
     const auto folder = practiceFolder(back.tutorialId);
     if (arrangementController.projectFile().isAChildOf(folder))
     {
@@ -523,7 +791,13 @@ void MainComponent::leavePractice(bool finished)
 
 void MainComponent::tutorialEnded(const tutorial::Tutorial& ended, bool finished)
 {
-    if (! practiceReturn.has_value() || practiceReturn->tutorialId != ended.id)
+    checkpoints.reset();
+    const auto inPractice = practiceReturn.has_value() && practiceReturn->tutorialId == ended.id;
+    // Closed on purpose (or done): nothing to offer at the next start. Left running or
+    // left in the practice with "Später", it is offered.
+    if (! switchingTutorial && ! tutorialPreviewRunning && (finished || ! inPractice))
+        tutorialManager->clearResumeOffer(ended.id);
+    if (! inPractice)
         return;
     if (switchingTutorial || tutorialPreviewRunning)
     {

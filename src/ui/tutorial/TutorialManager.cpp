@@ -1,5 +1,7 @@
 #include "TutorialManager.h"
 
+#include "Checkpoints.h"
+
 namespace tutorial
 {
 bool TutorialManager::Entry::valid() const noexcept
@@ -393,17 +395,10 @@ TutorialManager::Status TutorialManager::status(const juce::String& id) const
 
 Progress TutorialManager::savedProgress(const juce::String& id) const
 {
-    Progress saved;
     const auto run = tutorialData(id).getProperty("run", {});
     if (! stillMeaningful(run, find(id)))
-        return saved;   // none, or kept by a version whose goals mean something else now
-    if (const auto* goals = run.getProperty("reached", {}).getArray())
-        for (const auto& goal : *goals)
-            saved.reached.add(goal.toString());
-    if (const auto* tracks = run.getProperty("remembered", {}).getDynamicObject())
-        for (const auto& [name, track] : tracks->getProperties())
-            saved.remembered[name.toString()] = juce::Uuid(track.toString());
-    return saved;
+        return {};   // none, or kept by a version whose goals mean something else now
+    return progressFromVar(run);
 }
 
 void TutorialManager::saveProgress(const juce::String& id, int version, const Progress& now)
@@ -425,19 +420,13 @@ void TutorialManager::saveProgress(const juce::String& id, int version, const Pr
     }
     else
     {
-        auto* run = new juce::DynamicObject();
-        run->setProperty("version", version);
-        juce::Array<juce::var> goals;
-        for (const auto& goal : now.reached)
-            goals.add(goal);
-        run->setProperty("reached", goals);
-        auto* tracks = new juce::DynamicObject();
-        for (const auto& [name, track] : now.remembered)
-            tracks->setProperty(name, track.toString());
-        run->setProperty("remembered", juce::var(tracks));
-        entry->setProperty("run", juce::var(run));
+        auto run = progressToVar(now);
+        run.getDynamicObject()->setProperty("version", version);
+        entry->setProperty("run", run);
     }
     tutorialsObject().setProperty(id, juce::var(entry));
+    if (now.finished)
+        dropResumeOffer(id);
     writeProgress();
 }
 
@@ -448,6 +437,7 @@ void TutorialManager::resetRun(const juce::String& id)
         entry->removeProperty("run");
         if (! entry->hasProperty("completed"))
             tutorialsObject().removeProperty(id);
+        dropResumeOffer(id);
         writeProgress();
     }
 }
@@ -455,6 +445,40 @@ void TutorialManager::resetRun(const juce::String& id)
 void TutorialManager::resetProgress(const juce::String& id)
 {
     tutorialsObject().removeProperty(id);
+    dropResumeOffer(id);
     writeProgress();
+}
+
+juce::String TutorialManager::resumeOffer() const
+{
+    const auto id = progressData.getProperty("resume", {}).toString();
+    const auto* entry = find(id);
+    return entry != nullptr && entry->valid() && status(id) == Status::begun ? id : juce::String();
+}
+
+void TutorialManager::setResumeOffer(const juce::String& id)
+{
+    if (progressData.getProperty("resume", {}).toString() == id)
+        return;
+    if (id.isEmpty())
+        progressData.getDynamicObject()->removeProperty("resume");
+    else
+        progressData.getDynamicObject()->setProperty("resume", id);
+    writeProgress();
+}
+
+void TutorialManager::clearResumeOffer(const juce::String& id)
+{
+    if (progressData.getProperty("resume", {}).toString() == id)
+    {
+        progressData.getDynamicObject()->removeProperty("resume");
+        writeProgress();
+    }
+}
+
+void TutorialManager::dropResumeOffer(const juce::String& id)
+{
+    if (progressData.getProperty("resume", {}).toString() == id)
+        progressData.getDynamicObject()->removeProperty("resume");
 }
 } // namespace tutorial

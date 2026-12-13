@@ -1865,7 +1865,7 @@ juce::Result ArrangementController::openProject(const juce::File& file)
     return juce::Result::ok();
 }
 
-juce::Result ArrangementController::save()
+juce::ValueTree ArrangementController::projectTree()
 {
     // Plugin instruments and chain plugins may have been edited in their own GUI.
     for (auto& track : current.tracks)
@@ -1885,6 +1885,23 @@ juce::Result ArrangementController::save()
     if (captureSession)
         if (auto session = captureSession(); session.isValid())
             tree.appendChild(session, nullptr);
+    return tree;
+}
+
+juce::Result ArrangementController::saveCopy(const juce::File& copy)
+{
+    // Files are named as the project names them (relative to its folder): the copy
+    // is meant to be put into that folder again to be opened.
+    const auto xml = projectTree().createXml();
+    copy.getParentDirectory().createDirectory();
+    if (xml == nullptr || ! xml->writeTo(copy))
+        return juce::Result::fail("Projekt konnte nicht gespeichert werden: " + copy.getFullPathName());
+    return juce::Result::ok();
+}
+
+juce::Result ArrangementController::save()
+{
+    const auto tree = projectTree();
     project.getParentDirectory().createDirectory();
     const auto xml = tree.createXml();
     if (xml == nullptr || ! xml->writeTo(project))

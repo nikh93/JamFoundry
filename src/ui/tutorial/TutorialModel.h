@@ -60,6 +60,8 @@ public:
     /** Changes when another project is opened or a new one begun, not when the
         same project is saved under another name. */
     [[nodiscard]] virtual juce::String projectIdentity() const { return {}; }
+    /** The open project's file, stable across restarts (the identity above is not); empty if it has none. */
+    [[nodiscard]] virtual juce::String projectPath() const { return {}; }
 };
 
 /** What a running tutorial keeps about the project: the tracks that were added
@@ -74,13 +76,26 @@ struct Memory
     void observe(const daw::ArrangementState&, bool initial);
 };
 
-/** What is kept of a tutorial between sessions: the goals reached, the
-    tracks remembered by name, and whether it was finished. */
+/** What is kept of a tutorial run between sessions: the goals reached, the
+    tracks remembered by name, and whether it was finished; then the rest of
+    the run's state. Measurements (changed, increased, decreased, event) are
+    not kept: they begin anew when the run goes on. */
 struct Progress
 {
     juce::StringArray reached;
     std::map<juce::String, juce::Uuid> remembered;
     bool finished = false;
+    /** Goals the user skipped or a later goal passed by. */
+    juce::StringArray skipped;
+    /** The tracks that appeared during the run, oldest first (the selection "added"). */
+    std::vector<juce::Uuid> added;
+    /** The current goal (empty when none is open) and the tips shown for it. */
+    juce::String currentGoal;
+    int tips = 0;
+    /** The project file the run belongs to; empty if it had none. */
+    juce::String projectPath;
+
+    bool operator==(const Progress&) const = default;
 };
 
 /** Which track a reference means. */

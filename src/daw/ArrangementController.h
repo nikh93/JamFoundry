@@ -209,6 +209,11 @@ public:
     void newProject();
     juce::Result openProject(const juce::File& file);
     juce::Result save();
+    /** Writes the project as it is now to another file without changing which
+        project is open or its unsaved mark. Audio files are named relative to
+        the open project's folder, so the copy is opened from there (copied over
+        the project file) or not at all. */
+    juce::Result saveCopy(const juce::File& copy);
     /** Saves under another name; recordings move along into its Audio folder.
         collectAll: also files imported from elsewhere (Audio/Import), so the
         project folder holds everything it plays. */
@@ -241,6 +246,8 @@ public:
     std::function<void(const juce::String&)> onMessage;
 
 private:
+    /** The project as a tree (instrument and chain settings synced first, with the session hooks' state). */
+    juce::ValueTree projectTree();
     void timerCallback() override;
     void afterChange(bool structural);
     void publish();

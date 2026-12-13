@@ -18,7 +18,7 @@ bool SidebarContent::operator==(const SidebarContent& other) const
         && nudgeTip == other.nudgeTip && nudgeShowMe == other.nudgeShowMe && notice == other.notice && paused == other.paused
         && showing == other.showing && step == other.step && steps == other.steps && stepCaption == other.stepCaption
         && stepKeys == other.stepKeys && stepNeedsNext == other.stepNeedsNext && stepOffScreen == other.stepOffScreen
-        && finished == other.finished && outro == other.outro && nextTutorial == other.nextTutorial;
+        && finished == other.finished && canRestart == other.canRestart && canGoBack == other.canGoBack && outro == other.outro && nextTutorial == other.nextTutorial;
 }
 
 namespace
@@ -39,7 +39,8 @@ TutorialSidebar::TutorialSidebar()
     const std::pair<juce::TextButton*, const char*> buttons[] {
         { &tipButton, "Tipp" }, { &showButton, "Zeig es mir" }, { &skipButton, "Überspringen" }, { &nextButton, "Weiter" },
         { &stopButton, "Stopp" }, { &closeButton, "×" }, { &foldButton, "›" }, { &doneButton, "Schließen" },
-        { &manualButton, "Im Handbuch" }, { &nextTutorialButton, "Als Nächstes" } };
+        { &manualButton, "Im Handbuch" }, { &nextTutorialButton, "Als Nächstes" },
+        { &restartButton, "Neu beginnen" }, { &backButton, "Zurück zum letzten Ziel" } };
     for (auto& [button, label] : buttons)
     {
         button->setButtonText(text(label));
@@ -58,6 +59,8 @@ TutorialSidebar::TutorialSidebar()
     closeButton.setTooltip(text("Tutorial beenden"));
     foldButton.setTooltip(text("Einklappen"));
     manualButton.setTooltip(text("Öffnet das Handbuch."));
+    restartButton.setTooltip(text("Beginnt dieses Tutorial noch einmal von vorn."));
+    backButton.setTooltip(text("Stellt die Übung so her, wie sie war, als du das letzte Ziel erreicht hast."));
     tipButton.onClick = [this] { if (onTip) onTip(); };
     showButton.onClick = [this] { if (onShowMe) onShowMe(); };
     skipButton.onClick = [this] { if (onSkip) onSkip(); };
@@ -66,6 +69,8 @@ TutorialSidebar::TutorialSidebar()
     closeButton.onClick = [this] { if (onClose) onClose(); };
     doneButton.onClick = [this] { if (onClose) onClose(); };
     manualButton.onClick = [this] { if (onManual) onManual(); };
+    restartButton.onClick = [this] { if (onRestart) onRestart(); };
+    backButton.onClick = [this] { if (onGoBack) onGoBack(); };
     nextTutorialButton.onClick = [this] { if (onNextTutorial) onNextTutorial(); };
     foldButton.onClick = [this] { setFolded(true); };
     for (auto* button : { &closeButton, &foldButton })
@@ -186,7 +191,7 @@ void TutorialSidebar::layoutContent()
     tipCards.clear();
     caps.clear();
     goalCard = stepCard = outroCard = noticeCard = imageArea = {};
-    for (auto* button : { &tipButton, &showButton, &skipButton, &nextButton, &stopButton, &doneButton, &manualButton, &nextTutorialButton })
+    for (auto* button : { &tipButton, &showButton, &skipButton, &nextButton, &stopButton, &doneButton, &manualButton, &nextTutorialButton, &restartButton, &backButton })
         button->setVisible(false);
     for (auto* button : listenButtons)
         button->setVisible(false);
@@ -394,6 +399,32 @@ void TutorialSidebar::layoutContent()
         doneButton.setVisible(true);
         y += buttonHeight + px(14.0f);
         outroCard = { x, top, column, y - top };
+    }
+
+    // Beginning anew and jumping back: small buttons below everything else.
+    if (shown.canRestart || shown.canGoBack)
+    {
+        y += px(8.0f);
+        const auto backWidth = juce::jmin(column, backButton.getBestWidthForHeight(buttonHeight) + px(14.0f));
+        const auto restartWidth = juce::jmin(column, restartButton.getBestWidthForHeight(buttonHeight) + px(14.0f));
+        auto nextX = x;
+        if (shown.canGoBack)
+        {
+            backButton.setBounds(nextX, y, backWidth, buttonHeight);
+            backButton.setVisible(true);
+            nextX += backWidth + 6;
+        }
+        if (shown.canRestart)
+        {
+            if (nextX + restartWidth > x + column)   // no room beside the first: a row of its own
+            {
+                y += buttonHeight + 4;
+                nextX = x;
+            }
+            restartButton.setBounds(nextX, y, restartWidth, buttonHeight);
+            restartButton.setVisible(true);
+        }
+        y += buttonHeight + px(12.0f);
     }
 }
 

@@ -139,6 +139,8 @@ target_sources(JamFoundry PRIVATE
     src/ui/tutorial/TutorialModel.h
     src/ui/tutorial/Guide.cpp
     src/ui/tutorial/Guide.h
+    src/ui/tutorial/Checkpoints.cpp
+    src/ui/tutorial/Checkpoints.h
     src/ui/tutorial/Catalog.cpp
     src/ui/tutorial/Catalog.h
     src/ui/tutorial/TutorialFormat.cpp
@@ -403,6 +405,7 @@ if (JAMFOUNDRY_BUILD_TESTS)
         tests/TutorialTests.cpp
         src/ui/tutorial/TutorialModel.cpp
         src/ui/tutorial/Guide.cpp
+        src/ui/tutorial/Checkpoints.cpp
         src/ui/tutorial/Catalog.cpp
         src/ui/tutorial/TutorialFormat.cpp
         src/ui/tutorial/TutorialManager.cpp

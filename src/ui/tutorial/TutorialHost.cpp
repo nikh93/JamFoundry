@@ -19,6 +19,8 @@ TutorialHost::TutorialHost(juce::Component& parentComponent, const Probe& appPro
     sidebar.onNext = [this] { next(); };
     sidebar.onStop = [this] { stopWalkthrough(); };
     sidebar.onClose = [this] { stop(); };
+    sidebar.onRestart = [this] { if (onRestart) onRestart(); };
+    sidebar.onGoBack = [this] { if (onGoBack) onGoBack(); };
     sidebar.onFoldChanged = [this] { if (onLayoutChanged) onLayoutChanged(); };
     sidebar.onListen = [this](int example) { listen(example); };
     sidebar.onManual = [this]
@@ -63,7 +65,7 @@ void TutorialHost::start(Tutorial tutorial, const Progress& resume)
     stopListening();
     const auto prepare = tutorial.prepare;
     guide.start(std::move(tutorial), probe, resume);
-    saved = guide.progress();
+    saved = currentProgress();
     setEventSink([this](const juce::String& event) { guide.post(event); });
     for (const auto& action : prepare)
         actions().run(action);
@@ -395,8 +397,8 @@ void TutorialHost::update()
     if (notice.isNotEmpty() && now() > noticeUntil)
         notice = {};
     // Progress is kept as soon as it changes (reached goals, remembered tracks, finished).
-    auto progress = guide.progress();
-    if (progress.reached != saved.reached || progress.remembered != saved.remembered || progress.finished != saved.finished)
+    auto progress = currentProgress();
+    if (progress != saved)
     {
         if (progress.finished && ! saved.finished)
             log("finished", -1, { { "seconds", juce::roundToInt((now() - startedAt) / 1000.0) } });
@@ -405,6 +407,13 @@ void TutorialHost::update()
             onProgress(guide.tutorial(), saved);
     }
     refreshSidebar();
+}
+
+Progress TutorialHost::currentProgress() const
+{
+    auto progress = guide.progress();
+    progress.projectPath = probe.projectPath();
+    return progress;
 }
 
 void TutorialHost::showCurrentStep()
@@ -477,6 +486,8 @@ void TutorialHost::refreshSidebar()
         content.nudgeTip = nudgedTip && content.moreTips && ! walkthrough.isRunning();
         content.nudgeShowMe = nudgedShowMe && content.canShow && ! walkthrough.isRunning();
     }
+    content.canRestart = static_cast<bool>(onRestart);
+    content.canGoBack = onGoBack && canGoBack && canGoBack();
     content.paused = paused.isNotEmpty();
     content.notice = content.paused ? paused : notice;
     if (walkthrough.isRunning() && walkthroughGoal == current)

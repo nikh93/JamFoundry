@@ -42,6 +42,8 @@ struct SidebarContent
     bool stepNeedsNext = false;
     bool stepOffScreen = false;    // its control is not on screen: the caption is only here
     bool finished = false;
+    /** "Tutorial neu beginnen" is offered; "Zurück zum letzten Ziel" only where a checkpoint exists. */
+    bool canRestart = false, canGoBack = false;
     juce::String outro;
     juce::String nextTutorial;     // finished: the title of the one recommended next
 
@@ -70,7 +72,7 @@ public:
     [[nodiscard]] float textScale() const noexcept { return scale; }
     [[nodiscard]] int preferredWidth() const noexcept { return juce::roundToInt(static_cast<float>(baseWidth) * scale); }
 
-    std::function<void()> onTip, onShowMe, onSkip, onNext, onStop, onClose, onFoldChanged, onManual, onNextTutorial;
+    std::function<void()> onTip, onShowMe, onSkip, onNext, onStop, onClose, onRestart, onGoBack, onFoldChanged, onManual, onNextTutorial;
     std::function<void(int)> onListen;   // the example's index; again while it plays: stop
 
     void paint(juce::Graphics&) override;
@@ -93,7 +95,7 @@ private:
     SidebarContent shown;
     bool folded = false, floating = false;
     float scale = 1.0f;
-    juce::TextButton tipButton, showButton, skipButton, nextButton, stopButton, closeButton, foldButton, doneButton, manualButton, nextTutorialButton;
+    juce::TextButton tipButton, showButton, skipButton, nextButton, stopButton, closeButton, foldButton, doneButton, manualButton, nextTutorialButton, restartButton, backButton;
     juce::OwnedArray<juce::TextButton> listenButtons;
     // Painted layout.
     juce::Rectangle<int> header, goalCard, stepCard, outroCard, noticeCard, imageArea;
