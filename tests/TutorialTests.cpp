@@ -3,6 +3,7 @@
 #include "ui/tutorial/Guide.h"
 #include "ui/tutorial/TutorialFormat.h"
 #include "ui/tutorial/TutorialManager.h"
+#include "ui/tutorial/TutorialPackage.h"
 #include "ui/tutorial/UsageLog.h"
 
 namespace
@@ -89,6 +90,7 @@ public:
         extendedFormat();
         files();
         manager();
+        packages();
     }
 
 private:
@@ -978,6 +980,157 @@ private:
             expectEquals(manager.find("eins")->title, juce::String("One"), "translated where a translation exists");
             expectEquals(manager.find("zwei")->title, juce::String("Zwei"), "its own language elsewhere");
             expect(manager.load("eins").ok() && manager.load("eins").tutorial->language == "en");
+        }
+        root.deleteRecursively();
+    }
+
+    static void writeZip(const juce::File& zip, const std::vector<std::pair<juce::String, juce::String>>& entries)
+    {
+        juce::ZipFile::Builder builder;
+        for (const auto& [name, content] : entries)
+            builder.addEntry(new juce::MemoryInputStream(content.toRawUTF8(), content.getNumBytesAsUTF8(), true), 9, name, juce::Time::getCurrentTime());
+        zip.deleteFile();
+        juce::FileOutputStream out(zip);
+        builder.writeToStream(out, nullptr);
+    }
+
+    static bool hasCode(const Package& package, const juce::String& code)
+    {
+        return std::any_of(package.diagnostics.begin(), package.diagnostics.end(), [&](const Diagnostic& d) { return d.code == code; });
+    }
+
+    void packages()
+    {
+        beginTest("A package holds the tutorial, its translations and every file it names");
+        const auto root = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("JamFoundryTutorialPackageTests");
+        root.deleteRecursively();
+        const auto source = root.getChildFile("quelle"), user = root.getChildFile("user"), scratch = root.getChildFile("scratch");
+        source.createDirectory();
+        const auto json = tutorialJson(goalJson("g", R"({"type":"never"})",
+                                                R"(,"image":{"file":"bilder/schritt.png","alt":"Bild"},"listen":[{"label":"Hören","file":"audio/di.wav"}])"))
+                              .replace(R"("id":"t")", R"("id":"paket")")
+                              .replace(R"("practice":{"project":{"from":"current"},"sound":{"from":"current"}})",
+                                       R"("practice":{"project":{"from":"file","file":"uebung/song.tonproj"},"sound":{"from":"file","file":"uebung/sound.json"}})");
+        const auto tutorialFile = source.getChildFile("paket.tutorial.json");
+        tutorialFile.replaceWithText(json);
+        for (const auto* name : { "bilder/schritt.png", "audio/di.wav", "uebung/song.tonproj", "uebung/sound.json", "uebung/Audio/take.wav", "notizen.txt" })
+        {
+            source.getChildFile(name).getParentDirectory().createDirectory();
+            source.getChildFile(name).replaceWithText(name);
+        }
+        {
+            // A translation with every text of the file.
+            auto* texts = new juce::DynamicObject();
+            for (const auto& pointer : textPointers(juce::JSON::parse(json)))
+                texts->setProperty(pointer, "en");
+            auto* translation = new juce::DynamicObject();
+            translation->setProperty("format", 1);
+            translation->setProperty("translates", "paket");
+            translation->setProperty("version", 1);
+            translation->setProperty("language", "en");
+            translation->setProperty("texts", juce::var(texts));
+            source.getChildFile("paket.en.texts.json").replaceWithText(juce::JSON::toString(juce::var(translation)));
+        }
+        const juce::StringArray expected { "paket.tutorial.json", "paket.en.texts.json", "uebung/song.tonproj", "uebung/Audio/take.wav",
+                                           "uebung/sound.json", "bilder/schritt.png", "audio/di.wav" };
+
+        auto bare = readPackage(tutorialFile, scratch);
+        expect(bare.ok(), bare.diagnostics.empty() ? juce::String() : bare.diagnostics.front().message);
+        expectEquals(bare.id, juce::String("paket"));
+        auto files = bare.files, wanted = expected;
+        files.sort(false);
+        wanted.sort(false);
+        expect(files == wanted, "named files, the practice project's Audio folder and the translation: " + bare.files.joinIntoString(", "));
+        expect(! hasCode(bare, "unusedFile"), "a file beside a tutorial file is simply not taken");
+
+        beginTest("Packed, unpacked and installed it is the same tutorial");
+        const auto archive = root.getChildFile("out").getChildFile("paket.tutorial.zip");
+        expect(writePackage(bare, archive).wasOk());
+        {
+            juce::ZipFile zip(archive);
+            juce::StringArray names;
+            for (int index = 0; index < zip.getNumEntries(); ++index)
+                names.add(zip.getEntry(index)->filename);
+            names.sort(false);
+            expect(names == wanted, names.joinIntoString(", "));
+        }
+        auto packed = readPackage(archive, scratch);
+        expect(packed.ok() && packed.files.size() == expected.size());
+        user.getChildFile("paket").createDirectory();
+        user.getChildFile("paket/alt.txt").replaceWithText("old");
+        expect(installPackage(packed, user).wasOk());
+        expect(user.getChildFile("paket/paket.tutorial.json").existsAsFile() && user.getChildFile("paket/uebung/Audio/take.wav").existsAsFile());
+        expect(! user.getChildFile("paket/alt.txt").exists(), "an installed tutorial is replaced as a whole");
+        expect(! user.getChildFile("paket/notizen.txt").exists());
+        {
+            TutorialManager manager(root.getChildFile("progress.json"));
+            manager.setFolders({ user });
+            const auto* entry = manager.find("paket");
+            expect(entry != nullptr && entry->valid(), "the manager finds it one folder down");
+            expect(entry != nullptr && isRemovable(entry->file, user));
+            const auto loaded = manager.load("paket");
+            expect(loaded.ok() && loaded.tutorial->goals[0].image == user.getChildFile("paket/bilder/schritt.png"), "its files are its own copies");
+            manager.setLanguage("en");
+            expectEquals(manager.find("paket")->title, juce::String("en"), "with its translation");
+
+            expect(removeInstalled(entry->file, user).wasOk());
+            manager.rescan();
+            expect(manager.find("paket") == nullptr && ! user.getChildFile("paket").exists());
+        }
+
+        beginTest("Archives as people make them: one folder inside, archiver files, extra files");
+        {
+            std::vector<std::pair<juce::String, juce::String>> entries;
+            for (const auto& name : expected)
+                entries.push_back({ "Paket/" + name, source.getChildFile(name).loadFileAsString() });
+            entries.push_back({ "Paket/notizen.txt", "x" });
+            entries.push_back({ "Paket/.DS_Store", "x" });
+            entries.push_back({ "__MACOSX/Paket/._paket.tutorial.json", "x" });
+            const auto zip = root.getChildFile("ordner.tutorial.zip");
+            writeZip(zip, entries);
+            const auto package = readPackage(zip, scratch);
+            expect(package.ok(), package.diagnostics.empty() ? juce::String() : package.diagnostics.front().message);
+            expect(hasCode(package, "unusedFile"), "an extra file is a warning");
+            juce::StringArray seen;
+            for (const auto& diagnostic : package.diagnostics)
+                seen.add(diagnostic.code + " " + diagnostic.path);
+            expect(seen.size() == 2 && seen.contains("unusedFile notizen.txt"), "archiver files are ignored (noSolution is the file's own): " + seen.joinIntoString("; "));
+            expect(! package.files.contains("notizen.txt"));
+        }
+
+        beginTest("Unsafe or unclear archives are refused before anything is copied");
+        {
+            const auto refused = [&](const std::vector<std::pair<juce::String, juce::String>>& entries, const juce::String& code, const juce::String& why)
+            {
+                const auto zip = root.getChildFile("schlecht.tutorial.zip");
+                writeZip(zip, entries);
+                const auto package = readPackage(zip, scratch);
+                expect(! package.ok() && hasCode(package, code), why);
+                expect(installPackage(package, user).failed());
+            };
+            refused({ { "paket.tutorial.json", json }, { "../boese.png", "x" } }, "packageInvalid", "a path out of the package");
+            refused({ { "/abs.png", "x" }, { "paket.tutorial.json", json } }, "packageInvalid", "an absolute path");
+            refused({ { "a.tutorial.json", json }, { "b.tutorial.json", json } }, "packageInvalid", "two tutorials");
+            refused({ { "unten/paket.tutorial.json", json }, { "x.png", "x" } }, "packageInvalid", "no tutorial at the top");
+            refused({ { "paket.tutorial.json", json } }, "mediaNotFound", "a named file is missing");
+            const auto notZip = root.getChildFile("text.tutorial.zip");
+            notZip.replaceWithText("kein zip");
+            expect(hasCode(readPackage(notZip, scratch), "packageInvalid"), "not an archive");
+            expect(hasCode(readPackage(root.getChildFile("fehlt.tutorial.zip"), scratch), "fileNotFound"));
+            expect(hasCode(readPackage(source.getChildFile("notizen.txt"), scratch), "packageInvalid"), "neither a tutorial nor a package");
+            expect(! user.getChildFile("paket").exists(), "nothing was installed");
+        }
+
+        beginTest("A file put straight into the user folder is removed with its translations");
+        {
+            user.createDirectory();
+            const auto loose = user.getChildFile("lose.tutorial.json");
+            loose.replaceWithText(tutorialJson(goalJson("g", R"({"type":"never"})")));
+            user.getChildFile("lose.en.texts.json").replaceWithText("{}");
+            expect(isRemovable(loose, user) && ! isRemovable(source.getChildFile("paket.tutorial.json"), user));
+            expect(removeInstalled(loose, user).wasOk());
+            expect(! loose.exists() && ! user.getChildFile("lose.en.texts.json").exists());
+            expect(removeInstalled(tutorialFile, user).failed() && tutorialFile.existsAsFile(), "only imported tutorials");
         }
         root.deleteRecursively();
     }

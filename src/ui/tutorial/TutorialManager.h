@@ -4,11 +4,12 @@
 
 namespace tutorial
 {
-/** The tutorials the app knows: every "*.tutorial.json" in its folders (the
-    shipped resources/tutorials first, then the user's folder, whose files
-    replace shipped ones with the same id), plus files opened by hand for this
-    session. A broken file never replaces a valid one; it is listed as broken.
-    Keeps the progress of each tutorial in a JSON file. No components. */
+/** The tutorials the app knows: every "*.tutorial.json" in its folders and
+    one folder down, where an imported tutorial lives ("<id>/<file>"). The
+    shipped resources/tutorials come first, then the user's folder, whose
+    files replace shipped ones with the same id; files opened by hand for this
+    session come last. A broken file never replaces a valid one; it is listed
+    as broken. Keeps the progress of each tutorial in a JSON file. No components. */
 class TutorialManager
 {
 public:

@@ -78,6 +78,10 @@ public:
     bool startTutorial(const juce::String& id);
     /** Opens a tutorial file for this session and starts it (--tutorial=<file>, menu). */
     bool startTutorialFile(const juce::File&);
+    /** Imports tutorial files or packages (*.tutorial.json, *.tutorial.zip) one
+        after another into the user's tutorial folder (menu, dropped files):
+        checked completely first, a broken one is refused with its problems. */
+    void importTutorials(juce::Array<juce::File>);
     /** --tutorial-preview: runs a tutorial file (or the Rundgang) on simulated devices,
         shows every goal's walkthrough step by step and writes a picture of each step
         (tutorial-NN-….png) and report.json, then calls done. */
@@ -194,6 +198,10 @@ private:
     void offerTutorialAfterSetup();
     void reloadTutorialFiles();
     void setTutorialTextScale(float);
+    /** Where imported tutorials live: <settings folder>/tutorials. */
+    [[nodiscard]] juce::File tutorialUserFolder();
+    /** Removes an imported tutorial after asking. */
+    void removeImportedTutorial(const juce::String& id);
     /** Starting another tutorial: the running one ends without asking about its practice. */
     bool switchingTutorial = false;
     struct PracticeReturn

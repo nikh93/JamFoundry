@@ -188,3 +188,13 @@ Phase 73 abgeschlossen – Tutorial Manager: Übung, Hilfe, Prüfung
 - Grenzen: Der Rundgang nutzt Übung, Tasten und Handbuch, aber noch keine Bilder oder Hörbeispiele; die übrigen Quests fehlen noch. Native Dateidialoge bekommen weiter kein Spotlight.
 - Geprüft unter Linux: Build und Tests; alle Katalog-Anker gefunden; alle Rundgang-Ziele durch ihre Lösungswege erreicht (Klick, Menü, Taste); Vorschaubilder; von Hand auf simuliertem Interface: Angebot nach der Einrichtung, Übung und Rückkehr, Wieder-offen, Handbuch-Fenster, Neuladen.
 - Nicht geprüft: Windows-Build, F2–F4 mit echter Tastatur (die Testumgebung liefert keine Tastendrücke an die App), echtes Audio-Interface und Hörbeispiele mit Ton.
+
+Phase 74 abgeschlossen – Tutorials importieren
+- Tutorials lassen sich als Paket weitergeben: eine Datei `<id>.tutorial.zip` mit Tutorial, Übersetzungen, Bildern, Hörbeispielen und Übungsdateien. Die Spezifikation (`docs/Tutorial-Format.md`) hat dafür einen eigenen Abschnitt und oben eine kurze Liste, was eine Datei braucht, damit sie läuft.
+- „Tutorial importieren …“ im Tutorial-Menü, Ziehen auf das Fenster oder Öffnen der Datei mit JamFoundry übernimmt ein Paket oder eine Tutorial-Datei dauerhaft. Danach steht es im Menü, „Jetzt starten“ beginnt es sofort.
+- Vor dem Kopieren wird alles geprüft. Ein fehlerhaftes Paket wird nicht übernommen, die App zeigt die Befunde; unsichere Pfade im Archiv werden abgelehnt. Ein schon importiertes Tutorial wird nur nach Rückfrage ersetzt, und zwar als Ganzes.
+- „Importiertes Tutorial entfernen“ löscht ein importiertes Tutorial wieder; der Fortschritt bleibt.
+- Für Autoren: Schalter zum Packen und zum Importieren ohne Fenster; die Prüfung nimmt auch Pakete.
+- Grenzen: Ein Doppelklick auf ein Paket setzt voraus, dass das Betriebssystem `.zip` mit JamFoundry öffnet; eine Dateizuordnung richtet die App nicht ein. Bei laufender App öffnet ein solcher Start ein zweites Fenster.
+- Geprüft unter Linux: Build und Tests (Paket packen, entpacken, installieren, ersetzen, entfernen, unsichere und unklare Archive); Packen, Prüfen und Importieren über die Schalter; von Hand auf simuliertem Interface Menü, Import-Meldung, Ersetzen-Rückfrage, Start des importierten Tutorials, Fehlerdialog und Entfernen.
+- Nicht geprüft: Windows-Build, Dateiauswahl und Ziehen auf das Fenster (in der Testumgebung nicht bedienbar).

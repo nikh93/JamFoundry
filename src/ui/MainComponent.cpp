@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "tutorial/TutorialPackage.h"
 #include "daw/Accompaniment.h"
 #include "daw/GuitarSampler.h"
 #include "daw/Organ.h"
@@ -1652,6 +1653,10 @@ void MainComponent::importModels(const juce::Array<juce::File>& selection, bool 
 
 bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files)
 {
+    // Tutorial files and packages are imported in every view.
+    if (std::any_of(files.begin(), files.end(), [](const juce::String& path)
+                    { return tutorial::isTutorialFile(juce::File(path)) || tutorial::isTutorialPackage(juce::File(path)); }))
+        return true;
     if (view == View::arrangement)
         return false; // the arrangement takes audio drops itself
     for (const auto& path : files)
@@ -1662,10 +1667,16 @@ bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files)
 
 void MainComponent::filesDropped(const juce::StringArray& paths, int, int)
 {
-    juce::Array<juce::File> files;
+    juce::Array<juce::File> files, tutorials;
     for (const auto& path : paths)
-        files.add(juce::File(path));
-    importModels(files, true);
+    {
+        const juce::File file(path);
+        (tutorial::isTutorialFile(file) || tutorial::isTutorialPackage(file) ? tutorials : files).add(file);
+    }
+    if (! tutorials.isEmpty())
+        importTutorials(tutorials);
+    if (! files.isEmpty() && view != View::arrangement)
+        importModels(files, true);
 }
 
 std::vector<juce::Component*> MainComponent::rigComponents()

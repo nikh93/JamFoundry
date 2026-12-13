@@ -12,6 +12,25 @@ TutorialManager::TutorialManager(juce::File progressFile) : progress(std::move(p
     readProgress();
 }
 
+/** The tutorial files of a folder: its own, then those one folder down (an
+    imported tutorial lives in "<id>/"); hidden folders are left out. */
+static juce::Array<juce::File> tutorialFilesIn(const juce::File& folder)
+{
+    const auto pattern = juce::String("*") + fileSuffix;
+    auto files = folder.findChildFiles(juce::File::findFiles, false, pattern);
+    files.sort();
+    auto subfolders = folder.findChildFiles(juce::File::findDirectories, false);
+    subfolders.sort();
+    for (const auto& subfolder : subfolders)
+        if (! subfolder.getFileName().startsWithChar('.'))
+        {
+            auto inside = subfolder.findChildFiles(juce::File::findFiles, false, pattern);
+            inside.sort();
+            files.addArray(inside);
+        }
+    return files;
+}
+
 void TutorialManager::setFolders(juce::Array<juce::File> folderList)
 {
     folders = std::move(folderList);
@@ -66,12 +85,8 @@ void TutorialManager::rescan()
             list.push_back(std::move(entry));
     };
     for (const auto& folder : folders)
-    {
-        auto files = folder.findChildFiles(juce::File::findFiles, false, juce::String("*") + fileSuffix);
-        files.sort();
-        for (const auto& file : files)
+        for (const auto& file : tutorialFilesIn(folder))
             put(entryFor(file, false));
-    }
     for (const auto& file : handFiles)
         put(entryFor(file, true));
     sort();
@@ -106,7 +121,7 @@ std::map<juce::String, juce::Time> TutorialManager::fileTimes() const
 {
     std::map<juce::String, juce::Time> result;
     for (const auto& folder : folders)
-        for (const auto& file : folder.findChildFiles(juce::File::findFiles, false, juce::String("*") + fileSuffix))
+        for (const auto& file : tutorialFilesIn(folder))
             result[file.getFullPathName()] = file.getLastModificationTime();
     for (const auto& file : handFiles)
         result[file.getFullPathName()] = file.getLastModificationTime();

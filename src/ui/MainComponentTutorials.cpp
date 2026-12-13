@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "tutorial/TutorialPackage.h"
 
 // The tutorials in the app: the anchors and actions of the main window, the
 // tutorial menu, practice projects, and the switches --tutorial-preview,
@@ -134,7 +135,7 @@ void MainComponent::configureTutorials()
     // Tutorial files: the shipped ones (resources/tutorials), then the user's (settings folder/tutorials).
     const auto settingsFolder = audioEngine.appSettings().settingsFile().getParentDirectory();
     tutorialManager = std::make_unique<tutorial::TutorialManager>(settingsFolder.getChildFile("tutorial-progress.json"));
-    tutorialManager->setFolders({ resources.getChildFile("tutorials"), settingsFolder.getChildFile("tutorials") });
+    tutorialManager->setFolders({ resources.getChildFile("tutorials"), tutorialUserFolder() });
     tutorialUsage = std::make_unique<tutorial::UsageLog>(settingsFolder.getChildFile("tutorial-log.jsonl"));
     tutorialHost->setUsageLog(tutorialUsage.get());
     tutorialHost->onProgress = [this](const tutorial::Tutorial& running, const tutorial::Progress& now)
@@ -279,7 +280,20 @@ void MainComponent::showTutorialMenu()
         menu.addSubMenu(uiText("Fehlerhafte Tutorial-Dateien"), broken);
     }
     menu.addSeparator();
-    menu.addItem(uiText("Tutorial-Datei öffnen …"), [this]
+    menu.addItem(uiText("Tutorial importieren …"), [this]
+    {
+        tutorialChooser = std::make_shared<juce::FileChooser>(uiText("Tutorial importieren"), juce::File(),
+                                                              juce::String("*") + tutorial::packageSuffix + ";*" + tutorial::fileSuffix);
+        tutorialChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
+                                         | juce::FileBrowserComponent::canSelectMultipleItems,
+                                     [this](const juce::FileChooser& chooser) { importTutorials(chooser.getResults()); });
+    });
+    juce::PopupMenu removable;
+    for (const auto& entry : tutorialManager->entries())
+        if (! entry.openedByHand && entry.id.isNotEmpty() && tutorial::isRemovable(entry.file, tutorialUserFolder()))
+            removable.addItem(entry.title, [this, id = entry.id] { removeImportedTutorial(id); });
+    menu.addSubMenu(uiText("Importiertes Tutorial entfernen"), removable, removable.getNumItems() > 0);
+    menu.addItem(uiText("Tutorial-Datei nur für diese Sitzung öffnen …"), [this]
     {
         tutorialChooser = std::make_shared<juce::FileChooser>(uiText("Tutorial-Datei öffnen"), juce::File(), juce::String("*") + tutorial::fileSuffix);
         tutorialChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
@@ -308,11 +322,14 @@ void MainComponent::showTutorialMenu()
 
 void MainComponent::showTutorialProblems(const juce::String& title, const juce::StringArray& lines)
 {
+    juce::StringArray unique;
+    for (const auto& line : lines)
+        unique.addIfNotAlreadyThere(line);
     juce::StringArray shown;
-    for (int index = 0; index < juce::jmin(10, lines.size()); ++index)
-        shown.add(lines[index]);
-    if (lines.size() > shown.size())
-        shown.add(uiText("… und ") + juce::String(lines.size() - shown.size()) + uiText(" weitere"));
+    for (int index = 0; index < juce::jmin(10, unique.size()); ++index)
+        shown.add(unique[index]);
+    if (unique.size() > shown.size())
+        shown.add(uiText("… und ") + juce::String(unique.size() - shown.size()) + uiText(" weitere"));
     juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, title, shown.joinIntoString("\n"));
 }
 
@@ -586,6 +603,135 @@ void MainComponent::setTutorialTextScale(float scale)
     settings.saveUiState(uiState);
     resized();
     repaint();
+}
+
+juce::File MainComponent::tutorialUserFolder()
+{
+    return audioEngine.appSettings().settingsFile().getParentDirectory().getChildFile("tutorials");
+}
+
+void MainComponent::importTutorials(juce::Array<juce::File> files)
+{
+    if (files.isEmpty() || tutorialManager == nullptr)
+        return;
+    const auto source = files.removeAndReturn(0);
+    const auto next = [safe = juce::Component::SafePointer<MainComponent>(this), files]
+    {
+        if (safe != nullptr)
+        {
+            safe->grabKeyboardFocus(); // the shortcuts work again
+            safe->importTutorials(files);
+        }
+    };
+
+    // Checked completely (an archive unpacked into a scratch folder) before anything is copied.
+    const auto scratch = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("JamFoundry-tutorial-import", "", false);
+    auto package = std::make_shared<tutorial::Package>(tutorial::readPackage(source, scratch));
+    const auto cleanUp = [scratch] { scratch.deleteRecursively(); };
+    const auto title = package->title.isNotEmpty() ? package->title : source.getFileName();
+    if (! package->ok())
+    {
+        cleanUp();
+        if (package->catalogTooNew)
+        {
+            auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::WarningIcon)
+                               .withTitle(uiText("Tutorial nicht importiert"))
+                               .withMessage(uiText("„") + title + uiText("“ braucht eine neuere JamFoundry-Version. Nach einem Update lässt es sich importieren."))
+                               .withButton(uiText("OK")).withAssociatedComponent(this);
+            juce::AlertWindow::showAsync(options, [next](int) { next(); });
+            return;
+        }
+        juce::StringArray lines;
+        for (const auto& diagnostic : package->diagnostics)
+            if (diagnostic.isError())
+                lines.add((diagnostic.path.isNotEmpty() ? diagnostic.path + "  " : juce::String()) + diagnostic.message);
+        showTutorialProblems(uiText("„") + title + uiText("“ lässt sich nicht importieren"), lines);
+        next();
+        return;
+    }
+
+    const auto install = [safe = juce::Component::SafePointer<MainComponent>(this), package, title, cleanUp, next]
+    {
+        if (safe == nullptr)
+            return cleanUp();
+        const auto replacesShipped = [&]
+        {
+            const auto* existing = safe->tutorialManager->find(package->id);
+            return existing != nullptr && ! tutorial::isRemovable(existing->file, safe->tutorialUserFolder()) && ! existing->openedByHand;
+        }();
+        const auto result = tutorial::installPackage(*package, safe->tutorialUserFolder());
+        cleanUp();
+        if (result.failed())
+        {
+            safe->showTutorialProblems(uiText("„") + title + uiText("“ lässt sich nicht importieren"), { result.getErrorMessage() });
+            return next();
+        }
+        safe->tutorialManager->rescan();
+        if (safe->tutorialUsage != nullptr)
+            safe->tutorialUsage->write(package->id, package->version, "imported", {});
+        auto message = uiText("„") + title + uiText("“ steht jetzt im Tutorial-Menü.");
+        if (replacesShipped)
+            message << uiText(" Es ersetzt das mitgelieferte Tutorial gleichen Namens.");
+        const auto notes = std::count_if(package->diagnostics.begin(), package->diagnostics.end(), [](const tutorial::Diagnostic& d) { return ! d.isError(); });
+        if (notes > 0)
+            message << uiText("\n\n") << juce::String(static_cast<int>(notes)) << uiText(" Hinweis(e), z. B.: ") << package->diagnostics.front().message;
+        auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::InfoIcon)
+                           .withTitle(uiText("Tutorial importiert")).withMessage(message)
+                           .withButton(uiText("Jetzt starten")).withButton(uiText("Später")).withAssociatedComponent(safe.getComponent());
+        juce::AlertWindow::showAsync(options, [safe, id = package->id, next](int button)
+        {
+            if (safe != nullptr && button == 1)
+            {
+                safe->grabKeyboardFocus();
+                safe->startTutorial(id);
+                return; // the rest of the files wait for the next import
+            }
+            next();
+        });
+    };
+
+    // An imported tutorial with the same id is replaced only after asking.
+    const auto* existing = tutorialManager->find(package->id);
+    if (existing == nullptr || existing->openedByHand || ! tutorial::isRemovable(existing->file, tutorialUserFolder()))
+        return install();
+    const auto older = package->version < existing->version;
+    auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
+                       .withTitle(uiText("Tutorial ersetzen?"))
+                       .withMessage(uiText("„") + existing->title + uiText("“ ist schon importiert (Version ") + juce::String(existing->version)
+                                    + uiText("). Durch ") + (older ? uiText("die ältere ") : juce::String()) + uiText("Version ")
+                                    + juce::String(package->version) + uiText(" ersetzen?"))
+                       .withButton(uiText("Ersetzen")).withButton(uiText("Abbrechen")).withAssociatedComponent(this);
+    juce::AlertWindow::showAsync(options, [install, cleanUp, next](int button)
+    {
+        if (button == 1)
+            return install();
+        cleanUp();
+        next();
+    });
+}
+
+void MainComponent::removeImportedTutorial(const juce::String& id)
+{
+    const auto* entry = tutorialManager->find(id);
+    if (entry == nullptr)
+        return;
+    auto options = juce::MessageBoxOptions().withIconType(juce::MessageBoxIconType::QuestionIcon)
+                       .withTitle(uiText("Tutorial entfernen?"))
+                       .withMessage(uiText("„") + entry->title + uiText("“ und seine Dateien werden gelöscht. Der Fortschritt bleibt, falls du es wieder importierst."))
+                       .withButton(uiText("Entfernen")).withButton(uiText("Abbrechen")).withAssociatedComponent(this);
+    juce::AlertWindow::showAsync(options, [safe = juce::Component::SafePointer<MainComponent>(this), id, file = entry->file](int button)
+    {
+        if (safe == nullptr)
+            return;
+        safe->grabKeyboardFocus();
+        if (button != 1)
+            return;
+        if (safe->tutorialHost->isActive() && safe->tutorialHost->tutorialGuide().tutorial().id == id)
+            safe->tutorialHost->stop();
+        if (const auto result = tutorial::removeInstalled(file, safe->tutorialUserFolder()); result.failed())
+            safe->showTutorialProblems(uiText("Tutorial nicht entfernt"), { result.getErrorMessage() });
+        safe->tutorialManager->rescan();
+    });
 }
 
 bool MainComponent::startTutorialFile(const juce::File& file)

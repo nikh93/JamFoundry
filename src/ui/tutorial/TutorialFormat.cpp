@@ -224,7 +224,9 @@ public:
         Tutorial tutorial;
         tutorial.id = identifier(*object, "", "id");
         tutorial.version = integer(*object, "", "version", 1, std::numeric_limits<int>::max());
-        tutorial.catalog = integer(*object, "", "catalog", 1, Catalog::revision);
+        // Reported above if it is missing or not a whole number.
+        if (object->hasProperty("catalog") && isInteger(object->getProperty("catalog")))
+            tutorial.catalog = integer(*object, "", "catalog", 1, Catalog::revision);
         tutorial.keepsProgressFrom = integer(*object, "", "keepsProgressFrom", 1, tutorial.version);
         tutorial.language = choice(*object, "", "language", languages);
         tutorial.folder = options.folder;

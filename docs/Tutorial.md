@@ -25,8 +25,9 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `Spotlight.h` | Schleier, Ring und Sprechblase über dem Fenster des Ankers |
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
 | `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
+| `TutorialPackage.h` | Pakete (`<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackage` (entpacken, prüfen, Dateiliste), `writePackage`, `installPackage` nach `tutorials/<id>/`, `removeInstalled`; ohne Oberfläche |
 | `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
-| `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
+| `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
 
 Ablauf: `MainComponent::startTutorial(id)` → `TutorialManager::load` → bei Fehlern Dialog mit den
 Befunden; sonst Voraussetzungen prüfen → laufendes Tutorial beenden → `enterPractice` (Projekt und
@@ -112,7 +113,14 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 
 ## Ordner, Ersetzen, Fortschritt
 
-- `TutorialManager::setFolders`: erst `resources/tutorials`, dann `tutorials` im Einstellungsordner.
+- `TutorialManager::setFolders`: erst `resources/tutorials`, dann `tutorials` im Einstellungsordner
+  (`MainComponent::tutorialUserFolder`); je Ordner die Dateien darin und eine Ebene darunter, wo
+  importierte Tutorials als `<id>/` liegen. Ordner mit `.` am Anfang (`.importing-<id>` während
+  eines Imports) werden übergangen.
+- Import (`importTutorials`): `readPackage` in einen temporären Ordner → bei Fehlern Dialog, nichts
+  kopiert → bei gleicher importierter `id` Rückfrage → `installPackage` (erst `.importing-<id>`
+  füllen, dann gegen `<id>` tauschen) → `rescan` → „Jetzt starten“. Protokoll: Ereignis `imported`.
+  Spezifikation: `docs/Tutorial-Format.md`, Abschnitt 16.
 - Eine gültige spätere Datei ersetzt eine frühere mit gleicher `id` (Warnung `replacesTutorial`).
   Eine fehlerhafte ersetzt nie und steht im Menü unter „Fehlerhafte Tutorial-Dateien“.
 - Von Hand geöffnete Dateien (`addFile`) überleben `rescan`.
