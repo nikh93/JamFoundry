@@ -786,6 +786,239 @@
       ],
       "additionalProperties": false
     },
+    "query:rig.block.settings": {
+      "type": "object",
+      "description": "Die Einstellungen eines eingebauten Blocks als Text (nicht sein Schalter). Mit changed: ein Regler des Blocks wurde verändert, auf jedem Weg. ampEq = BASS, MID, TREBLE; amp = INPUT, OUTPUT, AMP PUSH.",
+      "properties": {
+        "id": {
+          "const": "rig.block.settings"
+        },
+        "block": {
+          "enum": [
+            "pitch",
+            "compressor",
+            "wah",
+            "drive",
+            "pedal",
+            "amp",
+            "ampEq",
+            "ir",
+            "geq",
+            "autoWah",
+            "chorus",
+            "delay",
+            "reverb"
+          ],
+          "description": "Welcher Block."
+        }
+      },
+      "required": [
+        "id",
+        "block"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.wah.mouse": {
+      "type": "object",
+      "description": "Das Wah-Pedal folgt der Maus (Taste W oder Schalter im Wah-Editor).",
+      "properties": {
+        "id": {
+          "const": "rig.wah.mouse"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.pitch.semitones": {
+      "type": "object",
+      "description": "Halbtöne des PITCH-Blocks (z. B. -1 = einen Halbton tiefer).",
+      "properties": {
+        "id": {
+          "const": "rig.pitch.semitones"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.rig": {
+      "type": "object",
+      "description": "Id des geladenen kompletten Rigs (Werks-Sound); leer, wenn keins.",
+      "properties": {
+        "id": {
+          "const": "rig.rig"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.plugin.position": {
+      "type": "object",
+      "description": "Wo ein VST3-Block dieses Namens steht: vor dem Amp, hinter dem Amp, neben der Kette oder nirgends.",
+      "properties": {
+        "id": {
+          "const": "rig.plugin.position"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name des Plugins, genau wie angezeigt."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.plugin.open": {
+      "type": "object",
+      "description": "Das Fenster eines VST3-Blocks dieses Namens ist offen.",
+      "properties": {
+        "id": {
+          "const": "rig.plugin.open"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name des Plugins, genau wie angezeigt."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.plugins": {
+      "type": "object",
+      "description": "Anzahl der VST3-Blöcke in der Kette und daneben.",
+      "properties": {
+        "id": {
+          "const": "rig.plugins"
+        },
+        "kind": {
+          "enum": [
+            "all",
+            "effect",
+            "instrument"
+          ],
+          "description": "Welche Plugins."
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "query:plugins.count": {
+      "type": "object",
+      "description": "Anzahl der VST3-Plugins, die die Plugin-Suche kennt (mit increased: ein neues ist dazugekommen).",
+      "properties": {
+        "id": {
+          "const": "plugins.count"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:sounds.count": {
+      "type": "object",
+      "description": "Anzahl der eigenen Sounds.",
+      "properties": {
+        "id": {
+          "const": "sounds.count"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:library.count": {
+      "type": "object",
+      "description": "Anzahl der Einträge einer Liste der Bibliothek.",
+      "properties": {
+        "id": {
+          "const": "library.count"
+        },
+        "list": {
+          "enum": [
+            "models",
+            "irs"
+          ],
+          "description": "Welche Liste."
+        }
+      },
+      "required": [
+        "id",
+        "list"
+      ],
+      "additionalProperties": false
+    },
+    "query:library.shown": {
+      "type": "object",
+      "description": "Anzahl der Einträge, die die Suche einer Liste durchlässt.",
+      "properties": {
+        "id": {
+          "const": "library.shown"
+        },
+        "list": {
+          "enum": [
+            "models",
+            "irs"
+          ],
+          "description": "Welche Liste."
+        }
+      },
+      "required": [
+        "id",
+        "list"
+      ],
+      "additionalProperties": false
+    },
+    "query:library.search": {
+      "type": "object",
+      "description": "Suchtext einer Liste (leer: keine Suche).",
+      "properties": {
+        "id": {
+          "const": "library.search"
+        },
+        "list": {
+          "enum": [
+            "models",
+            "irs"
+          ],
+          "description": "Welche Liste."
+        }
+      },
+      "required": [
+        "id",
+        "list"
+      ],
+      "additionalProperties": false
+    },
+    "query:library.active": {
+      "type": "object",
+      "description": "Die Liste, auf die die Knöpfe unter der Bibliothek wirken (zuletzt angeklickt).",
+      "properties": {
+        "id": {
+          "const": "library.active"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
     "query:transport.metronome": {
       "type": "object",
       "description": "Das Metronom ist an.",
@@ -2427,6 +2660,653 @@
         },
         {
           "type": "object",
+          "description": "„+“ am Ende der Kette: Plugin oder MIDI-Werkzeug einfügen (auch neben die Kette).",
+          "properties": {
+            "id": {
+              "const": "chain.add"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "„+“ der unteren Reihe neben der Kette.",
+          "properties": {
+            "id": {
+              "const": "chain.addSide"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein VST3-Block in der Kette oder daneben (Klick öffnet sein Fenster).",
+          "properties": {
+            "id": {
+              "const": "chain.plugin"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name des Plugins, genau wie im Block."
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler der Amp-Karte: INPUT, BASS, MID, TREBLE, OUTPUT.",
+          "properties": {
+            "id": {
+              "const": "rig.ampKnob"
+            },
+            "knob": {
+              "enum": [
+                "input",
+                "bass",
+                "mid",
+                "treble",
+                "output"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "knob"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler oder Schalter im Editor des Blocks „drive“.",
+          "properties": {
+            "id": {
+              "const": "rig.drive"
+            },
+            "control": {
+              "enum": [
+                "type",
+                "drive",
+                "tone",
+                "level",
+                "mix"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler oder Schalter im Editor des Blocks „compressor“.",
+          "properties": {
+            "id": {
+              "const": "rig.compressor"
+            },
+            "control": {
+              "enum": [
+                "threshold",
+                "ratio",
+                "attack",
+                "release",
+                "knee",
+                "makeup",
+                "mix",
+                "beforeAmp"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler oder Schalter im Editor des Blocks „wah“.",
+          "properties": {
+            "id": {
+              "const": "rig.wah"
+            },
+            "control": {
+              "enum": [
+                "position",
+                "heel",
+                "toe",
+                "q",
+                "mix",
+                "mouse"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler oder Schalter im Editor des Blocks „autoWah“.",
+          "properties": {
+            "id": {
+              "const": "rig.autoWah"
+            },
+            "control": {
+              "enum": [
+                "sens",
+                "attack",
+                "release",
+                "min",
+                "max",
+                "q",
+                "mix"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler oder Schalter im Editor des Blocks „chorus“.",
+          "properties": {
+            "id": {
+              "const": "rig.chorus"
+            },
+            "control": {
+              "enum": [
+                "rate",
+                "depth",
+                "delay",
+                "feedback",
+                "mix"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler oder Schalter im Editor des Blocks „delay“.",
+          "properties": {
+            "id": {
+              "const": "rig.delay"
+            },
+            "control": {
+              "enum": [
+                "time",
+                "feedback",
+                "mix",
+                "lowCut",
+                "highCut"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler oder Schalter im Editor des Blocks „reverb“.",
+          "properties": {
+            "id": {
+              "const": "rig.reverb"
+            },
+            "control": {
+              "enum": [
+                "size",
+                "decay",
+                "damping",
+                "preDelay",
+                "mix",
+                "lowCut",
+                "highCut"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Schieberegler im Editor des PITCH-Blocks: Halbtöne oder Mix.",
+          "properties": {
+            "id": {
+              "const": "rig.pitch"
+            },
+            "control": {
+              "enum": [
+                "semitones",
+                "mix"
+              ],
+              "description": "Welcher Regler."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Auswahl der Sounds: eigene Sounds und Werks-Sounds (komplette Rigs). Wählen lädt.",
+          "properties": {
+            "id": {
+              "const": "rig.soundSelector"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Speichern“.",
+          "properties": {
+            "id": {
+              "const": "rig.soundSave"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „…“: Speichern unter, Umbenennen, Löschen.",
+          "properties": {
+            "id": {
+              "const": "rig.soundMenu"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf A oder B (zwei Sounds im schnellen Vergleich).",
+          "properties": {
+            "id": {
+              "const": "rig.soundAB"
+            },
+            "side": {
+              "enum": [
+                "A",
+                "B"
+              ],
+              "description": "Welcher Knopf."
+            }
+          },
+          "required": [
+            "id",
+            "side"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Untermenü „Effekt / Audio → MIDI“: in die Kette einfügen.",
+          "properties": {
+            "id": {
+              "const": "menu.chainAdd.effect"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Untermenü „Neben die Kette“: Effekt in die untere Reihe (hört die Gitarre, nicht im Ausgang).",
+          "properties": {
+            "id": {
+              "const": "menu.chainAdd.beside"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Untermenü „Instrument“ (kommt neben die Kette).",
+          "properties": {
+            "id": {
+              "const": "menu.chainAdd.instrument"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „VST3-Plugins neu suchen“.",
+          "properties": {
+            "id": {
+              "const": "menu.chainAdd.rescan"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Plugins verwalten / importieren …“.",
+          "properties": {
+            "id": {
+              "const": "menu.chainAdd.manage"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Plugin im offenen Untermenü, nach Namen.",
+          "properties": {
+            "id": {
+              "const": "menu.chainAdd.plugin"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name des Plugins (Anfang des Eintrags)."
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Neben die Kette stellen“.",
+          "properties": {
+            "id": {
+              "const": "menu.block.toSide"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „In die Kette (ans Ende) stellen“.",
+          "properties": {
+            "id": {
+              "const": "menu.block.toChain"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Speichern unter …“.",
+          "properties": {
+            "id": {
+              "const": "menu.sound.saveAs"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die Plugin-Verwaltung.",
+          "properties": {
+            "id": {
+              "const": "plugins.manager"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Plugin-Datei importieren …“ (Plugins lassen sich auch hierher ziehen).",
+          "properties": {
+            "id": {
+              "const": "plugins.import"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Ordner hinzufügen …“.",
+          "properties": {
+            "id": {
+              "const": "plugins.addFolder"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Alle neu suchen“.",
+          "properties": {
+            "id": {
+              "const": "plugins.rescan"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Liste der gefundenen Plugins (Fehlerhafte rot oben).",
+          "properties": {
+            "id": {
+              "const": "plugins.list"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eine Liste der Bibliothek: NAM-Modelle oder Boxen (IRs). Dateien hierher ziehen importiert sie.",
+          "properties": {
+            "id": {
+              "const": "library.list"
+            },
+            "list": {
+              "enum": [
+                "models",
+                "irs"
+              ],
+              "description": "Welche Liste."
+            }
+          },
+          "required": [
+            "id",
+            "list"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Suchfeld einer Liste (Name, Tag oder Datei).",
+          "properties": {
+            "id": {
+              "const": "library.search"
+            },
+            "list": {
+              "enum": [
+                "models",
+                "irs"
+              ],
+              "description": "Welche Liste."
+            }
+          },
+          "required": [
+            "id",
+            "list"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Importieren“ (wirkt auf die zuletzt angeklickte Liste).",
+          "properties": {
+            "id": {
+              "const": "library.import"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Umbenennen“ (markierter Eintrag).",
+          "properties": {
+            "id": {
+              "const": "library.rename"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Tags“ (markierter Eintrag).",
+          "properties": {
+            "id": {
+              "const": "library.tags"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Dateien importieren …“.",
+          "properties": {
+            "id": {
+              "const": "menu.libraryImport.files"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Ordner importieren …“.",
+          "properties": {
+            "id": {
+              "const": "menu.libraryImport.folder"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Textfeld des offenen Namensdialogs (Sound speichern unter, Umbenennen, Tags).",
+          "properties": {
+            "id": {
+              "const": "dialog.text"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „OK“ des offenen Namensdialogs.",
+          "properties": {
+            "id": {
+              "const": "dialog.ok"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Hineinzoomen (Lupe +).",
           "properties": {
             "id": {
@@ -3611,6 +4491,19 @@
         },
         {
           "type": "object",
+          "description": "Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins).",
+          "properties": {
+            "id": {
+              "const": "openPluginManager"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt.",
           "properties": {
             "id": {
@@ -3737,6 +4630,161 @@
           "required": [
             "id",
             "export"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Regler eines eingebauten Blocks wurde mit der Maus verändert (Block-Editor oder Amp-Karte).",
+          "properties": {
+            "id": {
+              "const": "rig.blockParameter"
+            },
+            "block": {
+              "enum": [
+                "pitch",
+                "compressor",
+                "wah",
+                "drive",
+                "pedal",
+                "amp",
+                "ampEq",
+                "ir",
+                "geq",
+                "autoWah",
+                "chorus",
+                "delay",
+                "reverb"
+              ],
+              "description": "Welcher Block."
+            }
+          },
+          "required": [
+            "id",
+            "block"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Block wurde an eine andere Stelle der Kette gezogen.",
+          "properties": {
+            "id": {
+              "const": "rig.blockMoved"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Sound wurde aus der Auswahl geladen: ein eigener oder ein Werks-Sound (komplettes Rig).",
+          "properties": {
+            "id": {
+              "const": "sound.loaded"
+            },
+            "kind": {
+              "enum": [
+                "own",
+                "rig"
+              ],
+              "description": "Welche Art Sound."
+            }
+          },
+          "required": [
+            "id",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die Plugin-Suche hat ein neues VST3-Plugin gefunden (Import, Ordner oder Alle neu suchen).",
+          "properties": {
+            "id": {
+              "const": "plugins.added"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Dateien wurden in eine Liste der Bibliothek importiert (Dialog, Ordner oder Ablegen).",
+          "properties": {
+            "id": {
+              "const": "library.imported"
+            },
+            "list": {
+              "enum": [
+                "models",
+                "irs"
+              ],
+              "description": "Welche Liste."
+            }
+          },
+          "required": [
+            "id",
+            "list"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein ganzer Ordner wurde in die Bibliothek importiert.",
+          "properties": {
+            "id": {
+              "const": "library.importedFolder"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Eintrag der Bibliothek wurde umbenannt.",
+          "properties": {
+            "id": {
+              "const": "library.renamed"
+            },
+            "list": {
+              "enum": [
+                "models",
+                "irs"
+              ],
+              "description": "Welche Liste."
+            }
+          },
+          "required": [
+            "id",
+            "list"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die Tags eines Eintrags der Bibliothek wurden geändert.",
+          "properties": {
+            "id": {
+              "const": "library.tagged"
+            },
+            "list": {
+              "enum": [
+                "models",
+                "irs"
+              ],
+              "description": "Welche Liste."
+            }
+          },
+          "required": [
+            "id",
+            "list"
           ],
           "additionalProperties": false
         },
@@ -3968,6 +5016,45 @@
           "$ref": "#/$defs/query:plugins.available"
         },
         {
+          "$ref": "#/$defs/query:rig.block.settings"
+        },
+        {
+          "$ref": "#/$defs/query:rig.wah.mouse"
+        },
+        {
+          "$ref": "#/$defs/query:rig.pitch.semitones"
+        },
+        {
+          "$ref": "#/$defs/query:rig.rig"
+        },
+        {
+          "$ref": "#/$defs/query:rig.plugin.position"
+        },
+        {
+          "$ref": "#/$defs/query:rig.plugin.open"
+        },
+        {
+          "$ref": "#/$defs/query:rig.plugins"
+        },
+        {
+          "$ref": "#/$defs/query:plugins.count"
+        },
+        {
+          "$ref": "#/$defs/query:sounds.count"
+        },
+        {
+          "$ref": "#/$defs/query:library.count"
+        },
+        {
+          "$ref": "#/$defs/query:library.shown"
+        },
+        {
+          "$ref": "#/$defs/query:library.search"
+        },
+        {
+          "$ref": "#/$defs/query:library.active"
+        },
+        {
           "$ref": "#/$defs/query:transport.metronome"
         },
         {
@@ -4141,6 +5228,24 @@
         },
         {
           "$ref": "#/$defs/query:sections.count"
+        },
+        {
+          "$ref": "#/$defs/query:rig.pitch.semitones"
+        },
+        {
+          "$ref": "#/$defs/query:rig.plugins"
+        },
+        {
+          "$ref": "#/$defs/query:plugins.count"
+        },
+        {
+          "$ref": "#/$defs/query:sounds.count"
+        },
+        {
+          "$ref": "#/$defs/query:library.count"
+        },
+        {
+          "$ref": "#/$defs/query:library.shown"
         },
         {
           "$ref": "#/$defs/query:transport.loopStart"
@@ -5087,6 +6192,389 @@
             },
             "value": {
               "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.block.settings"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.wah.mouse"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.pitch.semitones"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.rig"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.plugin.position"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "enum": [
+                "none",
+                "beforeAmp",
+                "afterAmp",
+                "beside"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.plugin.open"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.plugins"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:plugins.count"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:sounds.count"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:library.count"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:library.shown"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:library.search"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:library.active"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "enum": [
+                "models",
+                "irs"
+              ]
             }
           },
           "required": [
@@ -7236,19 +8724,19 @@
             "do": {
               "const": "drop"
             },
-            "anchor": {
-              "$ref": "#/$defs/anchor"
-            },
-            "file": {
+            "extra": {
               "type": "string",
               "minLength": 1,
               "maxLength": 4000
+            },
+            "anchor": {
+              "$ref": "#/$defs/anchor"
             }
           },
           "required": [
             "do",
-            "anchor",
-            "file"
+            "extra",
+            "anchor"
           ],
           "additionalProperties": false
         }

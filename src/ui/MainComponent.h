@@ -278,7 +278,12 @@ private:
     void updateChainStrip();
     void toggleChainBlock(const juce::String& id);
     void openChainBlock(const juce::String& id, bool openWindows = true);
-    [[nodiscard]] ModelFolder modelFolder() const { return ModelFolder(modelFolderRoot); }
+    /** In --tutorial-verify and --tutorial-preview imports go next to the extras in the output folder,
+        not into the user's model folder. */
+    [[nodiscard]] ModelFolder modelFolder() const
+    {
+        return ModelFolder(tutorialExtrasRoot != juce::File() ? tutorialExtrasRoot.getSiblingFile("Modelle") : modelFolderRoot);
+    }
     void importModels(const juce::Array<juce::File>& selection, bool nam, bool loadIntoRig = true);
     void importModelFiles(bool nam, std::function<void()> done = {});
     void fillModelSelectors();
@@ -441,6 +446,8 @@ private:
     juce::File tutorialExtrasRoot;
     std::shared_ptr<juce::FileChooser> tutorialChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;
+    /** The live sound as tutorials read it: with the amp card's knobs and the pedal as they are now. */
+    SoundState tutorialSound;
     std::unique_ptr<tutorial::TutorialHost> tutorialHost;
     std::unique_ptr<tutorial::UsageLog> tutorialUsage;
     std::unique_ptr<juce::DocumentWindow> handbookWindow;

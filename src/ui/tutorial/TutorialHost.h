@@ -25,6 +25,8 @@ public:
         std::function<bool(const juce::String&)> hasPlugin;
         std::function<juce::String()> projectIdentity;
         std::function<juce::String()> projectPath;
+        std::function<RigExtras()> rigExtras;
+        std::function<LibraryState()> library;
         // Catalog revision 3 (arrangement tutorials).
         std::function<double()> arrangementZoom;
         std::function<bool()> midiInput;
@@ -41,6 +43,8 @@ public:
     bool hasPlugin(const juce::String& name) const override { return sources.hasPlugin && sources.hasPlugin(name); }
     juce::String projectIdentity() const override { return sources.projectIdentity ? sources.projectIdentity() : juce::String(); }
     juce::String projectPath() const override { return sources.projectPath ? sources.projectPath() : juce::String(); }
+    RigExtras rigExtras() const override { return sources.rigExtras ? sources.rigExtras() : RigExtras(); }
+    LibraryState library() const override { return sources.library ? sources.library() : LibraryState(); }
     // Catalog revision 3 (arrangement tutorials).
     double arrangementZoom() const override { return sources.arrangementZoom ? sources.arrangementZoom() : 0.0; }
     bool midiInput() const override { return sources.midiInput && sources.midiInput(); }

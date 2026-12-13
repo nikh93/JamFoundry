@@ -3,6 +3,8 @@
 #include <cmath>
 #include <set>
 
+#include <juce_audio_processors/juce_audio_processors.h>
+
 #include "presets/ChainLayout.h"
 
 namespace tutorial
@@ -12,7 +14,24 @@ namespace
 const juce::StringArray views { "rig", "arrangement", "library" };
 const juce::StringArray returnSlots { "A", "B", "C", "D" };
 // Blocks with an on/off switch (the amp EQ has none).
+const juce::StringArray libraryLists { "models", "irs" };
+// Built-in blocks with controls of their own (rig.block.settings).
+const juce::StringArray withSettings { "pitch", "compressor", "wah", "drive", "pedal", "amp", "ampEq", "ir", "geq", "autoWah", "chorus", "delay", "reverb" };
 const juce::StringArray switchable { "pitch", "compressor", "wah", "drive", "pedal", "amp", "ir", "geq", "autoWah", "chorus", "delay", "reverb" };
+
+/** The controls of the effect cards tutorials can point at ("rig.drive" …); EffectParameterPanel::control knows them. */
+const std::vector<std::pair<juce::String, juce::StringArray>>& effectControls()
+{
+    static const std::vector<std::pair<juce::String, juce::StringArray>> controls {
+        { "drive", { "type", "drive", "tone", "level", "mix" } },
+        { "compressor", { "threshold", "ratio", "attack", "release", "knee", "makeup", "mix", "beforeAmp" } },
+        { "wah", { "position", "heel", "toe", "q", "mix", "mouse" } },
+        { "autoWah", { "sens", "attack", "release", "min", "max", "q", "mix" } },
+        { "chorus", { "rate", "depth", "delay", "feedback", "mix" } },
+        { "delay", { "time", "feedback", "mix", "lowCut", "highCut" } },
+        { "reverb", { "size", "decay", "damping", "preDelay", "mix", "lowCut", "highCut" } } };
+    return controls;
+}
 
 KeySpec trackKey() { return { "track", KeySpec::Kind::track, {}, text("Welche Spur (Objekt mit \"by\", siehe Spurauswahl).") }; }
 KeySpec choiceKey(const juce::String& name, const juce::StringArray& choices, const juce::String& description)
@@ -36,6 +55,35 @@ std::optional<bool> blockOn(const SoundState& sound, const juce::String& block)
     if (block == "delay") return ! sound.delayBypassed;
     if (block == "reverb") return ! sound.reverbBypassed;
     return std::nullopt;
+}
+
+/** Plugin blocks in the chain and beside it. */
+template <typename Visit>
+void forEachPlugin(const chain::Layout& layout, Visit visit)
+{
+    for (const auto* list : { &layout.serial, &layout.side })
+        for (const auto& node : *list)
+            if (node.kind == "vst3")
+                visit(node);
+}
+
+bool isInstrument(const chain::Node& node)
+{
+    if (const auto xml = juce::parseXML(node.plugin.getProperty("descriptionXml").toString()))
+    {
+        juce::PluginDescription description;
+        if (description.loadFromXml(*xml))
+            return description.isInstrument;
+    }
+    return false;
+}
+
+juce::String values(std::initializer_list<double> numbers)
+{
+    juce::StringArray parts;
+    for (const auto number : numbers)
+        parts.add(juce::String(number, 3));
+    return parts.joinIntoString(";");
 }
 
 juce::String trackKind(const daw::Track& track)
@@ -147,6 +195,64 @@ Catalog::Catalog()
         { "menu.project.save", "Speichern" }, { "menu.project.saveAs", "Speichern unter …" } };
     for (const auto& [id, description] : projectItems)
         add(id, text("Menü Projekt"), text("Eintrag „") + text(description) + text("“."), toProjectMenu);
+
+    // Revision 3: the rest of the rig, the plugin manager and the library -----------
+    add("chain.add", "RIG", text("„+“ am Ende der Kette: Plugin oder MIDI-Werkzeug einfügen (auch neben die Kette)."), toRig);
+    add("chain.addSide", "RIG", text("„+“ der unteren Reihe neben der Kette."), toRig);
+    anchorSpecs.back().shownWhen = text("neben der Kette schon ein Block steht");
+    add("chain.plugin", "RIG", text("Ein VST3-Block in der Kette oder daneben (Klick öffnet sein Fenster)."), toRig,
+        { textKey("name", text("Name des Plugins, genau wie im Block.")) });
+    anchorSpecs.back().shownWhen = text("ein Plugin dieses Namens in der Kette oder daneben steht");
+    add("rig.ampKnob", "RIG, Amp-Karte", text("Ein Regler der Amp-Karte: INPUT, BASS, MID, TREBLE, OUTPUT."), toRig,
+        { choiceKey("knob", { "input", "bass", "mid", "treble", "output" }, text("Welcher Regler.")) });
+    for (const auto& [block, controls] : effectControls())
+        add("rig." + block, "RIG, Block-Editor", text("Ein Regler oder Schalter im Editor des Blocks „") + block + text("“."),
+            { "view:rig", "open:block:" + block }, { choiceKey("control", controls, text("Welcher Regler.")) });
+    add("rig.pitch", "RIG, Block-Editor", text("Ein Schieberegler im Editor des PITCH-Blocks: Halbtöne oder Mix."), { "view:rig", "open:block:pitch" },
+        { choiceKey("control", { "semitones", "mix" }, text("Welcher Regler.")) });
+    add("rig.soundSelector", "RIG, Sound-Leiste", text("Auswahl der Sounds: eigene Sounds und Werks-Sounds (komplette Rigs). Wählen lädt."), toRig);
+    add("rig.soundSave", "RIG, Sound-Leiste", text("Knopf „Speichern“."), toRig);
+    add("rig.soundMenu", "RIG, Sound-Leiste", text("Knopf „…“: Speichern unter, Umbenennen, Löschen."), toRig);
+    add("rig.soundAB", "RIG, Sound-Leiste", text("Knopf A oder B (zwei Sounds im schnellen Vergleich)."), toRig,
+        { choiceKey("side", { "A", "B" }, text("Welcher Knopf.")) });
+
+    const std::vector<juce::String> toChainMenu { "view:rig", "menu:chainAdd" };
+    add("menu.chainAdd.effect", text("Menü „+“ der Kette"), text("Untermenü „Effekt / Audio → MIDI“: in die Kette einfügen."), toChainMenu);
+    add("menu.chainAdd.beside", text("Menü „+“ der Kette"), text("Untermenü „Neben die Kette“: Effekt in die untere Reihe (hört die Gitarre, nicht im Ausgang)."), toChainMenu);
+    add("menu.chainAdd.instrument", text("Menü „+“ der Kette"), text("Untermenü „Instrument“ (kommt neben die Kette)."), toChainMenu);
+    add("menu.chainAdd.rescan", text("Menü „+“ der Kette"), text("Eintrag „VST3-Plugins neu suchen“."), toChainMenu);
+    add("menu.chainAdd.manage", text("Menü „+“ der Kette"), text("Eintrag „Plugins verwalten / importieren …“."), toChainMenu);
+    add("menu.chainAdd.plugin", text("Menü „+“ der Kette, Untermenü"), text("Ein Plugin im offenen Untermenü, nach Namen."), {},
+        { textKey("name", text("Name des Plugins (Anfang des Eintrags).")) });
+    anchorSpecs.back().shownWhen = text("ein Untermenü des „+“ offen ist");
+    add("menu.block.toSide", text("Kontextmenü eines Blocks"), text("Eintrag „Neben die Kette stellen“."), {});
+    anchorSpecs.back().shownWhen = text("das Kontextmenü (Rechtsklick) eines Plugin-Blocks in der Kette offen ist");
+    add("menu.block.toChain", text("Kontextmenü eines Blocks"), text("Eintrag „In die Kette (ans Ende) stellen“."), {});
+    anchorSpecs.back().shownWhen = text("das Kontextmenü (Rechtsklick) eines Plugin-Blocks neben der Kette offen ist");
+    add("menu.sound.saveAs", text("Menü „…“ der Sound-Leiste"), text("Eintrag „Speichern unter …“."), { "view:rig", "menu:sound" });
+
+    const std::vector<juce::String> toPluginManager { "open:pluginManager" };
+    add("plugins.manager", text("Fenster Einstellungen, Plugins"), text("Die Plugin-Verwaltung."), toPluginManager);
+    add("plugins.import", text("Fenster Einstellungen, Plugins"), text("Knopf „Plugin-Datei importieren …“ (Plugins lassen sich auch hierher ziehen)."), toPluginManager);
+    add("plugins.addFolder", text("Fenster Einstellungen, Plugins"), text("Knopf „Ordner hinzufügen …“."), toPluginManager);
+    add("plugins.rescan", text("Fenster Einstellungen, Plugins"), text("Knopf „Alle neu suchen“."), toPluginManager);
+    add("plugins.list", text("Fenster Einstellungen, Plugins"), text("Liste der gefundenen Plugins (Fehlerhafte rot oben)."), toPluginManager);
+
+    const std::vector<juce::String> toLibrary { "view:library" };
+    add("library.list", "BIBLIOTHEK", text("Eine Liste der Bibliothek: NAM-Modelle oder Boxen (IRs). Dateien hierher ziehen importiert sie."), toLibrary,
+        { choiceKey("list", libraryLists, text("Welche Liste.")) });
+    add("library.search", "BIBLIOTHEK", text("Suchfeld einer Liste (Name, Tag oder Datei)."), toLibrary,
+        { choiceKey("list", libraryLists, text("Welche Liste.")) });
+    add("library.import", "BIBLIOTHEK", text("Knopf „Importieren“ (wirkt auf die zuletzt angeklickte Liste)."), toLibrary);
+    add("library.rename", "BIBLIOTHEK", text("Knopf „Umbenennen“ (markierter Eintrag)."), toLibrary);
+    add("library.tags", "BIBLIOTHEK", text("Knopf „Tags“ (markierter Eintrag)."), toLibrary);
+    const std::vector<juce::String> toImportMenu { "view:library", "menu:libraryImport" };
+    add("menu.libraryImport.files", text("Menü „Importieren“"), text("Eintrag „Dateien importieren …“."), toImportMenu);
+    add("menu.libraryImport.folder", text("Menü „Importieren“"), text("Eintrag „Ordner importieren …“."), toImportMenu);
+    add("dialog.text", text("Namensdialog"), text("Textfeld des offenen Namensdialogs (Sound speichern unter, Umbenennen, Tags)."), {});
+    anchorSpecs.back().shownWhen = text("ein Namensdialog offen ist");
+    add("dialog.ok", text("Namensdialog"), text("Knopf „OK“ des offenen Namensdialogs."), {});
+    anchorSpecs.back().shownWhen = text("ein Namensdialog offen ist");
 
     // Queries ------------------------------------------------------------------
     const auto query = [this](juce::String id, ValueType type, juce::String description,
@@ -260,6 +366,57 @@ Catalog::Catalog()
           [](const Context& c, const Selection& s) { return juce::var(c.app.hasPlugin(s.value("name"))); },
           { textKey("name", text("Name des Plugins.")) });
 
+    // Revision 3 ------------------------------------------------------------------
+    query("rig.block.settings", ValueType::text,
+          text("Die Einstellungen eines eingebauten Blocks als Text (nicht sein Schalter). Mit changed: ein Regler des Blocks wurde verändert, auf jedem Weg. ampEq = BASS, MID, TREBLE; amp = INPUT, OUTPUT, AMP PUSH."),
+          [](const Context& c, const Selection& s) -> juce::var
+          {
+              const auto settings = blockSettings(c.sound(), s.value("block"));
+              return settings.isNotEmpty() ? juce::var(settings) : juce::var();
+          },
+          { choiceKey("block", withSettings, text("Welcher Block.")) });
+    query("rig.wah.mouse", ValueType::boolean, text("Das Wah-Pedal folgt der Maus (Taste W oder Schalter im Wah-Editor)."),
+          [](const Context& c, const Selection&) { return juce::var(c.sound().pedalWahMouse); });
+    query("rig.pitch.semitones", ValueType::number, text("Halbtöne des PITCH-Blocks (z. B. -1 = einen Halbton tiefer)."),
+          [](const Context& c, const Selection&) { return juce::var(static_cast<double>(c.sound().pitchSemitones)); });
+    query("rig.rig", ValueType::text, text("Id des geladenen kompletten Rigs (Werks-Sound); leer, wenn keins."),
+          [](const Context& c, const Selection&) { return juce::var(c.sound().rigId); });
+    query("rig.plugin.position", ValueType::choice, text("Wo ein VST3-Block dieses Namens steht: vor dem Amp, hinter dem Amp, neben der Kette oder nirgends."),
+          [](const Context& c, const Selection& s) { return juce::var(pluginPosition(c.sound().layout, s.value("name"))); },
+          { textKey("name", text("Name des Plugins, genau wie angezeigt.")) }, { "none", "beforeAmp", "afterAmp", "beside" });
+    query("rig.plugin.open", ValueType::boolean, text("Das Fenster eines VST3-Blocks dieses Namens ist offen."),
+          [](const Context& c, const Selection& s) { return juce::var(c.app.rigExtras().openPluginWindows.contains(s.value("name"))); },
+          { textKey("name", text("Name des Plugins, genau wie angezeigt.")) });
+    query("rig.plugins", ValueType::number, text("Anzahl der VST3-Blöcke in der Kette und daneben."),
+          [](const Context& c, const Selection& s)
+          {
+              const auto kind = s.value("kind");
+              int count = 0;
+              forEachPlugin(c.sound().layout, [&](const chain::Node& node)
+              {
+                  if (kind == "all" || (kind == "instrument") == isInstrument(node))
+                      ++count;
+              });
+              return juce::var(count);
+          },
+          { choiceKey("kind", { "all", "effect", "instrument" }, text("Welche Plugins.")) });
+    query("plugins.count", ValueType::number, text("Anzahl der VST3-Plugins, die die Plugin-Suche kennt (mit increased: ein neues ist dazugekommen)."),
+          [](const Context& c, const Selection&) { return juce::var(c.app.rigExtras().knownPlugins); });
+    query("sounds.count", ValueType::number, text("Anzahl der eigenen Sounds."),
+          [](const Context& c, const Selection&) { return juce::var(c.app.rigExtras().ownSounds); });
+    const auto libraryList = [](const LibraryState& library, const juce::String& list) { return list == "irs" ? library.irs : library.models; };
+    query("library.count", ValueType::number, text("Anzahl der Einträge einer Liste der Bibliothek."),
+          [libraryList](const Context& c, const Selection& s) { return juce::var(libraryList(c.app.library(), s.value("list")).count); },
+          { choiceKey("list", libraryLists, text("Welche Liste.")) });
+    query("library.shown", ValueType::number, text("Anzahl der Einträge, die die Suche einer Liste durchlässt."),
+          [libraryList](const Context& c, const Selection& s) { return juce::var(libraryList(c.app.library(), s.value("list")).shown); },
+          { choiceKey("list", libraryLists, text("Welche Liste.")) });
+    query("library.search", ValueType::text, text("Suchtext einer Liste (leer: keine Suche)."),
+          [libraryList](const Context& c, const Selection& s) { return juce::var(libraryList(c.app.library(), s.value("list")).search); },
+          { choiceKey("list", libraryLists, text("Welche Liste.")) });
+    query("library.active", ValueType::choice, text("Die Liste, auf die die Knöpfe unter der Bibliothek wirken (zuletzt angeklickt)."),
+          [](const Context& c, const Selection&) { return juce::var(c.app.library().active); }, {}, libraryLists);
+
     // Actions -------------------------------------------------------------------
     actionSpecs.push_back({ "view", text("Ansicht wechseln."), { choiceKey("view", views, text("Welche Ansicht.")) }, "view", {} });
     actionSpecs.push_back({ "openWindow", text("Fenster im Arrangement öffnen (Spur-FX: ausgewählte Audiospur, sonst erste Audiospur, sonst ausgewählte Spur – für eine bestimmte Spur besser auf ihr FX klicken; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel)."),
@@ -270,6 +427,7 @@ Catalog::Catalog()
                             { choiceKey("block", blocks(), text("Welcher Block.")) }, "open", "block:" });
     actionSpecs.push_back({ "openMenu", text("Menü öffnen, wenn noch keines offen ist."),
                             { choiceKey("menu", { "addTrack", "export", "project" }, text("Welches Menü.")) }, "menu", {} });
+    actionSpecs.push_back({ "openPluginManager", text("Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins)."), {}, "open", "pluginManager" });
     actionSpecs.push_back({ "showExtras", text("Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. "
                                                "Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt."), {}, "show", "extras" });
 
@@ -282,6 +440,19 @@ Catalog::Catalog()
                            { choiceKey("window", { "trackFx", "pianoRoll", "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "organ" }, text("Welches Fenster.")) } });
     eventSpecs.push_back({ "export.done", text("Ein Export ist fertig geschrieben."),
                            { choiceKey("export", { "mix", "stems", "track", "midi" }, text("Was exportiert wurde.")) } });
+    eventSpecs.push_back({ "rig.blockParameter", text("Ein Regler eines eingebauten Blocks wurde mit der Maus verändert (Block-Editor oder Amp-Karte)."),
+                           { choiceKey("block", withSettings, text("Welcher Block.")) } });
+    eventSpecs.push_back({ "rig.blockMoved", text("Ein Block wurde an eine andere Stelle der Kette gezogen."), {} });
+    eventSpecs.push_back({ "sound.loaded", text("Ein Sound wurde aus der Auswahl geladen: ein eigener oder ein Werks-Sound (komplettes Rig)."),
+                           { choiceKey("kind", { "own", "rig" }, text("Welche Art Sound.")) } });
+    eventSpecs.push_back({ "plugins.added", text("Die Plugin-Suche hat ein neues VST3-Plugin gefunden (Import, Ordner oder Alle neu suchen)."), {} });
+    eventSpecs.push_back({ "library.imported", text("Dateien wurden in eine Liste der Bibliothek importiert (Dialog, Ordner oder Ablegen)."),
+                           { choiceKey("list", libraryLists, text("Welche Liste.")) } });
+    eventSpecs.push_back({ "library.importedFolder", text("Ein ganzer Ordner wurde in die Bibliothek importiert."), {} });
+    eventSpecs.push_back({ "library.renamed", text("Ein Eintrag der Bibliothek wurde umbenannt."),
+                           { choiceKey("list", libraryLists, text("Welche Liste.")) } });
+    eventSpecs.push_back({ "library.tagged", text("Die Tags eines Eintrags der Bibliothek wurden geändert."),
+                           { choiceKey("list", libraryLists, text("Welche Liste.")) } });
 
     addArrangementRevision3();
 }
@@ -302,6 +473,42 @@ const AnchorSpec* Catalog::anchor(const juce::String& id) const { return findIn(
 const QuerySpec* Catalog::query(const juce::String& id) const { return findIn(querySpecs, id); }
 const ActionSpec* Catalog::action(const juce::String& id) const { return findIn(actionSpecs, id); }
 const EventSpec* Catalog::event(const juce::String& id) const { return findIn(eventSpecs, id); }
+
+juce::String blockSettings(const SoundState& s, const juce::String& block)
+{
+    if (block == "pitch") return values({ s.pitchSemitones, s.pitchMix, s.pitchFormantPreserved ? 1.0 : 0.0, s.pitchHighQuality ? 1.0 : 0.0, s.pitchAnalogOctave ? 1.0 : 0.0 });
+    if (block == "compressor") return values({ s.compressorThresholdDb, s.compressorRatio, s.compressorAttackMs, s.compressorReleaseMs, s.compressorKneeDb, s.compressorMakeupDb, s.compressorMix });
+    if (block == "wah") return values({ s.pedalWahPosition, s.pedalWahHeelHz, s.pedalWahToeHz, s.pedalWahQ, s.pedalWahMix });
+    if (block == "drive") return values({ static_cast<double>(s.driveType), s.driveAmount, s.driveTone, s.driveWarmth, s.drivePresence, s.driveSustain, s.driveBias, s.driveLevel, s.driveMix });
+    if (block == "pedal") return s.namPedalPath + ";" + values({ s.namPedalInputDb, s.namPedalOutputDb });
+    if (block == "amp") return values({ s.inputGainDb, s.outputGainDb, s.namInputTrimDb });
+    if (block == "ampEq") return values({ s.bassDb, s.midDb, s.trebleDb });
+    if (block == "ir") return s.irId.isNotEmpty() ? s.irId : juce::String("-");
+    if (block == "geq")
+    {
+        juce::StringArray bands;
+        for (const auto band : s.graphicEqDb)
+            bands.add(juce::String(band, 3));
+        return bands.joinIntoString(";");
+    }
+    if (block == "autoWah") return values({ s.autoWahSensitivity, s.autoWahAttackMs, s.autoWahReleaseMs, s.autoWahMinimumHz, s.autoWahMaximumHz, s.autoWahQ, s.autoWahMix, s.autoWahUpward ? 1.0 : 0.0 });
+    if (block == "chorus") return values({ s.chorusRateHz, s.chorusDepthMs, s.chorusDelayMs, s.chorusFeedback, s.chorusMix });
+    if (block == "delay") return values({ s.delayTimeMs, s.delayFeedback, s.delayMix, s.delayLowCutHz, s.delayHighCutHz });
+    if (block == "reverb") return values({ s.reverbSize, s.reverbDecay, s.reverbDamping, s.reverbPreDelayMs, s.reverbMix, s.reverbLowCutHz, s.reverbHighCutHz });
+    return {};
+}
+
+juce::String pluginPosition(const chain::Layout& layout, const juce::String& name)
+{
+    for (const auto& node : layout.side)
+        if (node.kind == "vst3" && node.name == name)
+            return "beside";
+    const auto amp = layout.serialIndex("amp");
+    for (size_t index = 0; index < layout.serial.size(); ++index)
+        if (const auto& node = layout.serial[index]; node.kind == "vst3" && node.name == name)
+            return static_cast<int>(index) < amp ? "beforeAmp" : "afterAmp";
+    return "none";
+}
 
 juce::String Catalog::runtimeAction(const ActionSpec& spec, const Selection& selection)
 {

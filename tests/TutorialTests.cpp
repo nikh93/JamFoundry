@@ -32,6 +32,10 @@ struct FakeProbe final : Probe
     Transport transport() const override { return transportState; }
     bool isShowing(const juce::String& anchor) const override { return shown.contains(anchor); }
     juce::String projectIdentity() const override { return project; }
+    RigExtras rigState;
+    LibraryState libraryState;
+    RigExtras rigExtras() const override { return rigState; }
+    LibraryState library() const override { return libraryState; }
     double arrangementZoom() const override { return zoom; }
 };
 
@@ -849,6 +853,58 @@ private:
             expect(spec.type != ValueType::choice || ! spec.choices.isEmpty(), spec.id);
         }
 
+        beginTest("Revision 3: rig, plugins and library are read from the state");
+        {
+            FakeProbe app;
+            const std::map<juce::String, int> none;
+            const Context context(app, none);
+            const auto read = [&](const juce::String& id, std::map<juce::String, juce::String> keys = {})
+            {
+                Selection selection;
+                selection.values = std::move(keys);
+                return catalog.query(id)->read(context, selection);
+            };
+            const auto eqBefore = read("rig.block.settings", { { "block", "ampEq" } });
+            app.soundState.bassDb = 3.0f;
+            expect(read("rig.block.settings", { { "block", "ampEq" } }) != eqBefore, "the amp's EQ changed");
+            expect(read("rig.block.settings", { { "block", "drive" } }) == juce::var(blockSettings(app.soundState, "drive")));
+            expect(read("rig.block.settings", { { "block", "drive" } }).toString().isNotEmpty());
+            app.soundState.driveBypassed = false;
+            expect(blockSettings(app.soundState, "drive") == read("rig.block.settings", { { "block", "drive" } }).toString(), "the switch is not a setting");
+
+            expect(read("rig.plugin.position", { { "name", "Ton Tuner" } }) == juce::var("none"));
+            chain::Node tuner;
+            tuner.kind = "vst3";
+            tuner.name = "Ton Tuner";
+            app.soundState.layout.add(tuner, -1);
+            expect(read("rig.plugin.position", { { "name", "Ton Tuner" } }) == juce::var("beside"));
+            chain::Node hall = tuner;
+            hall.name = "Hall";
+            app.soundState.layout.add(hall, static_cast<int>(app.soundState.layout.serial.size()));
+            expect(read("rig.plugin.position", { { "name", "Hall" } }) == juce::var("afterAmp"));
+            app.soundState.layout.moveTo(app.soundState.layout.serial.back().id, 0);
+            expect(read("rig.plugin.position", { { "name", "Hall" } }) == juce::var("beforeAmp"));
+            expect(static_cast<int>(read("rig.plugins", { { "kind", "all" } })) == 2);
+            expect(static_cast<int>(read("rig.plugins", { { "kind", "instrument" } })) == 0, "no description: not an instrument");
+
+            app.rigState.knownPlugins = 7;
+            app.rigState.openPluginWindows.add("Ton Tuner");
+            expect(static_cast<int>(read("plugins.count")) == 7);
+            expect(static_cast<bool>(read("rig.plugin.open", { { "name", "Ton Tuner" } })) && ! static_cast<bool>(read("rig.plugin.open", { { "name", "Hall" } })));
+            app.libraryState.irs = { 4, 1, "v30" };
+            app.libraryState.active = "irs";
+            expect(static_cast<int>(read("library.count", { { "list", "irs" } })) == 4 && static_cast<int>(read("library.count", { { "list", "models" } })) == 0);
+            expect(static_cast<int>(read("library.shown", { { "list", "irs" } })) == 1 && read("library.search", { { "list", "irs" } }) == juce::var("v30"));
+            expect(read("library.active") == juce::var("irs"));
+
+            // Keyed events: the runtime form names the key's value.
+            Selection drive;
+            drive.values["block"] = "drive";
+            expect(Catalog::runtimeEvent(*catalog.event("rig.blockParameter"), drive) == "rig.blockParameter:drive");
+            expect(catalog.event("rig.parameter")->keys.empty(), "the old event keeps working without a key");
+            expect(Catalog::runtimeAction(*catalog.action("openPluginManager"), {}) == "open:pluginManager");
+        }
+
         beginTest("Schema and reference name every catalog entry");
         const auto schemaText = tutorialSchema();
         const auto schema = juce::JSON::parse(schemaText);
@@ -879,7 +935,7 @@ private:
         }
         beginTest("The shipped tutorials are valid and complete");
         const auto folder = juce::File(JAMFOUNDRY_RESOURCES_DIR).getChildFile("tutorials");
-        const auto shipped = folder.findChildFiles(juce::File::findFiles, false, juce::String("*") + fileSuffix);
+        const auto shipped = folder.findChildFiles(juce::File::findFiles, true, juce::String("*") + fileSuffix);
         expect(! shipped.isEmpty());
         for (const auto& file : shipped)
         {
@@ -1473,6 +1529,24 @@ private:
             expect(parseTutorial(withExtras(both, {})).ok(), "a goal need not name any; without a folder files are not checked");
         }
 
+        beginTest("Extras: a solution drops one on a control, as the user drags it from its folder");
+        {
+            const auto dropping = [&](const juce::String& extra)
+            {
+                return withExtras(both, R"(,"solution":[{"do":"drop","extra":")" + extra + R"(","anchor":{"id":"library.list","list":"models"}}])");
+            };
+            const auto loaded = parseTutorial(dropping("beigaben/box.wav"), Catalog::instance(), options);
+            expect(loaded.ok());
+            if (loaded.ok())
+            {
+                const auto& step = loaded.tutorial->goals[0].solution[0];
+                expect(step.kind == SolutionStep::Kind::drop && step.extra == 1 && step.anchor.id == "library.list"
+                       && step.anchor.selection.value("list") == "models");
+            }
+            expectProblemIn(dropping("box.wav"), options, "unknownExtra", "/goals/0/solution/0/extra");
+            expectProblemIn(withExtras(both, R"(,"solution":[{"do":"drop","extra":"beigaben/box.wav"}])"), options, "missingField", "/goals/0/solution/0/anchor");
+        }
+
         beginTest("Extras: every problem with its code and place");
         {
             const auto problem = [&](const juce::String& json, const juce::String& code, const juce::String& path) { expectProblemIn(json, options, code, path); };
@@ -1502,23 +1576,6 @@ private:
             for (int index = 0; index < 21; ++index)
                 many << (index > 0 ? "," : "") << R"({"file":"x)" << index << R"(.nam","label":"L"})";
             expectProblem(withExtras(many + "]", {}), "invalidValue", "/extras");
-        }
-
-        beginTest("Extras: a solution may drop one onto a control (drop)");
-        {
-            const auto dropping = [&](const juce::String& file)
-            {
-                return withExtras(both, R"(,"solution":[{"do":"drop","anchor":{"id":"track.lane","track":{"by":"index","index":1}},"file":")" + file + R"("}])");
-            };
-            const auto loaded = parseTutorial(dropping("beigaben/box.wav"), Catalog::instance(), options);
-            expect(loaded.ok());
-            if (loaded.ok())
-            {
-                const auto& step = loaded.tutorial->goals[0].solution[0];
-                expect(step.kind == SolutionStep::Kind::drop && step.extra == 1 && step.anchor.id == "track.lane");
-            }
-            expectProblemIn(dropping("box.wav"), options, "unknownExtra", "/goals/0/solution/0/file");
-            expectProblemIn(dropping("beigaben/box.wav").replace(R"("catalog":3)", R"("catalog":2)"), options, "invalidValue", "/goals/0/solution/0/do");
         }
 
         beginTest("Extras: labels are translated, files are not");

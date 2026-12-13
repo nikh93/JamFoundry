@@ -101,7 +101,12 @@ void MainComponent::configureTutorials()
 {
     tutorialProbe = std::make_unique<tutorial::AppProbe>(tutorial::AppProbe::Sources {
         [this] { return juce::String(view == View::rig ? "rig" : view == View::arrangement ? "arrangement" : "library"); },
-        [this]() -> const SoundState& { return currentSound; },
+        [this]() -> const SoundState&
+        {
+            // currentSound lags behind the amp card's knobs and the pedal window; the capture does not.
+            tutorialSound = captureSoundState(false);
+            return tutorialSound;
+        },
         [this]() -> const daw::ArrangementState& { return arrangementController.state(); },
         [this]
         {
@@ -133,6 +138,29 @@ void MainComponent::configureTutorials()
         },
         [this] { return juce::String(arrangementController.projectGeneration()); },
         [this] { return arrangementController.projectFile().getFullPathName(); },
+        [this]
+        {
+            tutorial::RigExtras extras;
+            extras.knownPlugins = pluginCatalog.plugins.size();
+            for (const auto& [block, window] : pluginEditors)
+                if (window != nullptr && window->isVisible())
+                    if (const auto* node = currentSound.layout.find(block))
+                        extras.openPluginWindows.add(node->name);
+            extras.ownSounds = presetManager.presets().size();
+            return extras;
+        },
+        [this]
+        {
+            tutorial::LibraryState library;
+            const auto list = [](const nam::ui::LibraryBrowser& browser, const LibraryManager& manager)
+            {
+                return tutorial::LibraryList { manager.items().size(), browser.shownCount(), browser.searchText() };
+            };
+            library.models = list(namBrowser, namLibrary);
+            library.irs = list(irBrowser, irLibrary);
+            library.active = activeLibrary == &irBrowser ? "irs" : "models";
+            return library;
+        },
         // Catalog revision 3 (arrangement tutorials).
         [this] { return arrangementView.timelineZoom(); },
         [] { return ! juce::MidiInput::getAvailableDevices().isEmpty(); } });
@@ -267,8 +295,20 @@ void MainComponent::configureTutorials()
         return tabs.tabArea(index);
     });
     anchors.add("chain.strip", chainViewport); // just the visible part
-    anchors.add("chain.block", chainStrip, [this](const juce::String& block) { return chainStrip.blockArea(block); });
-    anchors.add("chain.blockSwitch", chainStrip, [this](const juce::String& block) { return chainStrip.switchArea(block); });
+    // The strip scrolls sideways: a block or "+" out of view is scrolled into it, so the guide (and
+    // --tutorial-verify) points at what the user can see and click.
+    const auto inView = [this](std::optional<juce::Rectangle<int>> area)
+    {
+        if (area.has_value() && ! chainViewport.getViewArea().contains(*area))
+        {
+            const auto view = chainViewport.getViewArea();
+            const auto x = area->getRight() > view.getRight() ? area->getRight() + 12 - view.getWidth() : area->getX() - 12;
+            chainViewport.setViewPosition(juce::jmax(0, x), view.getY());
+        }
+        return area;
+    };
+    anchors.add("chain.block", chainStrip, [this, inView](const juce::String& block) { return inView(chainStrip.blockArea(block)); });
+    anchors.add("chain.blockSwitch", chainStrip, [this, inView](const juce::String& block) { return inView(chainStrip.switchArea(block)); });
     anchors.add("rig.amp", ampSelector);
     anchors.add("rig.configuration", configurationSelector);
     anchors.add("rig.ir", irSelector);
@@ -276,6 +316,43 @@ void MainComponent::configureTutorials()
     anchors.add("rig.blockEditor", effectParameters);
     anchors.add("app.settings", settingsButton);
     anchors.add("app.tutorial", tutorialButton);
+    // Revision 3: the rest of the rig, the sound bar and the library.
+    anchors.add("chain.add", chainStrip, [this, inView](const juce::String&) { return inView(chainStrip.addArea(false)); });
+    anchors.add("chain.addSide", chainStrip, [this, inView](const juce::String&) { return inView(chainStrip.addArea(true)); });
+    anchors.add("chain.plugin", chainStrip, [this, inView](const juce::String& name) { return inView(chainStrip.pluginArea(name)); });
+    const std::pair<const char*, nam::ui::RotaryParameterControl*> ampKnobs[] {
+        { "input", &inputGain }, { "bass", &bass }, { "mid", &mid }, { "treble", &treble }, { "output", &outputGain } };
+    for (const auto& [name, knob] : ampKnobs)
+        anchors.add("rig.ampKnob", *knob, name);
+    for (const auto& spec : tutorial::Catalog::instance().anchors())
+        if (spec.place == "RIG, Block-Editor" && spec.id != "rig.pitch" && ! spec.keys.empty())
+            for (const auto& control : spec.keys.front().choices)
+                if (auto* component = effectParameters.control(spec.id.fromFirstOccurrenceOf("rig.", false, false), control))
+                    anchors.add(spec.id, *component, control);
+    anchors.add("rig.pitch", pitchEditor.semitoneSlider(), "semitones");
+    anchors.add("rig.pitch", pitchEditor.mixSlider(), "mix");
+    anchors.add("rig.soundSelector", presetBrowser.selector());
+    anchors.add("rig.soundSave", presetBrowser.saveControl());
+    anchors.add("rig.soundMenu", presetBrowser.menuControl());
+    anchors.add("rig.soundAB", presetBrowser.abControl(true), "A");
+    anchors.add("rig.soundAB", presetBrowser.abControl(false), "B");
+    anchors.addMenuItem("menu.chainAdd.effect", chainStrip, uiText("Effekt / Audio"));
+    anchors.addMenuItem("menu.chainAdd.beside", chainStrip, uiText("Neben die Kette (hört"));
+    anchors.addMenuItem("menu.chainAdd.instrument", chainStrip, uiText("Instrument"));
+    anchors.addMenuItem("menu.chainAdd.rescan", chainStrip, uiText("VST3-Plugins"));
+    anchors.addMenuItem("menu.chainAdd.manage", chainStrip, uiText("Plugins verwalten"));
+    anchors.addMenuItem("menu.block.toSide", chainStrip, uiText("Neben die Kette stellen"));
+    anchors.addMenuItem("menu.block.toChain", chainStrip, uiText("In die Kette (ans Ende) stellen"));
+    anchors.addMenuItem("menu.sound.saveAs", presetBrowser, uiText("Speichern unter"));
+    anchors.add("library.list", namBrowser, "models");
+    anchors.add("library.list", irBrowser, "irs");
+    anchors.add("library.search", namBrowser.searchField(), "models");
+    anchors.add("library.search", irBrowser.searchField(), "irs");
+    anchors.add("library.import", libraryImport);
+    anchors.add("library.rename", libraryRename);
+    anchors.add("library.tags", libraryTags);
+    anchors.addMenuItem("menu.libraryImport.files", namBrowser, uiText("Dateien importieren"));
+    anchors.addMenuItem("menu.libraryImport.folder", namBrowser, uiText("Ordner importieren"));
     anchors.addMenuItem("menu.instrument.organ", *this, uiText("Zugriegel, Leslie und Zerre einstellen"));
 
     // Navigation for walkthroughs.
@@ -310,6 +387,11 @@ void MainComponent::configureTutorials()
             openOrganEditor(organ);
             return true;
         }
+        if (target == "pluginManager")
+        {
+            showPluginManager();
+            return true;
+        }
         if (! target.startsWith("block:"))
             return false;
         const auto block = target.fromFirstOccurrenceOf("block:", false, false);
@@ -325,6 +407,29 @@ void MainComponent::configureTutorials()
             return false;
         for (auto it = instrumentEditors.begin(); it != instrumentEditors.end();)
             it = it->second != nullptr && it->second->getName().containsIgnoreCase("Orgel") ? instrumentEditors.erase(it) : std::next(it);
+        return true;
+    });
+    actions.add("menu", *this, [this](const juce::String& target)
+    {
+        if (target != "chainAdd" && target != "sound" && target != "libraryImport")
+            return false;
+        if (tutorial::anchors().openMenu() != nullptr)
+            return true; // the user opened it already (the click a walkthrough asked for)
+        if (target == "chainAdd")
+        {
+            setView(View::rig);
+            chainStrip.openAddMenu();
+        }
+        else if (target == "sound")
+        {
+            setView(View::rig);
+            presetBrowser.showMenu();
+        }
+        else
+        {
+            setView(View::library);
+            activeLibrary->showImportMenu(libraryImport);
+        }
         return true;
     });
 }
@@ -1627,6 +1732,16 @@ void MainComponent::auditTutorialAnchors(const juce::File& folder, std::function
 void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& tutorialFile, std::function<void(bool)> done)
 {
     using Kind = tutorial::SolutionStep::Kind;
+    if (scanningPlugins)
+    {
+        // A first start searches the plugins: wait for it, a goal may need one (the Ton Tuner).
+        juce::Timer::callAfterDelay(500, [self = juce::Component::SafePointer<MainComponent>(this), folder, tutorialFile, done]
+        {
+            if (self != nullptr)
+                self->verifyTutorial(folder, tutorialFile, done);
+        });
+        return;
+    }
     folder.createDirectory();
     const auto source = tutorialFile != juce::File() ? tutorialFile : defaultAssetsDirectory().getParentDirectory().getChildFile("tutorials").getChildFile("rundgang.tutorial.json");
     auto loaded = tutorial::loadTutorialForApp(source, tutorial::Catalog::instance(), tutorialManager->language());
@@ -1744,7 +1859,7 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                     break;
                 const auto& step = goal.solution[run->step];
                 const auto context = guide.context(*self->tutorialProbe);
-                const auto anchor = step.anchor.isEmpty() ? juce::String() : context.concreteAnchor(step.anchor);
+                auto anchor = step.anchor.isEmpty() ? juce::String() : context.concreteAnchor(step.anchor);
                 auto& anchors = tutorial::anchors();
                 std::optional<tutorial::Anchors::Found> found;
                 if (anchor.isNotEmpty())
@@ -1776,6 +1891,8 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                     case Kind::click:
                     case Kind::doubleClick:
                         ok = clickAt(found->screen.getCentre(), step.kind == Kind::doubleClick);
+                        if (! ok) // another window covers the point, or it is off the screen
+                            anchor << " (no window of the app at " << found->screen.getCentre().toString() << ")";
                         settle = 400;
                         break;
                     case Kind::type:
@@ -1831,24 +1948,25 @@ void MainComponent::verifyTutorial(const juce::File& folder, const juce::File& t
                     case Kind::wait: settle = step.ms; break;
                     case Kind::drop:
                     {
-                        // An extra dropped onto the anchor as from the file manager: the drop target
-                        // under its centre (or around it) gets the copied file.
+                        // As if dragged from the extras' folder: the window under the anchor gets the files
+                        // through JUCE's own drop handling (the drop target under that point takes them).
+                        const auto& extras = guide.tutorial().extras;
                         ok = false;
-                        const auto& running = guide.tutorial();
-                        if (! juce::isPositiveAndBelow(step.extra, static_cast<int>(running.extras.size())) || self->provideTutorialExtras(running).failed())
-                            break;
-                        const auto file = self->tutorialExtrasFolder(running.id).getChildFile(running.extras[static_cast<size_t>(step.extra)].file.getFileName());
-                        const juce::StringArray files { file.getFullPathName() };
-                        const auto point = found->screen.getCentre();
-                        for (auto* target = juce::Desktop::getInstance().findComponentAt(point); target != nullptr; target = target->getParentComponent())
-                            if (auto* drop = dynamic_cast<juce::FileDragAndDropTarget*>(target); drop != nullptr && drop->isInterestedInFileDrag(files))
+                        if (juce::isPositiveAndBelow(step.extra, static_cast<int>(extras.size())))
+                        {
+                            const auto file = self->tutorialExtrasFolder(tutorialId).getChildFile(extras[static_cast<size_t>(step.extra)].file.getFileName());
+                            const auto point = found->screen.getCentre();
+                            auto* target = juce::Desktop::getInstance().findComponentAt(point);
+                            if (auto* peer = target != nullptr ? target->getPeer() : nullptr; peer != nullptr && file.exists())
                             {
-                                const auto local = target->getLocalPoint(nullptr, point);
-                                drop->filesDropped(files, local.x, local.y);
-                                ok = true;
-                                break;
+                                juce::ComponentPeer::DragInfo info;
+                                info.files.add(file.getFullPathName());
+                                info.position = peer->globalToLocal(point.toFloat()).roundToInt();
+                                peer->handleDragMove(info);
+                                ok = peer->handleDragDrop(info);
                             }
-                        settle = 1500; // imports load in the background
+                        }
+                        settle = 1000;
                         break;
                     }
                 }

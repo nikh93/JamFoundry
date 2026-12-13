@@ -26,6 +26,9 @@ public:
     /** Hides the own on/off switch where the block's LED in the signal chain switches. */
     void setPowerVisible(bool shouldShow) { power.setVisible(shouldShow); resized(); }
     [[nodiscard]] Settings settings() const noexcept { return current; }
+    /** The sliders, e.g. for tutorials to point at. */
+    [[nodiscard]] juce::Slider& semitoneSlider() noexcept { return semitones; }
+    [[nodiscard]] juce::Slider& mixSlider() noexcept { return mix; }
 
     std::function<void(const Settings&)> onChange;
     /** Optional: returns the current processing delay in ms for the info line. */

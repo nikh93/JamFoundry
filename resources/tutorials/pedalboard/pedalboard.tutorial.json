@@ -1,0 +1,294 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "pedalboard",
+  "description": "Effekte in der Kette schalten und einstellen, ihre Reihenfolge ändern, einen eigenen Sound speichern und mit A/B vergleichen.",
+  "minutes": 12,
+  "difficulty": "beginner",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Dein Pedalboard",
+  "chapter": "Dein Sound",
+  "order": 20,
+  "after": [ "jamfoundry.amp" ],
+  "offer": "never",
+  "intro": "Die Blöcke links und rechts vom Amp sind dein Pedalboard. Hier schaltest du Effekte ein, stellst sie ein, änderst ihre Reihenfolge und speicherst das Ergebnis als eigenen Sound.\n\n- Du brauchst: nur die App, eine Gitarre ist schön, aber nicht nötig.\n- Du übst an einer Kopie mit ausgeschalteten Effekten; dein Sound kommt am Ende zurück.",
+  "outro": "Du hast Effekte geschaltet und eingestellt, ihre Reihenfolge geändert und das Ergebnis als eigenen Sound gespeichert. Mit **A/B** vergleichst du ab jetzt jede Änderung, bevor du sie behältst.\n\nDein gespeicherter Sound steht jederzeit in der Sound-Auswahl oben.",
+  "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "drive",
+      "title": "Den Drive einschalten und einstellen",
+      "text": "Ein Drive vor dem Amp macht den Ton dicker und lauter. Schalte den **DRIVE** ein und dreh an einem seiner Regler.",
+      "reached": "Der Drive färbt jetzt deinen Ton, bevor er in den Amp geht.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die kleine Leuchte oben links in einem Block schaltet ihn ein und aus.",
+        "Ein Klick auf den Block selbst öffnet rechts seine Regler.",
+        "Klick auf die Leuchte im Block **DRIVE**, dann auf den Block, und dreh rechts an **DRIVE**."
+      ],
+      "listen": [
+        { "label": "Riff durch deinen Sound", "file": "media/di-riff-rock.wav", "play": "throughRig" }
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "rig.block.on", "block": "drive" }, "op": "eq", "value": true },
+          { "type": "changed", "query": { "id": "rig.block.settings", "block": "drive" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.blockSwitch", "block": "drive" },
+          "say": "Die Leuchte schaltet den Drive ein.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.block.on", "block": "drive" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.block.on", "block": "drive" }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "chain.block", "block": "drive" },
+          "say": "Ein Klick auf den Block zeigt seine Regler.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "rig.drive", "control": "drive" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "rig.drive", "control": "drive" } }
+        },
+        {
+          "anchor": { "id": "rig.drive", "control": "drive" },
+          "say": "Mehr DRIVE, mehr Zerrung.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.blockSwitch", "block": "drive" } },
+        { "do": "click", "anchor": { "id": "chain.block", "block": "drive" } },
+        { "do": "set", "anchor": { "id": "rig.drive", "control": "drive" }, "value": 0.7 }
+      ]
+    },
+    {
+      "id": "space",
+      "title": "Delay oder Hall dazunehmen",
+      "text": "Delay und Hall geben dem Ton Raum. Schalte **DELAY** oder **REVERB** ein und stell den Anteil (**MIX**) so, dass er dir gefällt.",
+      "reached": "Dein Ton steht jetzt in einem Raum.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Delay und Hall stehen in der Kette hinter dem Amp, ganz rechts.",
+        "Wie beim Drive: Leuchte zum Einschalten, Klick auf den Block für die Regler.",
+        "Schalte **DELAY** ein, klick auf den Block und dreh an **MIX**."
+      ],
+      "listen": [
+        { "label": "Lick durch deinen Sound", "file": "media/di-lick.wav", "play": "throughRig" }
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          {
+            "type": "all",
+            "of": [
+              { "type": "compare", "query": { "id": "rig.block.on", "block": "delay" }, "op": "eq", "value": true },
+              { "type": "changed", "query": { "id": "rig.block.settings", "block": "delay" } }
+            ]
+          },
+          {
+            "type": "all",
+            "of": [
+              { "type": "compare", "query": { "id": "rig.block.on", "block": "reverb" }, "op": "eq", "value": true },
+              { "type": "changed", "query": { "id": "rig.block.settings", "block": "reverb" } }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.blockSwitch", "block": "delay" },
+          "say": "Schalte das Delay ein, oder daneben den Hall.",
+          "advance": { "on": "condition", "until": { "type": "any", "of": [
+            { "type": "compare", "query": { "id": "rig.block.on", "block": "delay" }, "op": "eq", "value": true },
+            { "type": "compare", "query": { "id": "rig.block.on", "block": "reverb" }, "op": "eq", "value": true } ] } }
+        },
+        {
+          "anchor": { "id": "chain.block", "block": "delay" },
+          "say": "Ein Klick zeigt die Regler.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "rig.delay", "control": "mix" } } },
+          "skipIf": { "type": "any", "of": [
+            { "type": "showing", "anchor": { "id": "rig.delay", "control": "mix" } },
+            { "type": "compare", "query": { "id": "rig.block.on", "block": "reverb" }, "op": "eq", "value": true } ] }
+        },
+        {
+          "anchor": { "id": "rig.delay", "control": "mix" },
+          "say": "MIX: wie viel Echo zu hören ist.",
+          "advance": { "on": "goalDone" },
+          "skipIf": { "type": "compare", "query": { "id": "rig.block.on", "block": "reverb" }, "op": "eq", "value": true }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.blockSwitch", "block": "delay" } },
+        { "do": "click", "anchor": { "id": "chain.block", "block": "delay" } },
+        { "do": "set", "anchor": { "id": "rig.delay", "control": "mix" }, "value": 0.4 }
+      ]
+    },
+    {
+      "id": "order",
+      "title": "Einen Block verschieben",
+      "text": "Die Reihenfolge zählt: Ein Delay vor dem Amp wird mit verzerrt, dahinter bleibt es klar. Zieh einen Block an eine andere Stelle der Kette.",
+      "reached": "Neue Reihenfolge, anderer Klang.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Blöcke lassen sich mit der Maus an eine andere Stelle der Kette ziehen.",
+        "Fass einen Block an seinem Namen an, halte die Maustaste und lass ihn zwischen zwei anderen Blöcken los.",
+        "Zieh zum Beispiel **DELAY** nach links vor den **AMP** und hör den Unterschied."
+      ],
+      "listen": [
+        { "label": "Delay vor dem Amp", "file": "media/r2-delay-before-amp.wav", "play": "asIs" },
+        { "label": "Delay hinter dem Amp", "file": "media/r2-delay-after-amp.wav", "play": "asIs" }
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "changed", "query": { "id": "rig.chain.order" } },
+          { "type": "event", "event": { "id": "rig.blockMoved" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.block", "block": "delay" },
+          "say": "Zieh diesen Block an eine andere Stelle.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "post", "event": { "id": "rig.blockMoved" } }
+      ]
+    },
+    {
+      "id": "save",
+      "title": "Als eigenen Sound speichern",
+      "text": "Was dir gefällt, speicherst du als eigenen Sound: Amp, Box und alle Effekte mit ihren Einstellungen. Speichere ihn unter einem neuen Namen.",
+      "reached": "Dein Sound steht jetzt in der Sound-Auswahl.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Speichern geht über die Sound-Leiste ganz oben im RIG.",
+        "Der Knopf **…** neben **Speichern** hat **Speichern unter …** für einen neuen Namen.",
+        "Klick auf **…**, dann **Speichern unter …**, gib einen Namen ein und bestätige mit **OK**."
+      ],
+      "done": { "type": "event", "event": { "id": "sound.savedAs" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "rig.soundMenu" },
+          "say": "Hier steht Speichern unter.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "menu.sound.saveAs" } } }
+        },
+        {
+          "anchor": { "id": "menu.sound.saveAs" },
+          "say": "Speichern unter: neuer Name, neuer Sound.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "dialog.text" } } }
+        },
+        {
+          "anchor": { "id": "dialog.text" },
+          "say": "Gib deinem Sound einen Namen und bestätige mit OK.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "rig.soundMenu" } },
+        { "do": "click", "anchor": { "id": "menu.sound.saveAs" } },
+        { "do": "type", "anchor": { "id": "dialog.text" }, "text": "Mein erster Sound", "enter": false },
+        { "do": "click", "anchor": { "id": "dialog.ok" } }
+      ]
+    },
+    {
+      "id": "ab",
+      "title": "Mit A/B vergleichen",
+      "text": "**A** und **B** sind zwei Plätze für den Sound. Wechsle hin und zurück: So hörst du sofort, ob eine Änderung besser klingt.",
+      "reached": "Ab jetzt vergleichst du jede Änderung, bevor du sie behältst.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "A und B stehen ganz rechts in der Sound-Leiste.",
+        "Ein Klick auf **B** wechselt den Platz, ein Klick auf **A** wieder zurück.",
+        "Klick auf **B** und dann auf **A**."
+      ],
+      "done": { "type": "event", "event": { "id": "sound.ab" }, "count": 2 },
+      "steps": [
+        {
+          "anchor": { "id": "rig.soundAB", "side": "B" },
+          "say": "Wechsle auf B …",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "rig.soundAB", "side": "A" },
+          "say": "… und zurück auf A.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "rig.soundAB", "side": "B" } },
+        { "do": "click", "anchor": { "id": "rig.soundAB", "side": "A" } }
+      ]
+    },
+    {
+      "id": "extra",
+      "title": "Extra: Wah mit der Maus oder Gitarre tiefer stimmen",
+      "text": "Extra: Schalte das **WAH** ein und lass es der Maus folgen (Taste **W**). Oder stell mit **PITCH** die Gitarre einen Halbton tiefer, ohne umzustimmen.",
+      "reached": "Ein Effekt, der mitspielt.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "keys": [ { "key": "W", "ctrl": false, "shift": false, "alt": false } ],
+      "tips": [
+        "Beide Blöcke stehen links in der Kette, vor dem Amp.",
+        "Für das Wah: Block einschalten, dann **W** drücken. Für PITCH: Block einschalten und **-1** Halbton wählen."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          {
+            "type": "all",
+            "of": [
+              { "type": "compare", "query": { "id": "rig.block.on", "block": "wah" }, "op": "eq", "value": true },
+              { "type": "compare", "query": { "id": "rig.wah.mouse" }, "op": "eq", "value": true }
+            ]
+          },
+          {
+            "type": "all",
+            "of": [
+              { "type": "compare", "query": { "id": "rig.block.on", "block": "pitch" }, "op": "eq", "value": true },
+              { "type": "compare", "query": { "id": "rig.pitch.semitones" }, "op": "eq", "value": -1 }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.blockSwitch", "block": "pitch" },
+          "say": "PITCH einschalten, oder daneben das WAH.",
+          "advance": { "on": "condition", "until": { "type": "any", "of": [
+            { "type": "compare", "query": { "id": "rig.block.on", "block": "pitch" }, "op": "eq", "value": true },
+            { "type": "compare", "query": { "id": "rig.block.on", "block": "wah" }, "op": "eq", "value": true } ] } }
+        },
+        {
+          "anchor": { "id": "chain.block", "block": "pitch" },
+          "say": "Ein Klick zeigt die Halbtöne.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "rig.pitch", "control": "semitones" } } },
+          "skipIf": { "type": "any", "of": [
+            { "type": "showing", "anchor": { "id": "rig.pitch", "control": "semitones" } },
+            { "type": "compare", "query": { "id": "rig.block.on", "block": "wah" }, "op": "eq", "value": true } ] }
+        },
+        {
+          "anchor": { "id": "rig.pitch", "control": "semitones" },
+          "say": "-1 heißt einen Halbton tiefer.",
+          "advance": { "on": "goalDone" },
+          "skipIf": { "type": "compare", "query": { "id": "rig.block.on", "block": "wah" }, "op": "eq", "value": true }
+        }
+      ],
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.blockSwitch", "block": "pitch" } },
+        { "do": "click", "anchor": { "id": "chain.block", "block": "pitch" } },
+        { "do": "set", "anchor": { "id": "rig.pitch", "control": "semitones" }, "value": -1 }
+      ]
+    }
+  ]
+}

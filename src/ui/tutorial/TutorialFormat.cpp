@@ -1323,16 +1323,16 @@ private:
                 break;
             case SolutionStep::Kind::drop:
             {
-                // An extra dropped onto a control, as the user drags it from the file manager (catalog 3).
-                onlyFields(*object, path, { "do", "anchor", "file" });
+                // As the user does it: an extra, dragged from the folder it was put into, dropped on a control.
+                onlyFields(*object, path, { "do", "extra", "anchor" });
                 anchorField();
-                if (catalogRevision < extrasRevision)
-                    error(path + "/do", "invalidValue", text("„drop“ gibt es ab Katalog 3: „catalog“ auf 3 setzen."));
-                const auto named = string(*object, path, "file");
-                if (const auto found = extraNames.indexOf(named); named.isNotEmpty() && found < 0)
-                    error(path + "/file", "unknownExtra", text("„") + named + text("“ ist keine Beigabe: „drop“ zieht eine Datei aus „extras“, mit genau diesem Pfad."));
-                else if (found >= 0)
-                    step.extra = found;
+                const auto named = string(*object, path, "extra");
+                if (named.isNotEmpty())
+                {
+                    step.extra = extraNames.indexOf(named);
+                    if (step.extra < 0)
+                        error(path + "/extra", "unknownExtra", text("„") + named + text("“ ist keine Beigabe: Die Datei muss in „extras“ der Datei stehen, mit genau diesem Pfad."));
+                }
                 break;
             }
         }
@@ -1959,7 +1959,7 @@ juce::String tutorialSchema(const Catalog& catalog)
         doing("post", { { "event", ref("event") } }),
         doing("playInput", { { "file", fileSchema(audioExtensions) }, { "ms", holdSchema } }),
         doing("wait", { { "ms", holdSchema } }),
-        doing("drop", { { "anchor", ref("anchor") }, { "file", nonEmptyText() } }) }) } }));
+        doing("drop", { { "extra", nonEmptyText() }, { "anchor", ref("anchor") } }) }) } }));
     defs->setProperty("step", strictObject({ { "anchor", ref("anchor") }, { "say", nonEmptyText() }, { "advance", ref("advance") },
                                              { "before", listOf(ref("action")) }, { "skipIf", ref("condition") }, { "keys", listOf(ref("key")) },
                                              { "image", ref("image") }, { "video", ref("video") } },

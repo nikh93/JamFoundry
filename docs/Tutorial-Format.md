@@ -502,7 +502,7 @@ die Felder dieser Form:
 | `post` | `event` (Ereignis) | meldet ein Ereignis, das sich nicht auslösen lässt. |
 | `playInput` | `file` (Pfad .wav/.flac), `ms` (100 … 600000) | spielt die Aufnahme statt der Gitarre und wartet `ms`. |
 | `wait` | `ms` (100 … 600000) | wartet. |
-| `drop` | `anchor`, `file` (Pfad einer Beigabe, genau wie in `extras`) | legt die Beigabe auf den Anker, als würde sie aus dem Dateimanager gezogen (ab Katalog 3; z. B. auf `track.lane` zum Importieren). Wartet 1,5 s. |
+| `drop` | `extra` (Pfad einer Beigabe, genau wie in `extras`), `anchor` | legt die Beigabe auf den Anker ab, als hätte man sie aus ihrem Ordner dorthin gezogen (die App nimmt sie über ihr normales Ablegen an). Unbekannter Pfad: `unknownExtra`. |
 
 Zwischen Schritten lässt die App der Oberfläche Zeit (Klick 0,4 s, sonst 0,25 s); `wait` braucht
 man nur für langsame Abläufe (Fenster, Berechnungen).
@@ -727,6 +727,8 @@ Katalog-Revisionen:
 - **1:** erste Fassung.
 - **2:** `practice.sound` `{"from": "project"}`.
 - **3:** Beigaben (13a): die Felder `extras` im Wurzelobjekt und am Ziel, die Aktion `showExtras`.
+  Dazu der Lösungsschritt `drop` (14), damit `--tutorial-verify` Import-Ziele ohne Dateidialog
+  gehen kann, und neue Anker, Abfragen und Ereignisse für RIG, Plugin-Verwaltung und Bibliothek.
 
 Format 1 ist unveröffentlicht und wurde um Autor (`author`, vollständige Kennung), Angaben
 (`description`, `minutes`, `difficulty`), beliebige Sprachkürzel und Inhaltsgrenzen ergänzt, ohne

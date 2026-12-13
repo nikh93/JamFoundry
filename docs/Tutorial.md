@@ -113,6 +113,12 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | Ereignis | Stelle |
 |---|---|
 | `sound.savedAs`, `sound.ab`, `rig.parameter` | `MainComponent` (Sound-Leiste, Block-Editor) |
+| `rig.blockParameter:<block>` | `MainComponent`: Karten des Block-Editors (welcher Block, aus dem Vergleich von `tutorial::blockSettings` vorher/nachher), PITCH, GRAPHIC EQ, Regler der Amp-Karte (`amp`, `ampEq`) |
+| `rig.blockMoved` | `MainComponent::applyLayout`: dieselben Blöcke der Kette in anderer Reihenfolge |
+| `sound.loaded:<own\|rig>` | Sound-Auswahl: eigener Sound (`onLoad`), Werks-Sound (`loadRig`) |
+| `plugins.added` | `MainComponent::scanPlugins`: nach einer Suche kennt der Katalog ein Plugin mehr (Import, Ordner, Alle neu suchen) |
+| `library.imported:<models\|irs>`, `library.importedFolder` | `MainComponent::importModels` (Dialog, Ordner, Ablegen, Import-Eintrag der Auswahlfelder) |
+| `library.renamed:<list>`, `library.tagged:<list>` | Rückrufe der `LibraryBrowser` in `MainComponent` |
 | `freeLoop` | freie Aufnahme schließt ihren Loop |
 | `window.opened:<window>` | `open*`-Methoden in `ArrangementView` |
 | `export.done:<mix\|stems\|track\|midi>` | Export fertig geschrieben |
@@ -160,9 +166,6 @@ Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/
   (kopiert erneut, dann `revealToUser` bzw. den Ordner öffnen; bei `tutorialPreviewRunning` nur kopieren).
 - Die Aktion `show:extras` registriert `MainComponent`; die Knöpfe der Sidebar (`onExtra`) gehen über
   `TutorialHost::showExtra`.
-- Lösungsschritt `drop` (`SolutionStep::extra`): `--tutorial-verify` kopiert die Beigaben, sucht unter
-  der Mitte des Ankers das nächste `FileDragAndDropTarget`, das die Datei will, und ruft `filesDropped`
-  (Spurfläche: Import wie aus dem Dateimanager). So hat ein Import-Ziel einen Lösungsweg ohne Dialog.
 
 ## Fortsetzen, Neu beginnen, Rücksprung
 
@@ -235,6 +238,13 @@ Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/
 
 Ein neuer Anker ist erst fertig, wenn `--tutorial-anchors` ihn findet. Ein Anker, der nur in einem
 Zustand erscheint, den der Nutzer herstellt, bekommt `shownWhen` statt eines Wegs.
+
+Ablegen (`drop`): `verifyTutorial` gibt die Beigabe aus dem Verify-Ordner der Beigaben dem Fenster
+unter dem Anker über `ComponentPeer::handleDragMove`/`handleDragDrop`, also durch dieselbe
+Ablage-Verteilung wie ein echtes Ziehen (das `FileDragAndDropTarget` unter dem Punkt nimmt sie an).
+Namensdialoge (Sound speichern unter, Umbenennen, Tags) melden ihr Textfeld und „OK“ als
+`dialog.text` und `dialog.ok`; Enter im Textfeld bestätigt nur bei echter Tastatur, der Lösungsweg
+klickt deshalb `dialog.ok`.
 
 Künstliche Klicks (`clickAt` in `MainComponentTutorials.cpp`) bewegen den Zeiger und geben dem
 Fenster Drücken und Loslassen über `ComponentPeer::handleMouseEvent`. Sie setzen dabei
