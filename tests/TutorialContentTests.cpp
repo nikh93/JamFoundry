@@ -60,6 +60,7 @@ public:
         confirmedGoals();
         fileFields();
         translatedLinks();
+        practiceProjects();
     }
 
 private:
@@ -72,6 +73,52 @@ private:
     static juce::String goalJson(const juce::String& more = {}, const juce::String& done = R"({"type":"never"})", const juce::String& text = "X")
     {
         return R"({"id":"a","title":"G","text":")" + text + R"(","optional":false,"baseline":"tutorialStart","tips":["t"],"done":)" + done + more + "}";
+    }
+    /** The practice projects of A2-A9 (--tutorial-build-projects): each one is a valid start
+        state with its sound, all its audio in its folder, and holds the stand of the song it should. */
+    void practiceProjects()
+    {
+        beginTest("The practice projects of the song are complete");
+        const auto tutorials = juce::File(JAMFOUNDRY_RESOURCES_DIR).getChildFile("tutorials");
+        const std::pair<const char*, const char*> stands[] {
+            { "akkorde", "Gitarre (Rig)|DI / Mikro" },
+            { "band", "" },
+            { "takes", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)" },
+            { "groove", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)" },
+            { "midi", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)" },
+            { "mischen", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)|Gitarre" },
+            { "export", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)|Gitarre|Return A" },
+            { "ueben", "Gitarre (Rig)|DI / Mikro" },
+        };
+        for (const auto& [id, names] : stands)
+        {
+            LoadOptions options;
+            options.folder = tutorials.getChildFile(id);
+            const auto json = tutorialJson(goalJson()).replace(R"("catalog":1)", R"("catalog":2)")
+                                  .replace(R"("practice":{"project":{"from":"current"},"sound":{"from":"current"}})",
+                                           R"("practice":{"project":{"from":"file","file":"uebung/Abendlicht.tonproj"},"sound":{"from":"project"}})");
+            const auto loaded = parseTutorial(json, Catalog::instance(), options);
+            juce::StringArray found;
+            for (const auto& d : loaded.diagnostics)
+                if (d.severity == Diagnostic::Severity::error)
+                    found.add(d.code + ": " + d.message);
+            expect(found.isEmpty(), juce::String(id) + ": " + found.joinIntoString(", "));
+
+            const auto xml = juce::XmlDocument::parse(options.folder.getChildFile("uebung/Abendlicht.tonproj"));
+            expect(xml != nullptr, id);
+            if (xml == nullptr)
+                continue;
+            const auto project = juce::ValueTree::fromXml(*xml);
+            expectEquals(static_cast<double>(project.getProperty("bpm")), 96.0, id);
+            juce::StringArray tracks;
+            for (const auto& track : project)
+                if (track.hasType("Track"))
+                    tracks.add(track.getProperty("name").toString());
+            expectEquals(tracks.joinIntoString("|"), juce::String(names), id);
+            const auto parts = project.getChildWithName("ChordSections").getNumChildren();
+            expectEquals(parts, juce::String(id) == "akkorde" || juce::String(id) == "ueben" ? 0 : 3, id);
+            expectEquals(project.getProperty("loopEnabled").toString(), juce::String(juce::String(id) == "takes" ? "1" : "0"), id);
+        }
     }
     static bool has(const Loaded& loaded, const juce::String& code, const juce::String& path)
     {

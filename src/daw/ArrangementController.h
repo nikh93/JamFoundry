@@ -205,6 +205,14 @@ public:
         restoreSession = std::move(restore);
     }
 
+    /** Called with the tree of a project file before it is read (openProject): the app puts
+        what differs between computers in its place, e.g. the library ids of the models its
+        track chains use. */
+    std::function<void(juce::ValueTree& project)> onOpening;
+    /** Tells recordings made with different sounds apart: Clip::soundKey of a recording
+        made with this sound (SoundState tree). */
+    [[nodiscard]] static juce::String soundKey(const juce::ValueTree& sound);
+
     // Project.
     void newProject();
     juce::Result openProject(const juce::File& file);

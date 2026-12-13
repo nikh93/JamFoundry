@@ -28,11 +28,7 @@ juce::File uniqueFile(const juce::File& directory, const juce::String& stem, con
 
 constexpr int offlineBlock = 8192;
 
-// Tells recordings made with different sounds apart.
-juce::String soundKeyOf(const juce::ValueTree& sound)
-{
-    return sound.isValid() ? juce::String::toHexString(sound.toXmlString(juce::XmlElement::TextFormat().singleLine()).hashCode64()) : juce::String();
-}
+juce::String soundKeyOf(const juce::ValueTree& sound) { return ArrangementController::soundKey(sound); }
 
 // Renders [from, to) block by block and hands each block to write.
 bool renderRange(const ArrangementEngine::Snapshot& snapshot, const ArrangementEngine::OfflineRender& options, juce::int64 from, juce::int64 to,
@@ -1831,14 +1827,21 @@ void ArrangementController::newProject()
     dirty = false;
 }
 
+juce::String ArrangementController::soundKey(const juce::ValueTree& sound)
+{
+    return sound.isValid() ? juce::String::toHexString(sound.toXmlString(juce::XmlElement::TextFormat().singleLine()).hashCode64()) : juce::String();
+}
+
 juce::Result ArrangementController::openProject(const juce::File& file)
 {
     const auto xml = juce::XmlDocument::parse(file);
     if (xml == nullptr)
         return juce::Result::fail("Projekt konnte nicht gelesen werden: " + file.getFullPathName());
-    const auto tree = juce::ValueTree::fromXml(*xml);
+    auto tree = juce::ValueTree::fromXml(*xml);
     if (! apppaths::isProject(tree))
         return juce::Result::fail("Keine JamFoundry-Projektdatei: " + file.getFileName());
+    if (onOpening)
+        onOpening(tree);
     if (audio.isRecording())
         finishRecording();
     audio.stop();

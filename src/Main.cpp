@@ -232,7 +232,11 @@ public:
         const auto tutorialPreview = argument("--tutorial-preview").isNotEmpty();
         const auto tutorialAnchors = argument("--tutorial-anchors");
         const auto tutorialVerify = argument("--tutorial-verify");
-        if (setupPreview || introPreview || setupDemo || tutorialPreview || tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty())
+        // The practice projects of A2-A9, built and saved by the app (--tutorial-build-projects=folder
+        // --tutorial-build-media=folder with the dry guitar takes [--tutorial-report=file]); exit 1 on problems.
+        const auto buildProjects = argument("--tutorial-build-projects");
+        if (setupPreview || introPreview || setupDemo || tutorialPreview || tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty()
+            || buildProjects.isNotEmpty())
             setup::simulation::enable();
         mainWindow = std::make_unique<MainWindow>(getApplicationName());
         if (args.size() == 1 && args[0].endsWithIgnoreCase(".tonproj"))
@@ -268,6 +272,30 @@ public:
                     c->auditTutorialAnchors(here.getChildFile(tutorialAnchors), finish);
                 else
                     c->verifyTutorial(here.getChildFile(tutorialVerify), file, finish);
+            });
+            return;
+        }
+        if (buildProjects.isNotEmpty())
+        {
+            const auto here = juce::File::getCurrentWorkingDirectory();
+            const auto media = here.getChildFile(argument("--tutorial-build-media"));
+            const auto reportFile = argument("--tutorial-report").isNotEmpty() ? here.getChildFile(argument("--tutorial-report")) : juce::File();
+            juce::Timer::callAfterDelay(1800, [this, here, buildProjects, media, reportFile] {
+                auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent());
+                if (c == nullptr)
+                {
+                    setApplicationReturnValue(1);
+                    quit();
+                    return;
+                }
+                c->buildTutorialProjects(here.getChildFile(buildProjects), media, [this, reportFile](bool ok, const juce::var& report) {
+                    const auto text = juce::JSON::toString(report);
+                    std::fputs(text.toRawUTF8(), stdout);
+                    if (reportFile != juce::File())
+                        reportFile.replaceWithText(text);
+                    setApplicationReturnValue(ok ? 0 : 1);
+                    quit();
+                });
             });
             return;
         }

@@ -1739,6 +1739,7 @@ void MainComponent::configureArrangement()
     // A project keeps the live sound and the view: saved with it, restored when it is opened.
     arrangementController.setSessionHooks([this] { return captureProjectSession(); },
                                           [this](const juce::ValueTree& session) { restoreProjectSession(session); });
+    arrangementController.onOpening = [this](juce::ValueTree& project) { localiseProjectModels(project); };
     arrangementView.beforeAutosave = [this] { checkProjectSound(); };
     arrangementController.setReturnDefaults([](int slot)
     {
@@ -2001,6 +2002,37 @@ juce::ValueTree MainComponent::captureProjectSession()
     soundNode.addChild(sound.toValueTree(), -1, nullptr);
     session.addChild(soundNode, -1, nullptr);
 
+    // The models of the tracks' chains: their library ids differ between computers, their
+    // files tell another one which of its own they are (localiseProjectModels).
+    juce::ValueTree models("Models");
+    std::set<juce::String> seen;
+    const auto note = [&](const juce::ValueTree& tree)
+    {
+        if (! tree.isValid())
+            return;
+        for (const auto& [prefix, library] : { std::pair<juce::String, LibraryManager*> { "nam", &namLibrary }, { "ir", &irLibrary } })
+        {
+            const auto id = tree.getProperty(prefix + "Id").toString();
+            if (id.isEmpty() || ! seen.insert(id).second)
+                continue;
+            if (const auto* item = library->find(juce::Uuid(id)); item != nullptr)
+            {
+                juce::ValueTree model("Model");
+                model.setProperty("id", id, nullptr).setProperty("kind", prefix, nullptr).setProperty("file", item->linkedFile.getFullPathName(), nullptr);
+                if (item->linkedFile.isAChildOf(resources))
+                    model.setProperty("shipped", item->linkedFile.getRelativePathFrom(resources).replaceCharacter('\\', '/'), nullptr);
+                models.appendChild(model, nullptr);
+            }
+        }
+    };
+    for (const auto& track : arrangementController.state().tracks)
+    {
+        note(track.fx->settings);
+        note(track.recordedSound);
+    }
+    if (models.getNumChildren() > 0)
+        session.addChild(models, -1, nullptr);
+
     juce::ValueTree viewNode("View");
     viewNode.setProperty("view", view == View::rig ? "rig" : view == View::library ? "library" : "arrangement", nullptr);
     session.addChild(viewNode, -1, nullptr);
@@ -2040,6 +2072,60 @@ std::optional<SoundState> MainComponent::soundFromProject(const juce::ValueTree&
     resolve("nam", namLibrary, sound->namId, sound->namBypassed, uiText("Amp-Modell"));
     resolve("ir", irLibrary, sound->irId, sound->irBypassed, uiText("Box/IR"));
     return sound;
+}
+
+void MainComponent::localiseProjectModels(juce::ValueTree& project)
+{
+    const auto models = project.getChildWithName("Session").getChildWithName("Models");
+    if (! models.isValid())
+        return;
+    const auto resources = defaultAssetsDirectory().getParentDirectory();
+    std::map<juce::String, juce::String> here; // id in the file -> id of the same file here
+    for (const auto& model : models)
+    {
+        auto& library = model.getProperty("kind").toString() == "ir" ? static_cast<LibraryManager&>(irLibrary) : static_cast<LibraryManager&>(namLibrary);
+        const auto id = model.getProperty("id").toString();
+        if (const auto* item = library.find(juce::Uuid(id)); item != nullptr && ! item->isMissing())
+            continue; // saved here
+        juce::Array<juce::File> candidates;
+        if (const auto shipped = model.getProperty("shipped").toString(); shipped.isNotEmpty())
+            candidates.add(resources.getChildFile(shipped));
+        if (const auto file = model.getProperty("file").toString(); juce::File::isAbsolutePath(file))
+            candidates.add(juce::File(file));
+        for (const auto& candidate : candidates)
+            for (const auto& item : library.items())
+                if (item.linkedFile == candidate && ! item.isMissing() && here.count(id) == 0)
+                    here[id] = item.id.toString();
+    }
+    if (here.empty())
+        return;
+    const auto localise = [&here](juce::ValueTree sound)
+    {
+        auto changed = false;
+        for (const auto* property : { "namId", "irId" })
+            if (const auto found = here.find(sound.getProperty(property).toString()); found != here.end())
+            {
+                sound.setProperty(property, found->second, nullptr);
+                changed = true;
+            }
+        return changed;
+    };
+    for (auto track : project)
+    {
+        if (! track.hasType("Track"))
+            continue;
+        if (const auto fx = track.getChildWithName("Fx"); fx.getNumChildren() > 0)
+            localise(fx.getChild(0));
+        // A recording keeps its sound: its clips know it by a key, which follows.
+        if (const auto recorded = track.getChildWithName("RecordedSound"); recorded.getNumChildren() > 0)
+        {
+            const auto before = daw::ArrangementController::soundKey(recorded.getChild(0));
+            if (localise(recorded.getChild(0)))
+                for (auto clip : track)
+                    if (clip.hasType("Clip") && clip.getProperty("soundKey").toString() == before)
+                        clip.setProperty("soundKey", daw::ArrangementController::soundKey(recorded.getChild(0)), nullptr);
+        }
+    }
 }
 
 void MainComponent::restoreProjectSession(const juce::ValueTree& session)
