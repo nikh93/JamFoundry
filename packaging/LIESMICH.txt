@@ -140,8 +140,12 @@ ebenso aktualisiert, sofern ihr Ordner beschreibbar ist.
 
 Lizenzen
 --------
-Siehe Ordner "licenses" und resources\defaults\README.md.
+JamFoundry und Ton Tuner: GPL-3.0 oder spaeter, Quellcode unter
+https://github.com/nikh93/JamFoundry. JUCE ist unter der AGPLv3 genutzt.
+Alle Lizenztexte und wo es den Quellcode der mitgelieferten Plugins gibt:
+Ordner "licenses", Datei QUELLCODE.txt. Dazu resources\defaults\README.md.
 NAM-Modelle aus NAM_models: GPL-3.0. TONE3000-Modelle (Dateien "T3K ..."):
 nur fuer den privaten Gebrauch, nicht weitergeben.
-Rubber Band: GPL. setBfree (Hammond-Orgel): GPL. FFmpeg: LGPL. BYOD: siehe licenses. Dragonfly Reverb: GPL-3. TONE3000-Plugin: MIT.
+Rubber Band, setBfree (Hammond-Orgel): GPL-2.0 oder spaeter. FFmpeg: LGPL.
+BYOD, Dragonfly Reverb: GPL-3.0. TONE3000-Plugin: MIT.
 Valhalla Supermassive ist Freeware von Valhalla DSP, LLC.

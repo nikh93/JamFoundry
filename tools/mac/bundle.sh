@@ -41,6 +41,7 @@ cp third_party/setBfree/COPYING "$res/licenses/setBfree-GPL.txt"
 cp third_party/NeuralAmpModelerCore/LICENSE "$res/licenses/NeuralAmpModelerCore-MIT.txt"
 cp third_party/JUCE/LICENSE.md "$res/licenses/JUCE-LICENSE.md"
 cp packaging/licenses/* "$res/licenses/"
+cp LICENSE "$res/licenses/JamFoundry-GPL-3.0.txt"
 
 # Our own tuner: VST3 for the app (and other hosts), the AU next to the app.
 tuner="$build/TonTuner_artefacts/$config"

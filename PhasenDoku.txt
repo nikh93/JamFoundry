@@ -326,3 +326,10 @@ Phase 88 abgeschlossen – MCP: Auskunft über die App, Mac-Läufe
 - Behoben: Das Mac-Paket enthielt das Handbuch nicht, „Im Handbuch“ der Tutorials blieb dort leer.
 - Neues E2E-Szenario für Steckbrief und Handbuch.
 - Geprüft unter Linux: Build, alle Tests (der Socket-Test fängt den alten Abbruch), alle sieben Szenarien. Mac und Windows prüft die CI nach dem Push.
+
+Phase 89 abgeschlossen – Lizenz und Quellcode-Hinweise
+- JamFoundry hat eine Lizenz: GPL-3.0 oder später (Datei LICENSE im Repository, in jedem Paket unter licenses). Ton Tuner gehört dazu; JUCE ist unter der AGPLv3 genutzt, das steht dabei.
+- Neu in jedem Paket: licenses/QUELLCODE.txt nennt jedes mitgelieferte Plugin mit Version, Lizenz und Link zum Quellcode (Pflicht bei BYOD, Dragonfly und yabridge, die unter GPL-3.0 stehen).
+- Die Liesmich-Dateien für Linux und Mac haben jetzt einen Abschnitt „Lizenzen“, die Windows-Liesmich nennt die Lizenzen vollständig.
+- Der Linux-Release-Lauf bricht ab, wenn QUELLCODE.txt nicht die mitgelieferten Plugin-Versionen nennt.
+- Geprüft: Lizenztexte der festgelegten Versionen gegen die Quellen, Skript- und Workflow-Syntax. Nicht geprüft: ein Release-Lauf mit den neuen Dateien. Keine Rechtsberatung eingeholt.

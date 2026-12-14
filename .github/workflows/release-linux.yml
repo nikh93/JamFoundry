@@ -102,6 +102,11 @@ jobs:
           cp -r packaging/plugins/windows/ValhallaSupermassive.vst3 "$pkg/windows-plugins/"
           cp -r packaging/plugins/windows/Supermassive-Presets "$pkg/"
           cp packaging/licenses/* "$pkg/licenses/"
+          cp LICENSE "$pkg/licenses/JamFoundry-GPL-3.0.txt"
+          # The source links in QUELLCODE.txt must name the versions bundled here (GPL source offer).
+          for v in "BYOD $BYOD" "Dragonfly Reverb $DRAGONFLY" "TONE3000-Plugin $TONE3000" "yabridge $YABRIDGE"; do
+            grep -qF "$v" packaging/licenses/QUELLCODE.txt || { echo "::error title=QUELLCODE.txt::'$v' missing - update packaging/licenses/QUELLCODE.txt"; exit 1; }
+          done
           echo "::notice title=Windows plugins (yabridge)::$(ls "$pkg/windows-plugins" | tr '\n' ' ')"
 
           # FFmpeg (LGPL, static) for AAC, Opus, MP3 export and audio from video files.
