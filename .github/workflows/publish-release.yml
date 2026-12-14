@@ -89,6 +89,10 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
+          # An artifact keeps the folders below its files' common root (the Windows installer
+          # lies in installer-out/): every package goes to the top first.
+          find . -mindepth 2 -type f -exec mv -t . {} +
+          find . -mindepth 1 -type d -empty -delete
           for file in *; do
             renamed="$(echo "$file" | sed -E "s/^JamFoundry-build-[0-9]+-/JamFoundry-$TAG-/")"
             [ "$file" = "$renamed" ] || mv "$file" "$renamed"
