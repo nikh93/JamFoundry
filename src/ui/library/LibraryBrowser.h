@@ -52,6 +52,9 @@ public:
     void setActionsVisible(bool shouldShow);
     /** Marks the browser the shared buttons act on. */
     void setActive(bool shouldBeActive);
+    /** Entries for which this answers true are left out of the list (tutorials hide
+        practice entries until they are imported). Call refresh() after a change. */
+    std::function<bool(const LibraryItem&)> hides;
     /** Called when the user clicks into this browser or selects an item. */
     std::function<void()> onActivity;
     /** Called when the selection (and with it what the actions can do) changed. */

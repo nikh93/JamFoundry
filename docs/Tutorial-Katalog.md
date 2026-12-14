@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **3** (Feld `catalog` einer Datei).
+Katalog-Revision: **4** (Feld `catalog` einer Datei).
 
 ## Anker
 
@@ -305,6 +305,8 @@ Katalog-Revision: **3** (Feld `catalog` einer Datei).
 | `openPluginManager` | – | Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins). |
 | `showExtras` | – | Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt. |
 | `showWholeSong` | – | Das ganze Projekt in die Spurfläche einpassen (wie die Lupe „Alles zeigen“; ändert nur die Ansicht). |
+| `showOnlyAmpsWithConfigurations` | – | Die Amp-Auswahl im RIG bietet nur Amps mit mehreren Konfigurationen an (und den gewählten), damit ein Ziel „andere Konfiguration“ mit jedem Amp lösbar ist. Gilt bis zum Ende des Tutorials. |
+| `hideLibraryLikeExtras` | – | Blendet Einträge der Bibliothek (Listen und Auswahlfelder im RIG) aus, deren Datei einer Beigabe des Tutorials gleicht, bis der Nutzer diese Datei importiert: Dann kommt der Eintrag wieder, statt dass ein zweiter entsteht. Gilt bis zum Ende des Tutorials; nur in einer Datei mit Beigaben. |
 
 ## Ereignisse
 

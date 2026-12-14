@@ -1,4 +1,5 @@
 #include "ChordTrackBar.h"
+#include "ui/shortcuts/KeyNames.h"
 #include "ui/tutorial/Anchors.h"
 
 #include <algorithm>
@@ -42,10 +43,10 @@ public:
 ChordTrackBar::ChordTrackBar(daw::ArrangementController& c, const TimelineComponent& t, int width)
     : controller(c), timeline(t), labelWidth(width)
 {
-    setTooltip(text("Oben die Songteile: ziehen verschiebt einen Teil, die rechte Kante ändert seine Länge, ein Klick wählt seine Dynamik. "
+    setTooltip(keys::localise(text("Oben die Songteile: ziehen verschiebt einen Teil, die rechte Kante ändert seine Länge, ein Klick wählt seine Dynamik. "
                     "Darunter das Lead-Sheet: Takt anklicken und Akkord tippen (z. B. Am7, G/H). Zwei Akkorde wie „Am G“ teilen den Takt. "
                     "Enter übernimmt, Tab springt zum nächsten Takt, Umschalt+Klick wählt eine Takthälfte, Rechtsklick: ganzer/halber Takt, löschen, Akkordfolgen-Editor. "
-                    "„Jam-Track …“ links erzeugt Akkordfolge, Schlagzeug und Band in einem Schritt."));
+                    "„Jam-Track …“ links erzeugt Akkordfolge, Schlagzeug und Band in einem Schritt.")));
     // Tutorials: a bar of the lead sheet (1 = first bar) and a song part by its name, where they are on screen.
     const auto visible = [this](float left, float right, int top, int bottom) -> std::optional<juce::Rectangle<int>>
     {

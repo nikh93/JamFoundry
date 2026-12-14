@@ -6,7 +6,7 @@
   "description": "Noten statt Aufnahmen: eine Stimme in der Piano-Roll zeichnen, bearbeiten und einem Instrument geben, bis hin zur Orgel mit Zugriegeln.",
   "minutes": 12,
   "difficulty": "intermediate",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Tasten und MIDI",
@@ -183,7 +183,7 @@
     {
       "id": "orgel",
       "title": "Die Orgel mit Zugriegeln formen",
-      "text": "Die Hammond-Orgel stellt man mit **Zugriegeln** ein: Jeder ist ein Oberton, je weiter heraus, desto lauter. Gib deiner Stimme die Orgel und zieh in der Reihe **Voll – Refrain**, bis sie dir gefällt.",
+      "text": "Die Hammond-Orgel stellt man mit **Zugriegeln** ein: Jeder ist ein Oberton, je weiter heraus, desto lauter. Das Orgelfenster hat zwei Reihen: **Leise – Strophe** gilt für sanft angeschlagene Noten, **Voll – Refrain** für kräftige. Gezeichnete Noten sind kräftig, deshalb spielen sie die Reihe **Voll – Refrain**. Gib deiner Stimme die Orgel und zieh in dieser Reihe, bis sie dir gefällt.",
       "optional": false,
       "baseline": "goalCurrent",
       "tips": [

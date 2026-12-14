@@ -207,6 +207,12 @@ private:
     void leavePractice(bool finished);
     [[nodiscard]] juce::File practiceFolder(const juce::String& tutorialId);
     void tutorialEnded(const tutorial::Tutorial&, bool finished);
+    /** Something was recorded in the open practice and is still in it: offered for saving at the end. */
+    [[nodiscard]] bool practiceHasRecording(const juce::String& tutorialId);
+    /** At the end of a finished tutorial with recordings: "save as project?", then `then`. */
+    void offerKeepingPractice(const juce::String& tutorialTitle, std::function<void()> then);
+    /** The question "Zurück zu meinem Projekt" / "Später" at the end of a tutorial in a practice. */
+    void askLeavingPractice(bool finished);
     /** The rest of startTutorial once it is clear where the run goes on: another tutorial
         ends, the practice opens, the run begins (`begun`: it goes on from `resume`). */
     bool launchTutorial(tutorial::Tutorial, const tutorial::Progress& resume, bool begun);
@@ -262,8 +268,24 @@ private:
         juce::String tutorialId;
         juce::File project;            // the user's project (may not exist: it was empty)
         std::optional<SoundState> sound;
+        juce::File keptAs;             // the practice saved by the user at the end (left like the practice)
     };
     std::optional<PracticeReturn> practiceReturn;
+    /** Tutorial action "filter:ampsWithConfigurations" (R1): the amp choice offers only amps
+        with several configurations (and the one playing). Until the tutorial ends. */
+    bool ampsWithConfigurationsOnly = false;
+    /** Tutorial action "hide:libraryLikeExtras" (B1): library entries with the same file as an
+        extra of the tutorial, hidden until the user imports that file. Until the tutorial ends. */
+    juce::Array<juce::Uuid> hiddenLibraryItems;
+    /** Names and tags of those entries before the tutorial: the practice renames and tags them,
+        its end puts them back (the library is as it was). */
+    struct LibraryEntryBefore { juce::Uuid id; bool nam = true; juce::String name; juce::StringArray tags; };
+    std::vector<LibraryEntryBefore> practiceLibraryEntries;
+    void hideLibraryItemsLikeExtras();
+    [[nodiscard]] juce::File revealedLibraryRecord(const juce::String& tutorialId);
+    void endTutorialViewFilters();
+    [[nodiscard]] bool isHiddenLibraryFile(const juce::File&) const;
+    [[nodiscard]] bool isHiddenCuratedModel(const CuratedAmpModel&) const;
     /** The jump-back points of the running tutorial's practice (none in the user's own project). */
     std::unique_ptr<tutorial::Checkpoints> checkpoints;
     juce::StringArray checkpointedGoals;
@@ -453,6 +475,7 @@ private:
     juce::File tutorialExtrasRoot;
     bool tutorialRunSearchedPlugins = false;
     std::shared_ptr<juce::FileChooser> tutorialChooser;
+    std::shared_ptr<juce::FileChooser> practiceChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;
     /** The live sound as tutorials read it: with the amp card's knobs and the pedal as they are now. */
     SoundState tutorialSound;

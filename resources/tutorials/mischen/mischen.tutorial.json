@@ -6,7 +6,7 @@
   "description": "Die Gitarre gegen die Band ausbalancieren, ihren Sound nachträglich ändern, ohne neu zu spielen, und sie über eine Return-Spur in einen gemeinsamen Hall schicken.",
   "minutes": 12,
   "difficulty": "intermediate",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Mischen und nachträglich formen",
@@ -22,7 +22,7 @@
     {
       "id": "balance",
       "title": "Die Gitarre gegen die Band abstimmen",
-      "text": "Der Spurkopf links ist dein Mischpult. Stell die Lautstärke der Gitarre so ein, dass sie neben der Band gut zu hören ist, und prüf sie einmal allein mit **S** (Solo).",
+      "text": "Der Spurkopf links ist dein Mischpult. Stell die Lautstärke der Gitarre so ein, dass sie neben der Band gut zu hören ist, und prüf sie einmal allein mit **S** (Solo). Schalte Solo danach wieder aus, damit die Band wieder mitspielt.",
       "optional": false,
       "baseline": "tutorialStart",
       "tips": [
@@ -34,7 +34,8 @@
         "type": "all",
         "of": [
           { "type": "changed", "query": { "id": "track.volume", "track": { "by": "index", "index": 5 } } },
-          { "type": "event", "event": { "id": "track.solo" }, "count": 1 }
+          { "type": "event", "event": { "id": "track.solo" }, "count": 2 },
+          { "type": "compare", "query": { "id": "tracks.soloed" }, "op": "eq", "value": 0 }
         ]
       },
       "steps": [
@@ -46,11 +47,16 @@
         },
         {
           "anchor": { "id": "track.solo", "track": { "by": "index", "index": 5 } },
-          "say": "S spielt die Gitarre allein. Danach wieder aus.",
+          "say": "S spielt die Gitarre allein. Hör kurz hin …",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "track.solo", "track": { "by": "index", "index": 5 } },
+          "say": "… und S noch einmal: Solo aus, die Band spielt wieder mit.",
           "advance": { "on": "goalDone" }
         }
       ],
-      "reached": "Die Gitarre hat jetzt ihren Platz neben der Band; mit Solo hörst du sie jederzeit allein.",
+      "reached": "Die Gitarre hat jetzt ihren Platz neben der Band, und Solo ist wieder aus. Mit S hörst du eine Spur jederzeit allein.",
       "solution": [
         { "do": "set", "anchor": { "id": "track.volume", "track": { "by": "index", "index": 5 } }, "value": -4 },
         { "do": "click", "anchor": { "id": "track.solo", "track": { "by": "index", "index": 5 } } },

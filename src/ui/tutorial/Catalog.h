@@ -68,7 +68,7 @@ class Catalog
 {
 public:
     /** Grows by one with every addition (files name the revision they need, "catalog"). */
-    static constexpr int revision = 4;
+    static constexpr int revision = 5;
 
     static const Catalog& instance();
 
@@ -94,6 +94,10 @@ private:
     Catalog();
     /** Revision 3: what the arrangement tutorials (A1 ... A9) need. */
     void addArrangementRevision3();
+    /** Revision 4: view filters for the rig and library tutorials (R1, B1). */
+    void addRevision4();
+    /** Revision 5: edits in a plugin window (rig.pluginParameter). */
+    void addRevision5();
     std::vector<AnchorSpec> anchorSpecs;
     std::vector<QuerySpec> querySpecs;
     std::vector<ActionSpec> actionSpecs;

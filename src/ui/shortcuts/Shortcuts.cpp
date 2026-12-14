@@ -1,4 +1,5 @@
 #include "Shortcuts.h"
+#include "KeyNames.h"
 
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
@@ -129,28 +130,40 @@ void installGermanShortcutTexts()
 
 juce::String describeKey(const juce::KeyPress& press)
 {
+    const auto mac = keys::platform() == keys::Platform::mac;
     juce::StringArray parts;
     const auto mods = press.getModifiers();
-    if (mods.isCtrlDown() || mods.isCommandDown())
-        parts.add("Strg");
-    if (mods.isAltDown())
-        parts.add("Alt");
-    if (mods.isShiftDown())
-        parts.add("Umschalt");
+    if (mac)
+    {
+        // Apple's order and symbols: ⌃ ⌥ ⇧ ⌘ (the app's "Strg" shortcuts use ⌘ there).
+        if (mods.isCtrlDown() && ! mods.isCommandDown()) parts.add(text("⌃"));
+        if (mods.isAltDown()) parts.add(text("⌥"));
+        if (mods.isShiftDown()) parts.add(text("⇧"));
+        if (mods.isCommandDown()) parts.add(text("⌘"));
+    }
+    else
+    {
+        if (mods.isCtrlDown() || mods.isCommandDown())
+            parts.add("Strg");
+        if (mods.isAltDown())
+            parts.add("Alt");
+        if (mods.isShiftDown())
+            parts.add("Umschalt");
+    }
 
     const auto code = press.getKeyCode();
     juce::String name;
     if (code == juce::KeyPress::spaceKey) name = "Leertaste";
-    else if (code == juce::KeyPress::deleteKey) name = "Entf";
-    else if (code == juce::KeyPress::backspaceKey) name = text("Rücktaste");
-    else if (code == juce::KeyPress::homeKey) name = "Pos1";
-    else if (code == juce::KeyPress::endKey) name = "Ende";
-    else if (code == juce::KeyPress::escapeKey) name = "Esc";
-    else if (code == juce::KeyPress::returnKey) name = "Enter";
-    else if (code == juce::KeyPress::tabKey) name = "Tab";
+    else if (code == juce::KeyPress::deleteKey) name = mac ? text("⌦") : juce::String("Entf");
+    else if (code == juce::KeyPress::backspaceKey) name = mac ? text("⌫") : text("Rücktaste");
+    else if (code == juce::KeyPress::homeKey) name = mac ? text("fn ←") : juce::String("Pos1");
+    else if (code == juce::KeyPress::endKey) name = mac ? text("fn →") : juce::String("Ende");
+    else if (code == juce::KeyPress::escapeKey) name = mac ? "esc" : "Esc";
+    else if (code == juce::KeyPress::returnKey) name = mac ? text("↩") : juce::String("Enter");
+    else if (code == juce::KeyPress::tabKey) name = mac ? text("⇥") : juce::String("Tab");
     else if (code == juce::KeyPress::insertKey) name = "Einfg";
-    else if (code == juce::KeyPress::pageUpKey) name = text("Bild ↑");
-    else if (code == juce::KeyPress::pageDownKey) name = text("Bild ↓");
+    else if (code == juce::KeyPress::pageUpKey) name = mac ? text("fn ↑") : text("Bild ↑");
+    else if (code == juce::KeyPress::pageDownKey) name = mac ? text("fn ↓") : text("Bild ↓");
     else if (code == juce::KeyPress::leftKey) name = text("Pfeil ←");
     else if (code == juce::KeyPress::rightKey) name = text("Pfeil →");
     else if (code == juce::KeyPress::upKey) name = text("Pfeil ↑");
@@ -164,6 +177,8 @@ juce::String describeKey(const juce::KeyPress& press)
         if (name.length() == 1)
             name = name.toUpperCase();
     }
+    if (mac)
+        return parts.joinIntoString({}) + (parts.isEmpty() || name.length() == 1 ? juce::String() : juce::String(" ")) + name;
     parts.add(name);
     return parts.joinIntoString(" + ");
 }
@@ -199,7 +214,7 @@ ShortcutEditor::ShortcutEditor(juce::KeyPressMappingSet& mappings) : editor(std:
     gestures.setColour(juce::TextEditor::backgroundColourId, Theme::well());
     gestures.setColour(juce::TextEditor::textColourId, Theme::text());
     gestures.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
-    gestures.setText(text(
+    gestures.setText(keys::localise(text(
         "Strg + Mausrad – Zoom um die Mausposition (auch Touchpad-Pinch)\n"
         "Mausrad / Umschalt + Mausrad – Spuren scrollen / horizontal scrollen\n"
         "Alt + Mausrad – Spurhöhe ändern\n"
@@ -212,7 +227,7 @@ ShortcutEditor::ShortcutEditor(juce::KeyPressMappingSet& mappings) : editor(std:
         "Doppelklick auf Clip – Clip-Eigenschaften (Name, Gain, Stretch, Transponieren)\n"
         "Rechtsklick auf Spurkopf – Spur-Menü (Einfrieren, Sends, Effekte, Export …)\n"
         "Umschalt beim Malen im Drumcomputer – Akzent setzen\n"
-        "Maus hoch/runter (Wah-Pedal mit MAUS an) – oben Toe (hell), unten Heel (dunkel)"), juce::dontSendNotification);
+        "Maus hoch/runter (Wah-Pedal mit MAUS an) – oben Toe (hell), unten Heel (dunkel)")), juce::dontSendNotification);
 
     for (auto* component : std::initializer_list<juce::Component*> { &title, &hint, editor.get(), &mouseTitle, &gestures })
         addAndMakeVisible(*component);

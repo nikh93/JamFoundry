@@ -206,7 +206,7 @@ nach Phase 82.
 | Extra: Early Reflections und Hall hintereinander | Raum und Fahne getrennt bauen |
 
 **Hinweise:** Erkannt wird das Einstellen im Plugin-Fenster über das Ereignis
-`rig.pluginParameter` (Katalog 4). Fehlt BYOD oder Dragonfly, entfallen die Ziele dazu.
+`rig.pluginParameter` (Katalog 5). Fehlt BYOD oder Dragonfly, entfallen die Ziele dazu.
 
 ### R3 – Plugins: mehr Geräte für die Kette
 

@@ -1,6 +1,7 @@
 #include "Markup.h"
 
 #include "TutorialModel.h"
+#include "../shortcuts/KeyNames.h"
 
 namespace tutorial::markup
 {
@@ -133,6 +134,10 @@ Parsed parse(const juce::String& source)
     endParagraph();
     if (! result.ok())
         result.blocks.clear();
+    // Key names are written for a PC ("Strg+Z"); on a Mac the reader sees "⌘Z".
+    for (auto& block : result.blocks)
+        for (auto& span : block.spans)
+            span.text = nam::ui::keys::localise(span.text);
     return result;
 }
 

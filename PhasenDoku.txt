@@ -291,3 +291,12 @@ Phase 84 abgeschlossen – Aggregat-Geräte im Einrichtungsassistenten (Mac)
 - Grenzen: welche Kanäle zu den Kopfhörern gehören, folgt aus der Reihenfolge im Aggregat-Gerät (Interface zuerst, Kopfhörer zuletzt), nicht aus den Kanalnamen.
 - Geprüft unter Linux: Build und Tests (Gruppierung, Ausgangspaar); Bild der Anleitung über --setup-preview.
 - Nicht geprüft: auf einem echten Mac mit Aggregat-Gerät (Kanalreihenfolge, Menünamen in Audio-MIDI-Setup je macOS-Version), Windows-Build.
+
+Phase 85 abgeschlossen – Tutorials aus Nutzersicht überarbeitet
+- Aufnahmen gehen nicht mehr verloren: Wurde in einer Tutorial-Übung aufgenommen (Audio, Loop, MIDI), fragt die App am Ende „Projekt speichern?“ und legt die Übung mit allen Aufnahmen als eigenes Projekt ab.
+- Tastenkürzel je Plattform: Auf dem Mac zeigen Tutorials, Kürzelübersicht, Tooltips und Menüs ⌘, ⌥ und ⇧ in Apples Schreibweise (z. B. ⇧⌘Z) statt Strg, Alt, Umschalt.
+- Bibliothek: Ein Import erkennt Dateien am Inhalt; dieselbe Datei ergibt keinen zweiten Eintrag. Im Tutorial „Neue Amps und Boxen“ sind die gleichen mitgelieferten Einträge ausgeblendet, bis man sie importiert; am Ende erhalten sie ihre Namen und Tags zurück.
+- „Amp und Box“: Die Amp-Auswahl zeigt im Tutorial nur Amps mit mehreren Konfigurationen; die Hörbeispiele nennen Amp, Kanal und Box. Ohne Ton Tuner wird das Stimmziel übersprungen (wie bisher).
+- Texte: Rundgang (zurück ins RIG), Pedalboard (A/B mit echter Änderung, Reihenfolge zurückstellen), Plugins (Mac-Ordner und Gatekeeper), Band, Mischen (Solo wieder aus), Üben, MIDI (Orgel-Register).
+- Grenzen: Die Mac-Hinweise zu Installern sind allgemein gehalten; Hinweise zu A1/A2, A6 und A7 sind noch nicht umgesetzt.
+- Geprüft unter Linux: Build, alle Tests, Dateiprüfung aller Tutorials und automatischer Durchlauf der acht geänderten ohne Fehler. Nicht geprüft: Windows-Build, ein echter Mac, der Speicherdialog von Hand.

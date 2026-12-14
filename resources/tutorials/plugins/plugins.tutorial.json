@@ -6,7 +6,7 @@
   "description": "Die Kette um Geräte anderer Hersteller erweitern: ein mitgeliefertes VST3-Plugin einsetzen, kostenlose Plugins finden, herunterladen, importieren oder installieren und in den eigenen Sound bringen.",
   "minutes": 15,
   "difficulty": "intermediate",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Plugins: mehr Geräte für die Kette",
@@ -14,7 +14,7 @@
   "order": 30,
   "after": [ "jamfoundry.pedalboard", "jamfoundry.bibliothek" ],
   "offer": "never",
-  "intro": "Deine Kette nimmt auch Geräte anderer Hersteller auf. Ein VST3-Plugin ist ein Effekt oder Instrument als Datei, das in jedem Musikprogramm läuft, und tausende davon sind kostenlos. Hier setzt du ein mitgeliefertes ein, holst zwei aus dem Netz und bringst eines in deine Kette.\n\n- Du brauchst: Internet und einen Browser für die Download-Ziele. Ohne sie überspringst du diese Ziele einfach.\n- Das Tutorial lädt nie selbst etwas herunter. Was auf deinen Rechner kommt, entscheidest du.\n- Du übst mit ausgeschalteten Effekten; dein Sound kommt am Ende zurück.",
+  "intro": "Deine Kette nimmt auch Geräte anderer Hersteller auf. Ein VST3-Plugin ist ein Effekt oder Instrument als Datei, das in jedem Musikprogramm läuft, und tausende davon sind kostenlos. Hier setzt du ein mitgeliefertes ein, holst zwei aus dem Netz und bringst eines in deine Kette.\n\n- Du brauchst: Internet und einen Browser für die Download-Ziele.\n- Das Tutorial lädt nie selbst etwas herunter. Was auf deinen Rechner kommt, entscheidest du.\n- Du übst mit ausgeschalteten Effekten; dein Sound kommt am Ende zurück.",
   "outro": "Du hast ein mitgeliefertes Plugin eingesetzt, ein Plugin als Datei importiert, eines per Installer eingerichtet und ein neues in deine Kette gebracht. Damit holst du dir jedes weitere Gerät selbst.\n\nSo findest du mehr (immer beim Hersteller laden):\n- Eine Art Effekt: [free reverb VST3](https://duckduckgo.com/?q=free+reverb+VST3), [free tape saturation VST](https://duckduckgo.com/?q=free+tape+saturation+VST), [free compressor plugin](https://duckduckgo.com/?q=free+compressor+plugin)\n- Für Gitarre: [best free guitar VST plugins](https://duckduckgo.com/?q=best+free+guitar+VST+plugins)\n- Instrumente, oft „VSTi“ genannt: [free synth VST3](https://duckduckgo.com/?q=free+synth+VST3), [free piano VST](https://duckduckgo.com/?q=free+piano+VST)\n- Übersichten: [KVR Audio](https://duckduckgo.com/?q=KVR+Audio) und [Bedroom Producers Blog free plugins](https://duckduckgo.com/?q=Bedroom+Producers+Blog+free+plugins)\n- Für Linux: Name und „Linux VST3“. Gibt es keine Linux-Fassung, läuft die Windows-Fassung oft über [yabridge](https://duckduckgo.com/?q=yabridge).\n\nEin gespeicherter Sound merkt sich seine Plugins, enthält sie aber nicht: Wer ihn von dir bekommt, braucht dieselben Plugins. Als Nächstes geht es ins Arrangement: **Der erste Loop**.",
   "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
   "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
@@ -121,8 +121,8 @@
       "nudge": { "tipAfterSeconds": 120, "showMeAfterSeconds": 300, "missedClicks": 3 },
       "tips": [
         "Plugins sind Programme: Lade nur beim Hersteller, hier tal-software.com, nicht von Sammelseiten mit eigenen Downloads. Suchbegriff ist der Name und „download“: [TAL-Chorus-LX download](https://duckduckgo.com/?q=TAL-Chorus-LX+download).",
-        "Im Zip liegen mehrere Formate. JamFoundry lädt nur **VST3**, also den Ordner „TAL-Chorus-LX.vst3“; DLL (altes VST2), CLAP, AAX und MSI brauchst du nicht. Entpack an einen Ort, der bleibt, am besten Dokumente\\VST3 (Linux: ~/.vst3). Dort sucht die App auch von selbst, und sie lädt ein Plugin immer da, wo es liegt.",
-        "Zieh den Ordner „TAL-Chorus-LX.vst3“ auf die Plugin-Verwaltung. Oder **Plugin-Datei importieren …** und im Dialog hinein bis Contents › x86_64-win › TAL-Chorus-LX.vst3. **Ordner hinzufügen …** geht auch."
+        "Im Zip liegen mehrere Formate. JamFoundry lädt nur **VST3**, also den Ordner „TAL-Chorus-LX.vst3“; DLL (altes VST2), CLAP, AAX und MSI brauchst du nicht. Entpack an einen Ort, der bleibt, am besten Dokumente\\VST3 (macOS: ~/Library/Audio/Plug-Ins/VST3, im Finder über **Gehe zu → Gehe zum Ordner …**; Linux: ~/.vst3). Dort sucht die App auch von selbst, und sie lädt ein Plugin immer da, wo es liegt. Auf dem Mac kommt ein Plugin oft als Installer (.pkg oder .dmg) statt als Zip: dann wie im nächsten Ziel installieren und **Alle neu suchen**.",
+        "Zieh den Ordner „TAL-Chorus-LX.vst3“ auf die Plugin-Verwaltung. Oder **Plugin-Datei importieren …** und im Dialog hinein bis Contents › x86_64-win › TAL-Chorus-LX.vst3. Auf dem Mac ist „TAL-Chorus-LX.vst3“ ein einziges Paket, das du direkt wählst. **Ordner hinzufügen …** geht auch."
       ],
       "done": {
         "type": "any",
@@ -157,8 +157,8 @@
       "image": { "file": "media/r3-installer-vst3.png", "alt": "Im Installer reicht VST3, Ziel ist Common Files\\VST3; danach Alle neu suchen." },
       "nudge": { "tipAfterSeconds": 120, "showMeAfterSeconds": 300, "missedClicks": 3 },
       "tips": [
-        "CHOW Tape Model ist quelloffen; der Download liegt beim Hersteller Chowdhury DSP bzw. in seinem GitHub-Projekt. Nimm die Windows-Datei mit „64bit“ im Namen. Kostenlose „Cracks“ bezahlter Plugins sind die übliche Quelle für Schadsoftware.",
-        "Im Installer reicht der Haken bei **VST3**, die übrigen Formate schaden nicht. Der vorgeschlagene Ordner C:\\Program Files\\Common Files\\VST3 ist richtig. Unter Linux installiert das .deb-Paket von selbst; es braucht eine neuere Distribution.",
+        "CHOW Tape Model ist quelloffen; der Download liegt beim Hersteller Chowdhury DSP bzw. in seinem GitHub-Projekt. Nimm unter Windows die Datei mit „64bit“ im Namen, auf dem Mac die Datei für macOS. Kostenlose „Cracks“ bezahlter Plugins sind die übliche Quelle für Schadsoftware.",
+        "Im Installer reicht der Haken bei **VST3**, die übrigen Formate schaden nicht. Der vorgeschlagene Ordner C:\\Program Files\\Common Files\\VST3 ist richtig. Auf dem Mac legt der Installer das Plugin nach /Library/Audio/Plug-Ins/VST3, wo die App von selbst sucht. Blockiert macOS ihn als Datei eines nicht verifizierten Entwicklers: **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**. Unter Linux installiert das .deb-Paket von selbst; es braucht eine neuere Distribution.",
         "Danach in der Plugin-Verwaltung **Alle neu suchen**. Jedes Plugin wird in einem eigenen Prozess geprüft: Was nicht lädt (etwa 32 Bit), steht rot oben mit Grund, und die App läuft weiter."
       ],
       "done": {
@@ -228,7 +228,7 @@
       "image": { "file": "media/r3-surge-ordner.png", "alt": "Die win64-Datei laden; Surge XT landet im Unterordner Surge Synth Team." },
       "nudge": { "tipAfterSeconds": 120, "showMeAfterSeconds": 300, "missedClicks": 3 },
       "tips": [
-        "Surge XT ist groß (rund 180 MB) und braucht seinen Installer, weil er Hunderte Klänge mitbringt. Nimm die Datei mit „win64“, nicht „win32“. Er landet im Unterordner Surge Synth Team; **Alle neu suchen** findet ihn dort.",
+        "Surge XT ist groß (rund 180 MB) und braucht seinen Installer, weil er Hunderte Klänge mitbringt. Unter Windows nimm die Datei mit „win64“, nicht „win32“; er landet im Unterordner Surge Synth Team. Auf dem Mac nimm die .dmg-Datei für macOS; der Installer legt ihn nach /Library/Audio/Plug-Ins/VST3. **Alle neu suchen** findet ihn dort.",
         "**+** → **Instrument** → **Surge XT**. Instrumente kommen immer neben die Kette. Mit der Installation „Full“ bekommst du außerdem **Surge XT Effects**, noch einen Effekt."
       ],
       "done": { "type": "increased", "query": { "id": "rig.plugins", "kind": "instrument" }, "atLeast": 1 },

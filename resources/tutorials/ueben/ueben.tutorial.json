@@ -6,14 +6,14 @@
   "description": "JamFoundry als Übewerkzeug: ein Stück hineinziehen, die schwere Stelle einkreisen, langsamer machen und die Gitarre in seine Tonart bringen.",
   "minutes": 10,
   "difficulty": "intermediate",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Üben zu einem Song",
   "chapter": "Vertiefung",
   "order": 110,
   "after": ["jamfoundry.erster-loop"],
-  "intro": "Ein Stück mit einer schweren Stelle, zu schnell und in einer fremden Tonart: Hier machst du JamFoundry zum Übewerkzeug. Du holst das Stück ins Projekt, kreist die Stelle ein, machst sie langsamer und bringst deine Gitarre in seine Tonart.\n\n- Du brauchst: nur die App. Ein kurzes Übungsstück liegt bei; mit Gitarre am Interface spielst du gleich mit.\n- Du übst in einem leeren Übungsprojekt mit 96 BPM; dein Projekt und dein Sound bleiben, wie sie sind.",
+  "intro": "Ein Stück mit einer schweren Stelle, zu schnell und in einer fremden Tonart: Hier machst du JamFoundry zum Übewerkzeug. Du holst das Stück ins Projekt, kreist die Stelle ein, machst sie langsamer und bringst deine Gitarre in seine Tonart.\n\n- Du brauchst: nur die App. Ein kurzes Übungsstück liegt bei; mit Gitarre am Interface spielst du gleich mit.\n- Du übst in einem Übungsprojekt mit zwei leeren Spuren, **Gitarre (Rig)** und **DI / Mikro**, bei 96 BPM; dein Projekt und dein Sound bleiben, wie sie sind.",
   "outro": "Das Stück liegt im Projekt, der schnelle Lauf wiederholt sich langsamer im Loop, und deine Gitarre klingt in seiner Tonart. So übst du jedes Stück: hineinziehen, Stelle einkreisen, Tempo herunter, und wenn sie sitzt, wieder schneller.\n\nPITCH gilt nur in dieser Übung; dein eigener Sound kommt unverändert zurück. Das Übungsstück bleibt in Dokumente → JamFoundry → Tutorial-Dateien. Es ist mit den mitgelieferten Klängen der App gebaut und frei.\n\nWillst du dich selbst zu einem Stück aufnehmen, zeigt **Der beste Take** Loop-Aufnahme und Takes.",
   "offer": "never",
   "practice": {
@@ -28,14 +28,14 @@
     {
       "id": "importieren",
       "title": "Ein Stück ins Projekt holen",
-      "text": "Zum Üben braucht das Projekt das Stück. Zieh das beiliegende Übungsstück auf die Spur **Gitarre**: Es wird ein Clip, den du wie eine Aufnahme bearbeitest.",
+      "text": "Zum Üben braucht das Projekt das Stück. Zieh das beiliegende Übungsstück auf die Spur **Gitarre (Rig)**: Es wird ein Clip, den du wie eine Aufnahme bearbeitest.",
       "optional": false,
       "baseline": "tutorialStart",
       "extras": ["beigaben/Uebungsstueck-112bpm-a-Moll.flac"],
       "tips": [
         "Das Stück liegt in dem Ordner, den der Knopf **Übungsstück (112 BPM, a-Moll)** hier in der Sidebar öffnet. Eigene Stücke gehen genauso: WAV, FLAC, MP3, mit FFmpeg auch der Ton aus Videos.",
         "Zieh die Datei aus dem Ordner auf eine Spur; der Clip beginnt dort, wo du loslässt. Ohne Ziehen: **Import** rechts in der Werkzeugleiste (**Strg+I**), im Dialog Dokumente → JamFoundry → Tutorial-Dateien.",
-        "Klick auf **Übungsstück (112 BPM, a-Moll)** und zieh „Uebungsstueck-112bpm-a-Moll.flac“ ganz links auf die Spur **Gitarre**."
+        "Klick auf **Übungsstück (112 BPM, a-Moll)** und zieh „Uebungsstueck-112bpm-a-Moll.flac“ ganz links auf die Spur **Gitarre (Rig)**."
       ],
       "done": {
         "type": "any",
@@ -62,7 +62,7 @@
     {
       "id": "stelle",
       "title": "Die schwere Stelle einkreisen",
-      "text": "Gegen Ende kommt ein schneller Lauf, etwa 30 Sekunden nach Beginn des Stücks. Zoom heran, bis du ihn in der Wellenform erkennst, und leg den Loop darauf: Dann wiederholt die App nur diese Stelle.",
+      "text": "Gegen Ende kommt ein schneller Lauf, etwa 30 Sekunden nach Beginn des Stücks. Siehst du ihn in der Wellenform nicht gut, zoom heran. Dann leg den Loop darauf: Die App wiederholt nur diese Stelle.",
       "optional": false,
       "baseline": "goalCurrent",
       "tips": [
@@ -73,7 +73,6 @@
       "done": {
         "type": "all",
         "of": [
-          { "type": "increased", "query": { "id": "arrangement.zoom" }, "atLeast": 1 },
           { "type": "compare", "query": { "id": "transport.loop" }, "op": "eq", "value": true },
           { "type": "compare", "query": { "id": "transport.loopBars" }, "op": "le", "value": 8 }
         ]
@@ -81,8 +80,8 @@
       "steps": [
         {
           "anchor": { "id": "arrangement.zoomIn" },
-          "say": "Zoom heran, bis du den Lauf erkennst.",
-          "advance": { "on": "condition", "until": { "type": "increased", "query": { "id": "arrangement.zoom" }, "atLeast": 1 } }
+          "say": "Zoom bei Bedarf heran, bis du den Lauf erkennst.",
+          "advance": { "on": "next" }
         },
         {
           "anchor": { "id": "arrangement.loopLane" },
@@ -103,7 +102,7 @@
     {
       "id": "langsamer",
       "title": "Die Stelle langsamer machen",
-      "text": "Im Originaltempo ist der Lauf kaum mitzuspielen. Zieh den Clip mit dem Werkzeug **Stretch** länger: Das Stück wird langsamer, die Tonhöhe bleibt.",
+      "text": "Im Originaltempo ist der Lauf kaum mitzuspielen. Zieh den Clip mit dem Werkzeug **Stretch** länger: Das Stück wird langsamer, die Tonhöhe bleibt. Weil alles langsamer wird, rutscht der Lauf dabei nach hinten; zieh den Loop-Balken danach wieder auf ihn.",
       "optional": false,
       "baseline": "tutorialStart",
       "tips": [
@@ -147,7 +146,7 @@
     {
       "id": "tonart",
       "title": "Die Gitarre in die Tonart bringen",
-      "text": "Das Stück steht in a-Moll. **PITCH** versetzt deine Gitarre um Halbtöne, ohne dass du umstimmst: Bei +5 greifst du e-Moll, und es klingt a-Moll. Schalte PITCH ein und stell die Halbtöne um.",
+      "text": "Das Stück steht in a-Moll. Kennst du einen Lauf nur in e-Moll, etwa mit leeren Saiten, oder ist ein Stück tiefer gestimmt als deine Gitarre, hilft **PITCH**: Er versetzt deine Gitarre um Halbtöne, ohne dass du umstimmst. Bei +5 greifst du e-Moll, und es klingt a-Moll. Schalte PITCH ein und stell die Halbtöne um.",
       "optional": false,
       "baseline": "tutorialStart",
       "tips": [

@@ -1,8 +1,9 @@
 # Practice files of the tutorial "Neue Amps und Boxen" (`jamfoundry.bibliothek`)
 
-Both files are byte-identical copies of bundled defaults, renamed so that an import does not
-collide with the bundled entries of the same name (the IR library merges entries whose display
-name equals a bundled IR on start).
+Both files are byte-identical copies of bundled defaults under other names. The tutorial hides
+the bundled entries with the same content while it runs (action `hideLibraryLikeExtras`); the
+import finds them by content, adds no duplicate and shows them again. Names and tags are restored
+when the tutorial ends.
 
 | File | Original | Source | Licence |
 | --- | --- | --- | --- |

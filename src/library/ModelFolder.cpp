@@ -59,6 +59,15 @@ juce::File ModelFolder::copyIn(const juce::File& source, const juce::File& folde
     return target;
 }
 
+std::optional<juce::Uuid> ModelFolder::identicalItem(const LibraryManager& library, const juce::File& file)
+{
+    const auto size = file.getSize();
+    for (const auto& item : library.items())
+        if (! item.isMissing() && (item.linkedFile == file || (item.linkedFile.getSize() == size && item.linkedFile.hasIdenticalContentTo(file))))
+            return item.id;
+    return std::nullopt;
+}
+
 ModelFolder::ImportResult ModelFolder::importFiles(LibraryManager& library, const juce::Array<juce::File>& selection, const juce::StringArray& tags) const
 {
     ImportResult result;
@@ -66,6 +75,14 @@ ModelFolder::ImportResult ModelFolder::importFiles(LibraryManager& library, cons
     const auto folder = folderFor(library);
     for (const auto& file : collect(selection, extension))
     {
+        // The same file under another name or in another place (a bundled model, a copy from
+        // a pack): no second entry, the existing one is the import.
+        if (const auto same = identicalItem(library, file))
+        {
+            result.imported.add(*same);
+            ++result.alreadyPresent;
+            continue;
+        }
         bool copied = false;
         juce::String error;
         const auto stored = copyIn(file, folder, copied, error);

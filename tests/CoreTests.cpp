@@ -100,6 +100,17 @@ public:
         expectEquals (result.alreadyPresent, 1);
         expectEquals (library.items().size(), 3);
 
+        beginTest ("The same content under another name is no new entry");
+        expect (downloads.getChildFile ("Lead renamed.nam").replaceWithText ("lead"));
+        result = folder.importFiles (library, { downloads.getChildFile ("Lead renamed.nam") });
+        expectEquals (result.imported.size(), 1);
+        expectEquals (result.copied, 0);
+        expectEquals (result.alreadyPresent, 1);
+        expectEquals (library.items().size(), 3);
+        expect (library.find (result.imported.getFirst()) != nullptr
+                && library.find (result.imported.getFirst())->linkedFile.getFileName() == "Lead.nam");
+        expect (downloads.getChildFile ("Lead renamed.nam").deleteFile());
+
         beginTest ("A different file with the same name gets a numbered name");
         const auto other = temp.getFile ("Other");
         expect (other.createDirectory());
