@@ -312,7 +312,7 @@ Phase 86 abgeschlossen – Weiterführende Tutorials
 
 Phase 87 abgeschlossen – Valhalla Supermassive nicht mehr mitgeliefert
 - Supermassive und seine Werks-Presets liegen keinem Paket mehr bei (Windows, Linux, Mac), weil die Lizenz die Weitergabe verbietet; der Installer fragt nicht mehr nach den Presets.
-- Fehlt Supermassive unter Windows oder macOS, erscheint beim Start unter der oberen Leiste „Plugins installieren“: Der Knopf öffnet die Seite des Herstellers, danach findet „Neu suchen“ das Plugin und die Leiste verschwindet; „Später“ blendet sie bis zum nächsten Start aus. Liegt es schon in einem Suchordner, wird es still nachgesucht.
+- Fehlt Supermassive unter Windows oder macOS, erscheint beim Start unter der oberen Leiste „Plugins installieren“: Der Knopf öffnet die Download-Seite von Valhalla (die Leiste sagt, dass Supermassive ganz unten steht), danach findet „Neu suchen“ das Plugin und die Leiste verschwindet; „Später“ blendet sie bis zum nächsten Start aus. Liegt es schon in einem Suchordner, wird es still nachgesucht.
 - Unter Linux keine Leiste (es gibt nur die Windows-Version); LIESMICH-Linux erklärt den Weg über Wine und yabridge.
 - Tutorials: „Plugins“ setzt als mitgeliefertes Plugin Dragonfly Hall Reverb ein, „Signalwege“ nimmt Dragonfly vor Supermassive; Hinweise nennen keinen „Installer“ mehr, sondern „Alle neu suchen“ oder Neuinstallation.
 - Wer eine ältere Version installiert hatte, behält dort das alte Supermassive; es wird weiter gefunden.

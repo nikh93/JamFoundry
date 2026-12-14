@@ -15,6 +15,16 @@ juce::String titles(const std::vector<recommended::Plugin>& plugins)
         names.add(plugin.title);
     return names.joinIntoString(", ");
 }
+
+/** Where each plugin is on its maker's page, e.g. "Supermassive steht ganz unten auf der Seite." */
+juce::String whereToFind(const std::vector<recommended::Plugin>& plugins)
+{
+    juce::StringArray hints;
+    for (const auto& plugin : plugins)
+        hints.addIfNotAlreadyThere(plugin.where);
+    hints.removeEmptyStrings();
+    return hints.joinIntoString(" ");
+}
 } // namespace
 
 PluginOfferBar::PluginOfferBar()
@@ -97,7 +107,8 @@ void PluginOfferBar::update()
     if (searching)
         message.setText(text("Suche Plugins …"), juce::dontSendNotification);
     else if (waitingForInstall)
-        message.setText(text("Installier ") + names + text(" mit dem Installer des Herstellers (VST3 genügt) und klick dann auf „Neu suchen“."),
+        message.setText(whereToFind(plugins) + text(" Installier ") + names
+                            + text(" mit dem Installer des Herstellers (VST3 genügt) und klick dann auf „Neu suchen“."),
                         juce::dontSendNotification);
     else
     {
@@ -108,6 +119,7 @@ void PluginOfferBar::update()
         message.setText(line, juce::dontSendNotification);
     }
     message.setTooltip(message.getText());
+    installButton.setTooltip(text("Öffnet die Download-Seite des Herstellers im Browser. ") + whereToFind(plugins));
     installButton.setVisible(! waitingForInstall);
     searchButton.setVisible(waitingForInstall);
     searchButton.setEnabled(! searching);

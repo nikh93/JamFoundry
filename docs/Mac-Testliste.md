@@ -95,7 +95,7 @@ Kennzeichnung: **P** = Pflicht vor einem Release, **S** = sollte, **K** = kann.
 | # | | Test | Erwartet |
 |---|---|---|---|
 | 6.1 | P | Mitgelieferte Plugins (Ton Tuner, BYOD, Dragonfly Hall/Room/Plate/ER, TONE3000) in die Kette laden, Editor öffnen, Regler bewegen | Editor erscheint, Ton ändert sich, kein Absturz beim Schließen |
-| 6.2 | P | Ohne Supermassive starten: Leiste „Plugins installieren“ unter der oberen Leiste; Knopf öffnet die Valhalla-Seite im Browser; dort den Mac-Installer laden und installieren; zurück in der App „Neu suchen“ | Leiste erscheint ~1 s nach dem Start; nach „Neu suchen“ ist Supermassive in der Plugin-Liste und die Leiste weg; „Atmo-Hall“ der Begleitung nimmt es statt Dragonfly |
+| 6.2 | P | Ohne Supermassive starten: Leiste „Plugins installieren“ unter der oberen Leiste; Knopf öffnet valhalladsp.com/demos-downloads im Browser, die Leiste sagt, dass Supermassive ganz unten steht; dort den Mac-Installer laden und installieren; zurück in der App „Neu suchen“ | Leiste erscheint ~1 s nach dem Start; nach „Neu suchen“ ist Supermassive in der Plugin-Liste und die Leiste weg; „Atmo-Hall“ der Begleitung nimmt es statt Dragonfly |
 | 6.2a | P | „Später“ in der Leiste, App beenden und neu starten | Leiste verschwindet sofort und erscheint beim nächsten Start wieder |
 | 6.2b | S | Supermassive bei geschlossener App installieren, dann App starten | Keine Leiste; Supermassive wird beim Start still nachgesucht und steht danach in der Plugin-Liste |
 | 6.2c | S | Supermassive nur nach `~/Library/Audio/Plug-Ins/VST3` installieren (Benutzerordner) | Wird ebenso erkannt |

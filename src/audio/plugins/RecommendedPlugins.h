@@ -16,6 +16,7 @@ struct Plugin
     juce::String bundle; // file or folder name in a VST3 folder
     juce::String purpose;
     juce::String url;    // the maker's download page
+    juce::String where;  // where it is on that page
 };
 
 /** Every recommended plugin. */

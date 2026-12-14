@@ -12,7 +12,8 @@ const std::vector<Plugin>& all()
     static const std::vector<Plugin> plugins {
         { "ValhallaSupermassive", "Valhalla Supermassive", "ValhallaSupermassive.vst3",
           juce::String(juce::CharPointer_UTF8("Hall und Delay, kostenlos; für den „Atmo-Hall“ der Begleitung und einige Tutorials")),
-          "https://valhalladsp.com/shop/reverb/valhalla-supermassive/" },
+          "https://valhalladsp.com/demos-downloads/",
+          juce::String(juce::CharPointer_UTF8("Supermassive steht ganz unten auf der Seite.")) },
     };
     return plugins;
 }

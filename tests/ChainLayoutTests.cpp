@@ -252,7 +252,8 @@ public:
         expect(! recommended::all().empty());
         const auto& supermassive = recommended::all().front();
         expectEquals(supermassive.name, juce::String("ValhallaSupermassive"));
-        expect(supermassive.url.startsWith("https://valhalladsp.com/"), "only the maker's page");
+        expectEquals(supermassive.url, juce::String("https://valhalladsp.com/demos-downloads/"), "only the maker's page");
+        expect(supermassive.where.contains("ganz unten"), "where to find it on the page");
 
         juce::PluginDescription byod;
         byod.name = "BYOD";

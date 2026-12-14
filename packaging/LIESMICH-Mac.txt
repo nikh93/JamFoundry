@@ -45,8 +45,9 @@ Dragonfly Reverb (Hall, Room, Plate, Early Reflections) und TONE3000
 /Library/Audio/Plug-Ins/VST3 und ~/Library/Audio/Plug-Ins/VST3.
 Empfohlen, aber nicht mitgeliefert (die Lizenz erlaubt keine Weitergabe):
 Valhalla Supermassive (kostenlos). Fehlt es, zeigt JamFoundry beim Start
-oben eine Leiste "Plugins installieren": Sie oeffnet die Seite des
-Herstellers; nach der Installation "Neu suchen". "Spaeter" blendet die
+oben eine Leiste "Plugins installieren": Sie oeffnet
+https://valhalladsp.com/demos-downloads/ - Supermassive steht ganz unten
+auf der Seite. Nach der Installation "Neu suchen". "Spaeter" blendet die
 Leiste bis zum naechsten Start aus. Ohne Supermassive
 nimmt der "Atmo-Hall" der Begleitung Dragonfly Hall.
 JamFoundry laedt VST3-Plugins; reine Audio-Unit-Plugins (AU) werden nicht
