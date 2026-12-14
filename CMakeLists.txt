@@ -239,6 +239,8 @@ target_sources(JamFoundry PRIVATE
     src/diagnostics/ProblemReport.h
     src/config/AppSettings.cpp
     src/config/AppSettings.h
+    src/config/SingleInstance.cpp
+    src/config/SingleInstance.h
     src/ui/MainComponent.cpp
     src/ui/MainComponentTutorials.cpp
     src/ui/MainComponentAutomation.cpp

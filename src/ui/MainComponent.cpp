@@ -2724,18 +2724,16 @@ void MainComponent::scanPlugins(const juce::StringArray& only, std::function<voi
 
 void MainComponent::checkRecommendedPlugins()
 {
-    if (! recommended::offeredOnThisSystem())
-        return;
     const auto files = pluginCatalog.filesToScan();
-    // Installed since the last search: scanned quietly, no offer.
-    juce::StringArray unscanned;
-    for (const auto& plugin : recommended::all())
-        if (! recommended::isKnown(plugin, pluginCatalog.plugins))
-            if (const auto file = recommended::findFile(plugin, files); file.isNotEmpty())
-                unscanned.add(file);
-    if (! unscanned.isEmpty() && ! scanningPlugins)
+    // Added since the last search (an update or installer bringing plugins, a recommended plugin
+    // installed meanwhile, a file copied into a search folder): scanned quietly, no offer.
+    if (const auto unscanned = pluginCatalog.unscanned(files); ! unscanned.isEmpty() && ! scanningPlugins)
+    {
+        audioEngine.diagnosticLog().log(Logger::Level::info, "[Plugins] " + juce::String(unscanned.size()) + " new plugin file(s), scanning");
         scanPlugins(unscanned, {});
-    pluginOffer.offer(recommended::missing(pluginCatalog.plugins, files));
+    }
+    if (recommended::offeredOnThisSystem())
+        pluginOffer.offer(recommended::missing(pluginCatalog.plugins, files));
 }
 
 void MainComponent::savePluginCatalog()

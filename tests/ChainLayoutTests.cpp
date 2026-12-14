@@ -173,6 +173,15 @@ public:
             const auto inner = bundle.getChildFile("Contents/x86_64-win/Synth.vst3");
             expect(inner.create().wasOk());
             expectEquals(PluginCatalog::bundleOf(inner).getFullPathName(), bundle.getFullPathName());
+
+            // Only files that neither a known plugin nor a failure stands for are new.
+            const auto root = bundle.getParentDirectory();
+            PluginCatalog known;
+            known.plugins.add(plugin("Synth", inner.getFullPathName(), true)); // a file inside the bundle
+            known.failures.push_back({ root.getChildFile("Broken.vst3").getFullPathName(), "hangs" });
+            const auto fresh = root.getChildFile("Fresh.vst3").getFullPathName();
+            const auto unscanned = known.unscanned({ bundle.getFullPathName(), root.getChildFile("Broken.vst3").getFullPathName(), fresh });
+            expectEquals(unscanned.joinIntoString("|"), fresh);
             bundle.getParentDirectory().deleteRecursively();
         }
 
@@ -195,7 +204,8 @@ public:
             };
             const juce::Array<juce::PluginDescription> known { describe("BYOD", "chowdsp", here.getFullPathName(), 4711),
                                                                describe("ValhallaSupermassive", "Valhalla DSP, LLC", other.getFullPathName(), 99) };
-            const auto fromWindows = describe("BYOD", "chowdsp", "C:\\Program Files\\JamFoundry\\BYOD.vst3", 4711);
+            // A path that is not there (not C:\Program Files\JamFoundry: an installed JamFoundry has it).
+            const auto fromWindows = describe("BYOD", "chowdsp", root.getChildFile("OtherComputer/BYOD.vst3").getFullPathName(), 4711);
             expectEquals(PluginCatalog::locate(fromWindows, known).fileOrIdentifier, here.getFullPathName(), "same VST3 class id");
             auto renamed = describe("byod", "ChowDSP", "/opt/old/BYOD.vst3", 0);
             expectEquals(PluginCatalog::locate(renamed, known).fileOrIdentifier, here.getFullPathName(), "no id: name and maker");

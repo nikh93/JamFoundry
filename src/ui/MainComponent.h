@@ -219,6 +219,9 @@ private:
     void offerKeepingPractice(const juce::String& tutorialTitle, std::function<void()> then);
     /** The question "Zurück zu meinem Projekt" / "Später" at the end of a tutorial in a practice. */
     void askLeavingPractice(bool finished);
+    /** After "next tutorial" in a practice: "Weiter zum nächsten Tutorial?" with "Ja, weiter"
+        (the default) or "Zurück zu meinem Projekt"; the finished practice is left either way. */
+    void askNextTutorial(const juce::String& next);
     /** The rest of startTutorial once it is clear where the run goes on: another tutorial
         ends, the practice opens, the run begins (`begun`: it goes on from `resume`). */
     bool launchTutorial(tutorial::Tutorial, const tutorial::Progress& resume, bool begun);
@@ -329,7 +332,8 @@ private:
     void syncModelFolder();
     /** Scans plugin files (each in a child process) into the catalog; no files: everything. */
     void scanPlugins(const juce::StringArray& files, std::function<void()> done);
-    /** Offers missing recommended plugins (Supermassive) in a bar; scans those that lie unscanned in a folder. */
+    /** Scans the plugin files the catalog does not know yet (at every start, so an update's or
+        installer's new plugins show up); offers missing recommended plugins (Supermassive) in a bar. */
     void checkRecommendedPlugins();
     void savePluginCatalog();
     void showPluginManager();
@@ -482,7 +486,10 @@ private:
     bool tutorialPreviewRunning = false;
     /** Set by --tutorial-verify and --tutorial-preview: extras go there instead of the documents folder. */
     juce::File tutorialExtrasRoot;
+    /** The plugin search before a tutorial ran in this session (once is enough). */
     bool tutorialRunSearchedPlugins = false;
+    /** Plugins the tutorial probe was asked for and the catalog does not know. */
+    juce::StringArray tutorialMissingPlugins;
     std::shared_ptr<juce::FileChooser> tutorialChooser;
     std::shared_ptr<juce::FileChooser> practiceChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;

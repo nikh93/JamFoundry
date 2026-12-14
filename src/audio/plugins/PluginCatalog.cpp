@@ -45,6 +45,8 @@ juce::StringArray PluginCatalog::filesToScan() const
    #if JUCE_PLUGINHOST_VST3
     result = juce::VST3PluginFormat().searchPathsForPlugins(paths, true, false);
    #endif
+    // The app folder is searched with its subfolders, so its "plugins" folder turns up twice.
+    result.removeDuplicates(true);
     for (const auto& file : files)
         if (juce::File(file).exists())
             result.addIfNotAlreadyThere(file);
@@ -53,6 +55,21 @@ juce::StringArray PluginCatalog::filesToScan() const
         for (int index = result.size(); --index >= 0;)
             if (juce::File(result[index]).isAChildOf(windowsbridge::bundledPluginFolder()))
                 result.remove(index);
+    return result;
+}
+
+juce::StringArray PluginCatalog::unscanned(const juce::StringArray& files) const
+{
+    // A description may name the bundle or a file inside it: both stand for the bundle.
+    juce::Array<juce::File> known;
+    for (const auto& description : plugins)
+        known.addIfNotAlreadyThere(bundleOf(juce::File(description.fileOrIdentifier)));
+    for (const auto& failure : failures)
+        known.addIfNotAlreadyThere(bundleOf(juce::File(failure.file)));
+    juce::StringArray result;
+    for (const auto& file : files)
+        if (! known.contains(bundleOf(juce::File(file))))
+            result.add(file);
     return result;
 }
 

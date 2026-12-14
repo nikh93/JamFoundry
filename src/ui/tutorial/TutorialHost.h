@@ -73,6 +73,9 @@ public:
     void start(Tutorial, const Progress& resume = {}, bool runPrepare = true);
     void stop();
     [[nodiscard]] bool isActive() const noexcept { return guide.isActive(); }
+    /** True while the tutorial ends because "next tutorial" was pressed (onEnded runs then):
+        the app asks about the next one instead of about leaving the practice. */
+    [[nodiscard]] bool isEndingForNextTutorial() const noexcept { return endingForNext; }
 
     /** Places the sidebar at the right of the area (below the top bar) and
         returns what is left for the app: beside it when there is room for the
@@ -139,6 +142,7 @@ public:
     static constexpr int minimumAppWidth = 1020;
 
 private:
+    bool endingForNext = false;
     void timerCallback() override { pollInput(); update(); }
     void mouseDown(const juce::MouseEvent&) override { noteInput(); }
     void mouseUp(const juce::MouseEvent&) override { noteInput(); }

@@ -135,6 +135,8 @@ void MainComponent::configureTutorials()
             for (const auto& description : pluginCatalog.plugins)
                 if (description.name == name)
                     return true;
+            // Remembered for the start of a tutorial: a plugin search comes before skipping.
+            tutorialMissingPlugins.addIfNotAlreadyThere(name);
             return false;
         },
         [this] { return juce::String(arrangementController.projectGeneration()); },
@@ -282,10 +284,31 @@ void MainComponent::configureTutorials()
     {
         const auto next = tutorialManager->recommendedAfter(done.id);
         // Not from inside the sidebar's button: the running tutorial ends first.
-        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<MainComponent>(this), next]
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<MainComponent>(this), next, id = done.id, title = done.title]
         {
-            if (safe != nullptr && next.isNotEmpty())
+            if (safe == nullptr)
+                return;
+            const auto inPractice = safe->practiceReturn.has_value() && safe->practiceReturn->tutorialId == id;
+            if (next.isEmpty())
+            {
+                if (inPractice)
+                    safe->askLeavingPractice(true);
+                return;
+            }
+            // Ended in its practice: ask first ("Ja, weiter" or back to the user's project).
+            if (! inPractice)
+            {
                 safe->startTutorial(next);
+                return;
+            }
+            if (safe->practiceHasRecording(id))
+                safe->offerKeepingPractice(title, [safe, next]
+                {
+                    if (safe != nullptr)
+                        safe->askNextTutorial(next);
+                });
+            else
+                safe->askNextTutorial(next);
         });
     };
     {
@@ -646,7 +669,25 @@ bool MainComponent::startTutorial(const juce::String& id)
     }
     auto& running = *loaded.tutorial;
     const std::map<juce::String, int> noEvents;
+    // A plugin the tutorial or one of its goals needs may be installed but not searched yet
+    // (the catalog is from before an update, or a search runs): search once, then decide.
+    // Only what is still missing afterwards stops the tutorial or skips its goal.
+    tutorialMissingPlugins.clear();
+    for (const auto& goal : running.goals)
+        (void) tutorial::unmetRequirements(goal.needs, tutorial::Context(*tutorialProbe, noEvents));
     const auto unmet = tutorial::unmetRequirements(running.needs, tutorial::Context(*tutorialProbe, noEvents));
+    if (! tutorialMissingPlugins.isEmpty() && (scanningPlugins || ! tutorialRunSearchedPlugins))
+    {
+        audioEngine.diagnosticLog().log(Logger::Level::info, "[Tutorial] " + id + " needs " + tutorialMissingPlugins.joinIntoString(", ")
+                                                                 + ": searching the plugins first");
+        searchPluginsForTutorialRun([self = juce::Component::SafePointer<MainComponent>(this), id]
+        {
+            if (self != nullptr)
+                self->startTutorial(id);
+        });
+        status.setText(uiText("Suche Plugins für „") + running.title + uiText("“ …"), juce::dontSendNotification);
+        return true;   // starts once the search is done
+    }
     if (! unmet.isEmpty())
     {
         juce::StringArray reasons;
@@ -1094,6 +1135,9 @@ void MainComponent::tutorialEnded(const tutorial::Tutorial& ended, bool finished
         leavePractice(finished);
         return;
     }
+    // "Next tutorial" pressed: onNextTutorial asks whether to go on, not whether to leave.
+    if (tutorialHost->isEndingForNextTutorial())
+        return;
     if (finished && practiceHasRecording(ended.id))
     {
         offerKeepingPractice(ended.title, [safe = juce::Component::SafePointer<MainComponent>(this)]
@@ -1125,6 +1169,33 @@ void MainComponent::askLeavingPractice(bool finished)
         safe->grabKeyboardFocus(); // the shortcuts work again
         if (button == 1)
             safe->leavePractice(finished);
+    });
+}
+
+void MainComponent::askNextTutorial(const juce::String& next)
+{
+    const auto* entry = tutorialManager != nullptr ? tutorialManager->find(next) : nullptr;
+    if (entry == nullptr)
+    {
+        askLeavingPractice(true);
+        return;
+    }
+    auto options = juce::MessageBoxOptions()
+                       .withIconType(juce::MessageBoxIconType::QuestionIcon)
+                       .withTitle(uiText("Weiter zum nächsten Tutorial?"))
+                       .withMessage(uiText("Geschafft! Als Nächstes: „") + entry->title + uiText("“."))
+                       .withButton(uiText("Ja, weiter"))
+                       .withButton(uiText("Zurück zu meinem Projekt"))
+                       .withAssociatedComponent(this);
+    juce::AlertWindow::showAsync(options, [safe = juce::Component::SafePointer<MainComponent>(this), next](int button)
+    {
+        if (safe == nullptr)
+            return;
+        safe->grabKeyboardFocus(); // the shortcuts work again
+        // The finished tutorial's practice is left either way (Escape counts as going back).
+        safe->leavePractice(true);
+        if (button == 1)
+            safe->startTutorial(next);
     });
 }
 
