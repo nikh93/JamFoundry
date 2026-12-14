@@ -1,0 +1,129 @@
+name: Publish release
+
+# Publishes a version (e.g. v0.5.0) from the packages that the Windows, Linux and macOS
+# workflows already built for a commit on main, without building again: it takes their
+# artifacts, renames them from build-N to the tag, sets the tag on that commit and creates
+# the GitHub release with packaging/release-notes-<tag>.md. Builds on main and tag builds
+# are the same; only the file names differ.
+# When one of the three has no successful main build for that commit, or its artifact has
+# expired (kept 14 days), it falls back to building: it sets the tag and starts the three
+# release workflows, as "Move release tag" does. Refuses tags that already have a release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag to publish, e.g. v0.5.0
+        required: true
+      ref:
+        description: Branch or commit on main to publish
+        required: true
+        default: main
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag }}
+      REF: ${{ github.event.inputs.ref }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref }}
+          fetch-depth: 0
+
+      - name: Check the tag and the commit
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a version tag like v0.5.0"; exit 1
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::$TAG already has a release; published versions are not changed"; exit 1
+          fi
+          version="$(sed -n 's/^project(JamFoundry VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::CMakeLists.txt at $REF says $version, not ${TAG#v}"; exit 1
+          fi
+          sha="$(git rev-parse HEAD)"
+          git fetch -q origin main
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$REF ($sha) is not on main"; exit 1
+          fi
+          [ -f "packaging/release-notes-$TAG.md" ] || echo "::warning::packaging/release-notes-$TAG.md is missing: the release gets generated notes"
+          echo "SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Fetch the packages built on main
+        id: fetch
+        run: |
+          set -uo pipefail
+          mkdir -p packages
+          reuse=true
+          for entry in release-windows.yml:JamFoundry-win64 release-linux.yml:JamFoundry-linux-x86_64 release-macos.yml:JamFoundry-macos; do
+            workflow="${entry%%:*}"; artifact="${entry#*:}"
+            run="$(gh api "repos/$REPO/actions/workflows/$workflow/runs?head_sha=$SHA&branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')"
+            if [ -z "$run" ]; then
+              echo "::warning title=$workflow::no successful build on main for ${SHA:0:7}"; reuse=false; continue
+            fi
+            if ! gh run download "$run" -R "$REPO" -n "$artifact" -D packages; then
+              echo "::warning title=$workflow::artifact $artifact of run $run is gone"; reuse=false; continue
+            fi
+            echo "::notice title=$workflow::$artifact from run $run"
+          done
+          # The E2E scenarios are not part of the release builds; say when they were not green.
+          e2e="$(gh api "repos/$REPO/actions/workflows/e2e.yml/runs?head_sha=$SHA&branch=main&event=push&per_page=1" --jq '.workflow_runs[0].conclusion // "none"')"
+          [ "$e2e" = "success" ] || echo "::warning title=E2E::the end-to-end run for ${SHA:0:7} is '$e2e'"
+          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
+
+      - name: Name the packages after the tag
+        if: steps.fetch.outputs.reuse == 'true'
+        run: |
+          set -euo pipefail
+          cd packages
+          for file in *; do
+            renamed="$(echo "$file" | sed -E "s/^JamFoundry-build-[0-9]+-/JamFoundry-$TAG-/")"
+            [ "$file" = "$renamed" ] || mv "$file" "$renamed"
+          done
+          # The in-app update finds the downloads by these endings.
+          for ending in -setup.exe -win64.zip x86_64.AppImage linux-x86_64.tar.gz -macos.zip -macos.dmg; do
+            ls | grep -q -- "$ending\$" || { echo "::error::no package ending in $ending"; ls -l; exit 1; }
+          done
+          ls -l
+
+      - name: Set the tag
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -f -a "$TAG" -m "JamFoundry ${TAG#v}" "$SHA"
+          # A tag pushed with the workflow token starts no workflows: nothing is built twice.
+          git push -f origin "refs/tags/$TAG"
+          echo "::notice title=$TAG::at ${SHA:0:7} ($REF)"
+
+      - name: Publish the release
+        if: steps.fetch.outputs.reuse == 'true'
+        run: |
+          set -euo pipefail
+          notes="packaging/release-notes-$TAG.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$TAG" packages/* --title "JamFoundry $TAG" --verify-tag "$@"
+          echo "::notice title=Release::$TAG published from the main builds of ${SHA:0:7}"
+
+      - name: Build instead
+        if: steps.fetch.outputs.reuse != 'true'
+        run: |
+          set -euo pipefail
+          echo "::notice title=Release::not every package was there; building $TAG anew"
+          default="${{ github.event.repository.default_branch }}"
+          gh workflow run release-windows.yml --ref "$default" -f tag="$TAG"
+          gh workflow run release-linux.yml --ref "$default" -f tag="$TAG"
+          gh workflow run release-macos.yml --ref "$default" -f tag="$TAG"

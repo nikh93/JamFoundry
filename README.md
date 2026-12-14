@@ -206,6 +206,12 @@ for a tag such as `v0.2.0` attaches both to the release.
 and ZIP, with the Mac plugins; it also checks that every bundled plugin loads and keeps pictures of
 the views). The macOS workflow also runs on pull requests and on `claude/` and `codex/` branches,
 so changes made without a Mac are built and tested on one.
+To publish a version without building it again, run
+[.github/workflows/publish-release.yml](.github/workflows/publish-release.yml) ("Publish release")
+with the tag (e.g. `v0.5.0`) and a commit on main: it takes the packages the three workflows built
+on main for that commit, names them after the tag, sets the tag and creates the release. When a
+package is missing (no green build for that commit, or its artifact expired after 14 days), it
+starts the three workflows for the tag instead.
 The in-app update reads the release notes (`packaging/release-notes-<tag>.md`): it shows the
 section under a heading such as `## New in 0.5.0`, or the whole text when there is none, and it
 finds the downloads by their names (`-setup.exe`, `-win64.zip`, `x86_64.AppImage`,
