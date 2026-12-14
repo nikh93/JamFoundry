@@ -14,7 +14,7 @@
     "catalog": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 3
+      "maximum": 4
     },
     "author": {
       "type": "object",
@@ -4813,6 +4813,32 @@
           "properties": {
             "id": {
               "const": "showWholeSong"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die Amp-Auswahl im RIG bietet nur Amps mit mehreren Konfigurationen an (und den gewählten), damit ein Ziel „andere Konfiguration“ mit jedem Amp lösbar ist. Gilt bis zum Ende des Tutorials.",
+          "properties": {
+            "id": {
+              "const": "showOnlyAmpsWithConfigurations"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Blendet Einträge der Bibliothek (Listen und Auswahlfelder im RIG) aus, deren Datei einer Beigabe des Tutorials gleicht, bis der Nutzer diese Datei importiert: Dann kommt der Eintrag wieder, statt dass ein zweiter entsteht. Gilt bis zum Ende des Tutorials; nur in einer Datei mit Beigaben.",
+          "properties": {
+            "id": {
+              "const": "hideLibraryLikeExtras"
             }
           },
           "required": [

@@ -282,3 +282,12 @@ Phase 83 abgeschlossen – JamFoundry für macOS
 - Selbst bauen auf dem Mac: tools/mac/build.sh (baut, testet, packt die App mit Plugins).
 - Geprüft auf dem macOS-Runner von GitHub: Universal-Build, alle Unit-Tests, jedes mitgelieferte Plugin lädt in einem eigenen Prozess wie in der App, Bilder aller Ansichten und des Assistenten entstehen, DMG und ZIP werden gepackt. Unter Linux: Build und alle Tests.
 - Nicht geprüft: die App auf einem echten Mac mit Audio-Interface (Latenz, Mikrofon-Dialog, Bedienung), das Update in der App von einer Mac-Version zur nächsten, die Bilder der Ansichten selbst angesehen, Windows-Build.
+
+Phase 84 abgeschlossen – Tutorials aus Nutzersicht überarbeitet
+- Aufnahmen gehen nicht mehr verloren: Wurde in einer Tutorial-Übung aufgenommen (Audio, Loop, MIDI), fragt die App am Ende „Projekt speichern?“ und legt die Übung mit allen Aufnahmen als eigenes Projekt ab.
+- Tastenkürzel je Plattform: Auf dem Mac zeigen Tutorials, Kürzelübersicht, Tooltips und Menüs ⌘, ⌥ und ⇧ in Apples Schreibweise (z. B. ⇧⌘Z) statt Strg, Alt, Umschalt.
+- Bibliothek: Ein Import erkennt Dateien am Inhalt; dieselbe Datei ergibt keinen zweiten Eintrag. Im Tutorial „Neue Amps und Boxen“ sind die gleichen mitgelieferten Einträge ausgeblendet, bis man sie importiert; am Ende erhalten sie ihre Namen und Tags zurück.
+- „Amp und Box“: Die Amp-Auswahl zeigt im Tutorial nur Amps mit mehreren Konfigurationen; die Hörbeispiele nennen Amp, Kanal und Box. Ohne Ton Tuner wird das Stimmziel übersprungen (wie bisher).
+- Texte: Rundgang (zurück ins RIG), Pedalboard (A/B mit echter Änderung, Reihenfolge zurückstellen), Plugins (Mac-Ordner und Gatekeeper), Band, Mischen (Solo wieder aus), Üben, MIDI (Orgel-Register).
+- Grenzen: Die Mac-Hinweise zu Installern sind allgemein gehalten; Hinweise zu A1/A2, A6 und A7 sind noch nicht umgesetzt.
+- Geprüft unter Linux: Build, alle Tests, Dateiprüfung aller Tutorials und automatischer Durchlauf der acht geänderten ohne Fehler. Nicht geprüft: Windows-Build, ein echter Mac, der Speicherdialog von Hand.

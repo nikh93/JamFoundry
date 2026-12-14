@@ -1673,7 +1673,10 @@ void ArrangementController::finishRecording()
             if (--*remaining > 0 || loaded->empty())
                 return;
             if (free && placeFreeLoop(*loaded, *originals))
+            {
+                if (onRecorded) onRecorded();
                 return;
+            }
             int takeCount = 0;
             perform("Aufnahme", [&](ArrangementState& state)
             {
@@ -1694,6 +1697,7 @@ void ArrangementController::finishRecording()
                 }
                 attachOriginals(state, *originals);
             });
+            if (onRecorded) onRecorded();
             if (takeCount > 1)
                 message(juce::String(takeCount) + text(" Takes aufgenommen – der letzte spielt. Klick auf „Take“ im Clip wählt einen anderen."));
             else
@@ -1797,6 +1801,7 @@ int ArrangementController::finishMidiRecording()
                 edit::insert(state, edit::makeMidiClip(state.tracks[static_cast<size_t>(index)].name, start, end - start, notes), index);
     });
     message(juce::String(count) + text(" Noten aufgenommen."));
+    if (onRecorded) onRecorded();
     return count;
 }
 

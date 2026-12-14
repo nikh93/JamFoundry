@@ -1,4 +1,5 @@
 #include "JamTrackPanel.h"
+#include "ui/shortcuts/KeyNames.h"
 
 #include "daw/Accompaniment.h"
 #include "daw/DawText.h"
@@ -736,7 +737,7 @@ void JamTrackPanel::refresh()
         const auto hasOptions = editedBlock == drums || editedBlock == guitars || editedBlock == pad || editedBlock == shimmer;
         ok.setEnabled(true);
         swell.setEnabled(false); // a choice of the pad's instrument, made when the track was created
-        result.setText(hasOptions ? text("Erzeugt die Spur neu. Strg+Z nimmt es zurück.")
+        result.setText(hasOptions ? keys::localise(text("Erzeugt die Spur neu. Strg+Z nimmt es zurück."))
                                   : editedBlock == organ ? text("Die Registrierung wählst du am Instrument-Knopf der Spur.")
                                                          : text("Diese Spur hat keine eigenen Stil-Einstellungen."),
                        juce::dontSendNotification);
@@ -745,7 +746,7 @@ void JamTrackPanel::refresh()
     }
     ok.setEnabled(! nothing);
     result.setText(nothing ? text("Nichts ausgewählt – schalte mindestens einen Baustein ein.")
-                           : text("Erzeugt: ") + parts.joinIntoString(", ") + text(". Strg+Z nimmt alles zurück."),
+                           : text("Erzeugt: ") + parts.joinIntoString(", ") + keys::localise(text(". Strg+Z nimmt alles zurück.")),
                    juce::dontSendNotification);
     layout();
 }

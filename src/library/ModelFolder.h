@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include <juce_core/juce_core.h>
 
 #include "LibraryManager.h"
@@ -31,9 +33,13 @@ public:
     /** Files with the library's extension in the selection; folders are searched recursively. */
     [[nodiscard]] static juce::Array<juce::File> collect(const juce::Array<juce::File>& selection, const juce::String& extension);
 
+    /** The entry of the library whose file has exactly this content (any name, any place). */
+    [[nodiscard]] static std::optional<juce::Uuid> identicalItem(const LibraryManager&, const juce::File& file);
     /** Copies every selected file (or the files inside selected folders) into
-        the model folder and links the copy in the library. Identical files are
-        not copied twice; different files with the same name get a numbered name. */
+        the model folder and links the copy in the library. A file whose content
+        is already in the library (under any name, bundled ones too) adds no entry:
+        the existing one counts as imported. Different files with the same name get
+        a numbered name. */
     ImportResult importFiles(LibraryManager&, const juce::Array<juce::File>& selection, const juce::StringArray& tags = {}) const;
 
     /** Adds files that are in the model folder but not yet in the library. Returns how many. */

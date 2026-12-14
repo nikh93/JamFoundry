@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "ui/shortcuts/KeyNames.h"
 #include "tutorial/TutorialPackage.h"
 #include "tutorial/Catalog.h"
 #include "daw/Accompaniment.h"
@@ -1213,9 +1214,20 @@ void MainComponent::fillModelSelectors()
     ampSelector.clear(juce::dontSendNotification);
     curatedAmpIds.clear();
     juce::StringArray seen;
+    // R1: only amps with a choice of configurations (the one playing stays, so the selector shows it).
+    const auto offered = [this](const CuratedAmpModel& model)
+    {
+        if (! ampsWithConfigurationsOnly || model.ampId == currentSound.ampId)
+            return true;
+        int configurations = 0;
+        for (const auto& other : curatedAmpLibrary.models())
+            if (other.ampId == model.ampId && ! isHiddenCuratedModel(other))
+                ++configurations;
+        return configurations > 1;
+    };
     for (const auto& model : curatedAmpLibrary.models())
     {
-        if (seen.contains(model.ampId))
+        if (seen.contains(model.ampId) || isHiddenCuratedModel(model) || ! offered(model))
             continue;
         seen.add(model.ampId);
         curatedAmpIds.add(model.ampId);
@@ -1241,7 +1253,7 @@ void MainComponent::fillModelSelectors()
     irSelector.clear(juce::dontSendNotification);
     irSelectorIds.clear();
     for (const auto& item : irLibrary.items())
-        if (! item.isMissing())
+        if (! item.isMissing() && ! hiddenLibraryItems.contains(item.id))
         {
             irSelectorIds.add(item.id);
             irSelector.addItem(item.displayName, irSelectorIds.size());
@@ -1276,7 +1288,7 @@ void MainComponent::showAmpSelection(const SoundState& state)
             configurationSelector.clear(juce::dontSendNotification);
             curatedConfigurationIds.clear();
             for (const auto& candidate : curatedAmpLibrary.models())
-                if (candidate.ampId == model->ampId)
+                if (candidate.ampId == model->ampId && (! isHiddenCuratedModel(candidate) || &candidate == model))
                 {
                     curatedConfigurationIds.add(candidate.configurationId);
                     configurationSelector.addItem(candidate.configurationName, curatedConfigurationIds.size());
@@ -1374,7 +1386,7 @@ void MainComponent::configureCuratedSelectors()
             return;
         const auto ampId = curatedAmpIds[ampIndex];
         for (const auto& model : curatedAmpLibrary.models())
-            if (model.ampId == ampId)
+            if (model.ampId == ampId && ! isHiddenCuratedModel(model))
             {
                 curatedConfigurationIds.add(model.configurationId);
                 configurationSelector.addItem(model.configurationName, curatedConfigurationIds.size());
@@ -1641,6 +1653,18 @@ void MainComponent::importModels(const juce::Array<juce::File>& selection, bool 
 {
     auto& library = nam ? static_cast<LibraryManager&>(namLibrary) : static_cast<LibraryManager&>(irLibrary);
     const auto result = modelFolder().importFiles(library, selection);
+    // An entry a tutorial hid until this import (the same file) comes back instead of a copy.
+    for (const auto& id : result.imported)
+        if (hiddenLibraryItems.contains(id))
+        {
+            hiddenLibraryItems.removeAllInstancesOf(id);
+            if (tutorialHost != nullptr && tutorialHost->isActive())
+            {
+                const auto record = revealedLibraryRecord(tutorialHost->tutorialGuide().tutorial().id);
+                record.getParentDirectory().createDirectory();
+                record.appendText(id.toString() + "\n");
+            }
+        }
     auto& settings = audioEngine.appSettings();
     if (nam) settings.saveNamLibrary(namLibrary.toValueTree()); else settings.saveIrLibrary(irLibrary.toValueTree());
     settings.flush();
@@ -1652,7 +1676,14 @@ void MainComponent::importModels(const juce::Array<juce::File>& selection, bool 
     if (loadIntoRig && ! result.imported.isEmpty())
         if (const auto* item = library.find(result.imported.getFirst()))
         {
-            if (nam)
+            const auto* curated = nam && item->linkedFile.isAChildOf(defaultAssetsDirectory())
+                                      ? curatedAmpLibrary.findByFile(item->linkedFile.getFileName()) : nullptr;
+            if (curated != nullptr)
+            {
+                // The same file as a bundled model (no second entry): it plays as that amp.
+                applyCuratedModel(*curated);
+            }
+            else if (nam)
             {
                 currentSound.namId = item->id.toString();
                 currentSound.ampId = "user-models";
@@ -2251,6 +2282,8 @@ void MainComponent::openProject(const juce::File& file)
 void MainComponent::setUpCommands()
 {
     nam::ui::installGermanShortcutTexts();
+    // Key names follow the keyboard of this system (⌘ ⌥ ⇧ on a Mac, Strg Alt Umschalt elsewhere).
+    juce::Logger::writeToLog(juce::String("Tastennamen: ") + (nam::ui::keys::platform() == nam::ui::keys::Platform::mac ? "Mac" : "PC"));
     commandManager.registerAllCommandsForTarget(this);
     commandManager.setFirstCommandTarget(this);
     // Only the keys that differ from the defaults are stored.
