@@ -1,0 +1,159 @@
+{
+  "format": 1,
+  "catalog": 6,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "projekte",
+  "description": "Projekte im Griff: was ein Projekt speichert (auch den Sound), wann es ungesichert ist, ein vollständiger Ordner zum Weitergeben, ein neues Projekt und das Wiederöffnen.",
+  "minutes": 8,
+  "difficulty": "beginner",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Projekte verwalten",
+  "chapter": "Weiterführend",
+  "order": 180,
+  "after": [ "jamfoundry.export" ],
+  "offer": "never",
+  "intro": "Ein Projekt ist mehr als die Spuren: Es merkt sich auch deinen Sound, die Ansicht und den Loop. Hier lernst du, wann ein Projekt ungesichert ist, wie du es vollständig weitergibst und wie du zwischen Projekten wechselst.\n\n- Du brauchst: nur die App.\n- Du übst in einer Kopie von „Abendlicht“. Dein Projekt und dein Sound bleiben, wie sie sind.\n- Zwei Ziele öffnen einen Dateidialog. Leg dort am besten einen eigenen Ordner an, etwa **Dokumente → JamFoundry → Projekte → Abendlicht komplett**.",
+  "outro": "Du weißt jetzt, dass ein Projekt auch den Sound speichert, erkennst ungesicherte Änderungen am Punkt, gibst ein Projekt als vollständigen Ordner weiter und wechselst zwischen Projekten.\n\nBeim Beenden und beim Projektwechsel speichert die App von selbst, und beim nächsten Start öffnet sie das letzte Projekt mit seinem Sound.",
+  "practice": { "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" }, "sound": { "from": "project" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "sound",
+      "title": "Den Sound ändern",
+      "text": "Der Live-Sound gehört zum Projekt: Amp, Box und die ganze Kette. Ändere im **RIG** etwas am Sound, zum Beispiel schalte den **CHORUS** ein, und sieh auf den Projektknopf.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Der Sound steht in der Ansicht **RIG**. Jeder Block hat oben links eine Leuchte, die ihn ein- und ausschaltet.",
+        "Hat ein Projekt ungesicherte Änderungen, steht ein **•** hinter seinem Namen, im Projektknopf links in der Werkzeugleiste.",
+        "Wechsle ins **RIG**, klick auf die Leuchte von **CHORUS** und geh zurück ins **ARRANGEMENT**: Am Projektknopf steht **Abendlicht •**."
+      ],
+      "done": { "type": "compare", "query": { "id": "project.unsaved" }, "op": "eq", "value": true },
+      "steps": [
+        {
+          "anchor": { "id": "chain.blockSwitch", "block": "chorus" },
+          "say": "Die Leuchte schaltet den Chorus ein.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "manual": { "section": "projekte" },
+      "reached": "Der Punkt am Projektnamen sagt: Es gibt etwas zu speichern. Öffnest du das Projekt später, kommt dieser Sound mit.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.blockSwitch", "block": "chorus" } }
+      ]
+    },
+    {
+      "id": "speichern",
+      "title": "Speichern",
+      "text": "Sichere die Änderung. **Speichern** schreibt in die Datei, die gerade offen ist.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Speichern steht im Menü des Projektknopfs.",
+        "Am schnellsten geht es mit **Strg+S**. Der Punkt am Projektnamen verschwindet, die Statuszeile zeigt **Gespeichert:** und den Pfad."
+      ],
+      "done": { "type": "event", "event": { "id": "project.saved" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.project" },
+          "say": "Der Projektknopf, oder gleich Strg+S.",
+          "keys": [ { "key": "S", "ctrl": true, "shift": false, "alt": false } ],
+          "advance": { "on": "click" }
+        },
+        { "anchor": { "id": "menu.project.save" }, "say": "Speichern.", "advance": { "on": "goalDone" } }
+      ],
+      "keys": [ { "key": "S", "ctrl": true, "shift": false, "alt": false } ],
+      "manual": { "section": "projekte" },
+      "reached": "Gesichert: Der Punkt am Namen ist weg.",
+      "solution": [
+        { "do": "action", "action": { "id": "view", "view": "arrangement" } },
+        { "do": "key", "key": { "key": "S", "ctrl": true, "shift": false, "alt": false } }
+      ]
+    },
+    {
+      "id": "ordner",
+      "title": "Was im Projektordner liegt",
+      "text": "Ein Projekt ist ein Ordner: darin die Datei **Abendlicht.tonproj** mit Spuren, Sound und Ansicht, und der Ordner **Audio** mit den Aufnahmen.\n\nImportierte Dateien bleiben aber, wo sie lagen. Gibst du nur den Ordner weiter, fehlen sie dem anderen. Dafür gibt es gleich **Mit allen Dateien speichern unter**.\n\nPlugins und eigene Amp-Modelle stecken nicht im Projekt: Wer es öffnet, braucht sie selbst. Mitgelieferte Modelle und Boxen findet jede JamFoundry.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Den Ordner eines Projekts zeigt die Statuszeile beim Speichern: **Gespeichert:** und der Pfad.",
+        "Neue Projekte liegen unter **Dokumente → JamFoundry → Projekte**, jedes in einem eigenen Ordner."
+      ],
+      "done": { "type": "confirmed" },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.project" },
+          "say": "Dieser Knopf zeigt den Namen der offenen Projektdatei. Lies den Text, dann Weiter.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "manual": { "section": "projekte" }
+    },
+    {
+      "id": "komplett",
+      "title": "Mit allen Dateien speichern",
+      "text": "Zum Weitergeben oder Sichern auf einem anderen Rechner speicherst du das Projekt **mit allen Dateien**: Dann kopiert die App auch importierte Dateien in den Ordner. Speichere „Abendlicht“ so in einen eigenen, neuen Ordner.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Der Befehl steht im Menü des Projektknopfs, unter **Speichern unter …**.",
+        "Er fragt in einem Dateidialog nach Ort und Namen. Danach ist das Projekt dort offen, und **Speichern** schreibt dorthin.",
+        "Klick auf den Projektknopf → **Projekt mit allen Dateien speichern unter …**, einen leeren Ordner wählen, Namen eintippen, **Speichern**."
+      ],
+      "done": { "type": "event", "event": { "id": "project.savedAs" }, "count": 1 },
+      "steps": [
+        { "anchor": { "id": "arrangement.project" }, "say": "Der Projektknopf.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.project.saveAll" }, "say": "Mit allen Dateien: ein vollständiger Ordner.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "projekte" },
+      "reached": "Der neue Ordner ist vollständig. Du kannst ihn so weitergeben, wie er ist.",
+      "solution": [ { "do": "post", "event": { "id": "project.savedAs" } } ]
+    },
+    {
+      "id": "neu",
+      "title": "Ein neues Projekt beginnen",
+      "text": "Ein neues Projekt startet leer, mit dem Sound, den du gerade hast. Das alte wird vorher von selbst gespeichert. Beginne ein neues Projekt.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "**Neues Projekt** steht im Menü des Projektknopfs.",
+        "Klick auf den Projektknopf → **Neues Projekt**. Spuren und Akkorde sind weg, dein Sound bleibt."
+      ],
+      "done": { "type": "compare", "query": { "id": "project.blank" }, "op": "eq", "value": true },
+      "steps": [
+        { "anchor": { "id": "arrangement.project" }, "say": "Der Projektknopf.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.project.new" }, "say": "Neues Projekt: leer, mit deinem Sound.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "projekte" },
+      "reached": "Ein leeres Projekt. „Abendlicht“ liegt gespeichert in seinem Ordner.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.project" } },
+        { "do": "click", "anchor": { "id": "menu.project.new" } },
+        { "do": "wait", "ms": 1000 }
+      ]
+    },
+    {
+      "id": "oeffnen",
+      "title": "Das Projekt wieder öffnen",
+      "text": "Öffne „Abendlicht“ wieder, aus dem Ordner, in den du es eben gespeichert hast. Es kommt mit Spuren, Loop, Ansicht und dem Sound mit Chorus zurück.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "**Projekt öffnen …** steht im Menü des Projektknopfs.",
+        "Im Dateidialog wählst du die Datei **.tonproj** im Projektordner.",
+        "Klick auf den Projektknopf → **Projekt öffnen …** → in deinen Ordner → **Abendlicht.tonproj** → **Öffnen**."
+      ],
+      "done": { "type": "event", "event": { "id": "project.opened" }, "count": 1 },
+      "steps": [
+        { "anchor": { "id": "arrangement.project" }, "say": "Der Projektknopf.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.project.open" }, "say": "Projekt öffnen: die .tonproj im Ordner.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "projekte" },
+      "reached": "„Abendlicht“ ist zurück, mit seinem Sound. Du arbeitest jetzt in deinem eigenen Ordner.",
+      "solution": [ { "do": "post", "event": { "id": "project.opened" } } ]
+    }
+  ]
+}

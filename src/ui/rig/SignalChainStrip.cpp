@@ -112,6 +112,13 @@ private:
             addAndMakeVisible(row->remove);
             rows.push_back(std::move(row));
         }
+        // Tutorials set the level of the first audio connection.
+        for (auto& row : rows)
+            if (! row->link.midi)
+            {
+                tutorial::anchors().add("connections.level", row->level);
+                break;
+            }
         hint.setText(rows.empty() ? text("Keine Verbindungen. Rechtsklick auf einen Block: „Audio senden an“ / „MIDI senden an“.")
                                   : text("Mehrere Verbindungen in einen Eingang werden addiert. Doppelklick auf einen Regler: 0 dB."),
                      juce::dontSendNotification);
@@ -759,7 +766,12 @@ void SignalChainStrip::showAddMenu(bool side, bool atButton)
     });
 }
 
-void SignalChainStrip::showBlockMenu(const juce::String& id)
+void SignalChainStrip::openBlockMenu(const juce::String& id)
+{
+    showBlockMenu(id, true);
+}
+
+void SignalChainStrip::showBlockMenu(const juce::String& id, bool atBlock)
 {
     const auto* node = current.find(id);
     const auto isTerminal = node == nullptr;
@@ -872,7 +884,12 @@ void SignalChainStrip::showBlockMenu(const juce::String& id)
     }
 
     const juce::Component::SafePointer<SignalChainStrip> self(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(), [self, id, actions](int result)
+    auto options = juce::PopupMenu::Options().withTargetComponent(this);
+    if (const auto area = blockArea(id); atBlock && area.has_value())
+        options = options.withTargetScreenArea(localAreaToGlobal(*area));
+    else
+        options = options.withMousePosition();
+    menu.showMenuAsync(options, [self, id, actions](int result)
     {
         if (self == nullptr || result == 0)
             return;

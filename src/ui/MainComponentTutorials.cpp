@@ -165,7 +165,9 @@ void MainComponent::configureTutorials()
         // Catalog revision 3 (arrangement tutorials).
         [this] { return arrangementView.timelineZoom(); },
         // Simulated devices (checks, previews) have no keyboard, whatever is plugged into this computer.
-        [] { return ! setup::simulation::enabled() && ! juce::MidiInput::getAvailableDevices().isEmpty(); } });
+        [] { return ! setup::simulation::enabled() && ! juce::MidiInput::getAvailableDevices().isEmpty(); },
+        // Catalog revision 6.
+        [this] { return arrangementView.selectedClipCount(); } });
     tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
     tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
     // A recording in a practice is marked in its folder: at the end the user is asked to keep it.
@@ -369,6 +371,17 @@ void MainComponent::configureTutorials()
                             juce::String(preset).substring(0, 1).toUpperCase() + juce::String(preset).substring(1), true);
     anchors.addMenuItem("menu.instrument.sampled/guitar", *this, uiText("E-Gitarre (DI)"));
     anchors.addMenuItem("menu.instrument.sampled/bass", *this, uiText("E-Bass (Plektrum)"));
+    // Revision 6: the ends of the chain, the graphic EQ, the NAM pedal, the shortcuts.
+    anchors.add("chain.end", chainStrip, [this, inView](const juce::String& end) { return inView(chainStrip.blockArea(end)); });
+    anchors.add("rig.geq", graphicEqEditor.presetBox(), "preset");
+    {
+        const char* bands[] { "31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k" };
+        for (size_t band = 0; band < std::size(bands); ++band)
+            anchors.add("rig.geq", graphicEqEditor.bandSlider(band), bands[band]);
+    }
+    anchors.add("pedal.model", pedalPanel.modelBox());
+    anchors.add("pedal.on", pedalPanel.onSwitch());
+    anchors.add("app.shortcuts", shortcutsButton);
 
     // Navigation for walkthroughs.
     auto& actions = tutorial::actions();
@@ -452,11 +465,20 @@ void MainComponent::configureTutorials()
     });
     actions.add("menu", *this, [this](const juce::String& target)
     {
-        if (target != "chainAdd" && target != "sound" && target != "libraryImport")
+        if (target != "chainAdd" && target != "sound" && target != "libraryImport" && ! target.startsWith("chainBlock:"))
             return false;
         if (tutorial::anchors().openMenu() != nullptr)
             return true; // the user opened it already (the click a walkthrough asked for)
-        if (target == "chainAdd")
+        if (target.startsWith("chainBlock:"))
+        {
+            // A block's context menu, as a right click opens it (revision 6).
+            const auto id = tutorial::chainEndpoint(currentSound.layout, target.fromFirstOccurrenceOf("chainBlock:", false, false));
+            if (id.isEmpty())
+                return false;
+            setView(View::rig);
+            chainStrip.openBlockMenu(id);
+        }
+        else if (target == "chainAdd")
         {
             setView(View::rig);
             chainStrip.openAddMenu();
@@ -2606,6 +2628,8 @@ void MainComponent::buildTutorialProjects(const juce::File& folder, const juce::
             daw::edit::setFades(state, *second, fade, 0);
         });
         save("mischen");
+        save("schneller"); // the same stand: editing shortcuts
+        save("leistung");  // the same stand: freezing
 
         // export (A6): balanced, a return track with a hall, the guitar sent into it.
         for (const auto& each : controller.state().tracks)
@@ -2626,6 +2650,7 @@ void MainComponent::buildTutorialProjects(const juce::File& folder, const juce::
             return fail("no return track");
         controller.setSend(track, 0, 0.3f);
         save("export");
+        save("projekte"); // the same stand: saving, opening, a new project
 
         // ueben (A8): an empty project, the tempo set.
         controller.newProject();
@@ -2634,7 +2659,7 @@ void MainComponent::buildTutorialProjects(const juce::File& folder, const juce::
 
         // What was saved, read back as a practice opens it.
         juce::Array<juce::var> stands;
-        for (const auto* id : { "akkorde", "band", "takes", "groove", "midi", "mischen", "export", "ueben" })
+        for (const auto* id : { "akkorde", "band", "takes", "groove", "midi", "mischen", "export", "ueben", "schneller", "leistung", "projekte" })
         {
             const auto file = folder.getChildFile(id).getChildFile("uebung").getChildFile(songProject);
             const juce::ScopedValueSetter<SessionRestore> asSaved(self->sessionRestore, SessionRestore::tutorial);

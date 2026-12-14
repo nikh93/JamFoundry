@@ -68,7 +68,7 @@ class Catalog
 {
 public:
     /** Grows by one with every addition (files name the revision they need, "catalog"). */
-    static constexpr int revision = 5;
+    static constexpr int revision = 6;
 
     static const Catalog& instance();
 
@@ -98,6 +98,8 @@ private:
     void addRevision4();
     /** Revision 5: edits in a plugin window (rig.pluginParameter). */
     void addRevision5();
+    /** Revision 6: what the further tutorials need (signal paths, effects, jam track, editing, projects, freezing). */
+    void addRevision6();
     std::vector<AnchorSpec> anchorSpecs;
     std::vector<QuerySpec> querySpecs;
     std::vector<ActionSpec> actionSpecs;
@@ -111,4 +113,8 @@ private:
 
 /** Where a VST3 block of this name is: "beforeAmp", "afterAmp", "beside" or "none". */
 [[nodiscard]] juce::String pluginPosition(const chain::Layout&, const juce::String& name);
+
+/** The id of a chain endpoint as tutorials name it: a built-in block, "input", "output", "keys",
+    "lastSide" (the block put beside the chain last) or a plugin's name. Empty if there is none. */
+[[nodiscard]] juce::String chainEndpoint(const chain::Layout&, const juce::String& name);
 } // namespace tutorial
