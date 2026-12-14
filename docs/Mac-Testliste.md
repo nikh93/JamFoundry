@@ -3,7 +3,7 @@
 Was der macOS-Runner von GitHub schon bei jedem Push prüft (Universal-Build, Unit-Tests, Laden
 jedes mitgelieferten Plugins, Bilder der Ansichten und des Assistenten, DMG/ZIP), steht hier
 nicht. Die Liste deckt ab, was nur mit Bildschirm, Maus, Audio-Interface und echtem macOS geht:
-die offenen Punkte aus Phase 83–85 und die Stellen mit eigenem Mac-Code (`JUCE_MAC` in
+die offenen Punkte aus Phase 83–86 und die Stellen mit eigenem Mac-Code (`JUCE_MAC` in
 `Main.cpp`, `AppPaths.h`, `AudioCodecs.cpp`, `Updater.cpp`, `PluginCatalog.cpp`,
 `PluginManagerComponent.cpp`, `WindowChrome.cpp`, `SystemProbe.cpp`, `SimulatedDevices.cpp`).
 
@@ -102,6 +102,8 @@ Kennzeichnung: **P** = Pflicht vor einem Release, **S** = sollte, **K** = kann.
 | 6.6 | P | Ton Tuner als Audio Unit: `Ton Tuner.component` nach `~/Library/Audio/Plug-Ins/Components`, in Logic Pro und GarageBand einsetzen | Erscheint, Stimmanzeige funktioniert (auch `auval -v` im Terminal) |
 | 6.7 | K | Ton Tuner als VST3 in einer fremden DAW (Reaper, Ableton Live) | Funktioniert |
 | 6.8 | K | Reines AU-Plugin installiert | Wird in JamFoundry nicht angezeigt (wie dokumentiert) |
+| 6.9 | P | Tutorial „BYOD und Dragonfly“: Plugin-Fenster aus der Kette öffnen, darin Regler drehen und Presets wählen | Fenster erscheint vorn und scharf (Retina); jede Änderung im Plugin-Fenster zählt als erreichtes Ziel (Ereignis `rig.pluginParameter`) |
+| 6.10 | S | Plugin-Fenster offen lassen, Fenster der App verschieben, minimieren, App beenden | Kein Absturz, Fenster verschwindet mit der App |
 
 ## 7. MIDI
 
@@ -120,6 +122,8 @@ Kennzeichnung: **P** = Pflicht vor einem Release, **S** = sollte, **K** = kann.
 | 8.2 | P | Audio-Aufnahme der Gitarre über das Interface, mehrere Spuren | Aufnahme latenzausgeglichen, kein Aussetzer |
 | 8.3 | S | Time-Stretch (Rubber Band) eines importierten Songs, Tonhöhe ändern | Funktioniert ohne Knackser |
 | 8.4 | S | Orgel (setBfree), lange Wiedergabe (10 min) | Keine steigende CPU-Last, keine Aussetzer |
+| 8.5 | S | Auto-Wah, Chorus, Delay und Hall über die Leuchte des Blocks in der Kette schalten, Sound und Projekt speichern, neu öffnen (Korrektur aus Phase 86, auf keinem System von Hand geprüft) | Projekt wird als ungesichert markiert; der Schaltzustand ist nach dem Öffnen wieder da |
+| 8.6 | S | Spuren einfrieren und auftauen, „In Audio umwandeln“ | CPU-Anzeige sinkt beim Einfrieren; Klang gleich; Auftauen stellt die Spur wieder her |
 
 ## 9. Tutorials (Phase 80–85)
 
@@ -132,7 +136,14 @@ Kennzeichnung: **P** = Pflicht vor einem Release, **S** = sollte, **K** = kann.
 | 9.5 | S | Hörbeispiel mit `play: asIs` | Datei unverändert hörbar, Rig stumm, danach wieder an |
 | 9.6 | S | Tutorial mit Aufnahme beenden → „Projekt speichern?“ | Projekt mit allen Aufnahmen liegt im gewählten Ordner |
 | 9.7 | S | „Beigaben-Ordner öffnen“ in der Sidebar | Finder öffnet den Ordner |
-| 9.8 | K | `--tutorial-verify="<Ordner>"` und `--tutorial-anchors="<Ordner>"` auf dem Mac | Exit 0 |
+| 9.8 | S | `--tutorial-verify="<Ordner>"` (alle 21 Tutorials nacheinander per `--tutorial-file`) und `--tutorial-anchors="<Ordner>"` auf dem Mac | Exit 0; „Signalwege“ läuft über Dragonfly, weil Supermassive fehlt |
+| 9.9 | P | „Signalwege“ ohne Supermassive starten | Die Voraussetzung ist mit Dragonfly Hall erfüllt, die Vorführung nimmt Dragonfly. **Vermutlich Fehler im Text:** Der Hinweis sagt „Beide liegen dem Installer von JamFoundry bei“, auf dem Mac gibt es keinen Installer und kein Supermassive |
+| 9.10 | S | „BYOD und Dragonfly“ mit entferntem BYOD (aus `Contents/PlugIns` verschoben) | Hinweis erscheint; Text „liegt dem Installer bei“ passt auf dem Mac nicht (App-Bundle bzw. DMG) |
+| 9.11 | P | „Schneller arbeiten“, „Projekte verwalten“, „Leistung sparen“: Texte, Sprechblasen der Vorführung und Tastenziele | Überall ⌘D, ⌘S, ⇧⌘F statt Strg; die Ziele gelten mit der Befehlstaste, nicht mit ctrl |
+| 9.12 | P | F1 (Tastenkürzel-Übersicht) auf einer Mac-Tastatur, mit und ohne fn | Übersicht öffnet sich, das Ziel in „Schneller arbeiten“ wird erreicht; sonst braucht der Text einen Hinweis auf fn+F1 |
+| 9.13 | S | „Projekte verwalten“: Speichern unter, „Mit allen Dateien speichern unter …“ in einen neuen leeren Ordner, Projekt wieder öffnen | Native Dialoge; der Pfad „Dokumente → JamFoundry → Projekte“ aus dem Text stimmt im Finder; Wiederöffnen zählt als Ziel |
+| 9.14 | S | „Zeig es mir“ für Block-Menüs (Signalwege) auf Retina-Bildschirm und auf zweitem Bildschirm | Das Rechtsklick-Menü öffnet sich direkt am Block, nicht verschoben oder auf dem anderen Bildschirm |
+| 9.15 | K | „Jam-Tracks nach Maß“ und „Feinschliff“ von Hand durchspielen | Anker der Jam-Track-Bausteine, Graphic EQ, Pedal-Fenster und Effekt-Vorgaben sitzen richtig |
 
 ## 10. Update in der App
 
