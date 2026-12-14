@@ -17,6 +17,42 @@ MIDI-Keyboard, ein zweiter Bildschirm, ein Benutzerkonto ohne Administratorrecht
 
 Kennzeichnung: **P** = Pflicht vor einem Release, **S** = sollte, **K** = kann.
 
+## Für Agenten: zuerst die MCP-Schnittstelle
+
+Ein Agent (Claude Code o. Ä.) bedient die App nicht über Bildschirm und Maus, sondern über den
+eingebauten MCP-Server (`docs/Automation.md`): Zustand lesen, klicken, Tasten, Projekt, Sound,
+Tutorials, Bilder, Log.
+
+    /Applications/JamFoundry.app/Contents/MacOS/JamFoundry --mcp --mcp-port-file=/tmp/jf-port.json \
+        --profile=/tmp/jf-profil
+    claude mcp add --transport http jamfoundry http://127.0.0.1:<Port aus jf-port.json>/mcp
+
+- Selbst gebaut: `dist/JamFoundry.app/Contents/MacOS/JamFoundry`. Das Bundle findet seine
+  Ressourcen selbst, das Arbeitsverzeichnis ist egal.
+- `--profile` lässt die echten Einstellungen in Ruhe (dann entfällt die Sicherung oben). Für
+  Punkte, die gerade die echten Einstellungen prüfen (1.x, 4.3, 10.x), ohne `--profile` starten
+  und den Ordner wie oben sichern.
+- `--simulated-audio` nur für reine Bedienung. Für Abschnitt 2, 3, 7 und 8.2 weglassen, sonst
+  testet man die simulierten Geräte statt Core Audio.
+- Zuerst `about` (Version, Pfade, Audiogerät) und `get_state`. Fragen zur Bedienung beantwortet
+  `help` aus dem Handbuch der installierten Version.
+- Zum Aufwärmen: `python3 tools/mcp/e2e.py --app <Programm>` (Bericht in `build/e2e`). Dieselben
+  Szenarien laufen auch in `.github/workflows/e2e.yml` auf macOS. Hier zeigen sie, dass Server
+  und Eingaben auf diesem Mac funktionieren.
+
+**Gut per MCP:** Funktionen in der App, z. B. 5.6 und 5.9 (`project` mit Pfaden statt
+Dateidialog), 6.1 und 6.9 (Plugin-Fenster als Bild, Klicks per Koordinate), 8.1 und 8.3–8.6
+(Ablauf und CPU-Anzeige, nicht den Klang), 9.1, 9.5, 9.6, 9.9–9.11 und 9.15 (`tutorial`,
+`list_anchors`, Tasten mit `mod` = ⌘). Dazu die Kommandozeilen-Punkte 2.10, 9.8, 12.x.
+
+**Nicht per MCP, sondern von Hand oder mit Ohren:** alles außerhalb der App (Gatekeeper,
+Mikrofon-Dialog, Finder, „Audio-MIDI-Setup“, macOS-Menüleiste und ⌘, aus 4.2, Dock, Logic,
+GarageBand), native Dateidialoge (5.10, 6.4), Geräte an- und abstecken, Ruhezustand,
+Trackpad-Gesten, die echte fn-Taste (9.12), Browser, QuickTime und Finder (9.3, 9.4, 9.7) und
+jedes „kein Knacksen“ oder „klingt wie“. Künstliche Eingaben gehen nur an die App, nicht an das
+Betriebssystem. Mit `--mcp` starten Assistent und Intro nicht (1.7, 1.8 von Hand). Diese Punkte
+als „Mensch nötig“ melden statt als „nicht geprüft“.
+
 ---
 
 ## 1. Installation und erster Start
@@ -178,4 +214,4 @@ Kennzeichnung: **P** = Pflicht vor einem Release, **S** = sollte, **K** = kann.
 ---
 
 **Ergebnis festhalten:** je Zeile „ok“, „Fehler“ (mit macOS-Version, Mac-Modell, Interface und
-Problembericht) oder „nicht geprüft“. Danach den Einstellungsordner zurückspielen.
+Problembericht), „Mensch nötig“ (nur für Agenten) oder „nicht geprüft“. Danach den Einstellungsordner zurückspielen.
