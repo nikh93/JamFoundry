@@ -140,6 +140,8 @@ gibt ihren Feldern keine Tasten.
   wenn das Plugin JUCE-Bauteile hat. Klicks per Koordinate gehen immer.
 - Künstliche Eingaben gehen an die App, nicht an das Betriebssystem: Was ein anderes Programm
   verdeckt, trifft der Klick trotzdem nicht (Fehlermeldung „Nothing of the app at …“).
+- Liegt ein Ziel (Anker, Pfad, Text) in einem gescrollten Bereich außer Sicht, wird es wie von Hand
+  erst hineingescrollt, dann geklickt oder gelesen.
 - Menüs nehmen ein Loslassen erst 250 ms nach dem Öffnen an. `click` wartet dafür bei Menüeinträgen 300 ms.
 - Ein Werkzeugaufruf wartet höchstens `timeoutMs` des Werkzeugs plus `timeout_ms` der Argumente.
   Danach meldet er einen Fehler, und die App läuft weiter.

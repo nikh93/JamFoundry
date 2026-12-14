@@ -426,6 +426,34 @@ std::vector<juce::Component*> findByText(const juce::String& text, bool exact, c
     return exactMatches;
 }
 
+bool scrollIntoView(juce::Component& component)
+{
+    auto moved = false;
+    for (auto* viewport = component.findParentComponentOfClass<juce::Viewport>(); viewport != nullptr;
+         viewport = viewport->findParentComponentOfClass<juce::Viewport>())
+    {
+        auto* viewed = viewport->getViewedComponent();
+        if (viewed == nullptr || ! viewed->isParentOf(&component))
+            continue;
+        const auto wanted = viewed->getLocalArea(&component, component.getLocalBounds());
+        const auto view = viewport->getViewArea();
+        if (view.contains(wanted))
+            continue;
+        auto position = view.getPosition();
+        // The end that is out of view comes in; something larger than the view shows its start.
+        if (wanted.getBottom() > view.getBottom()) position.y = wanted.getBottom() - view.getHeight();
+        if (wanted.getY() < position.y) position.y = wanted.getY();
+        if (wanted.getRight() > view.getRight()) position.x = wanted.getRight() - view.getWidth();
+        if (wanted.getX() < position.x) position.x = wanted.getX();
+        if (position != view.getPosition())
+        {
+            viewport->setViewPosition(position);
+            moved = true;
+        }
+    }
+    return moved;
+}
+
 Target resolve(const juce::var& target, const AnchorLookup& anchorLookup)
 {
     Target result;
@@ -493,6 +521,13 @@ Target resolve(const juce::var& target, const AnchorLookup& anchorLookup)
     {
         result.error = "A target needs \"anchor\", \"path\", \"text\" or \"x\" and \"y\".";
         return result;
+    }
+    // Like a person: a control in a scrolled area is scrolled into view before it is clicked or read.
+    if (result.component != nullptr)
+    {
+        const auto before = result.component->getScreenPosition();
+        if (scrollIntoView(*result.component))
+            result.area += result.component->getScreenPosition() - before;
     }
     result.point = result.area.getCentre() + juce::Point<int> { static_cast<int>(target.getProperty("offset_x", 0)),
                                                                  static_cast<int>(target.getProperty("offset_y", 0)) };

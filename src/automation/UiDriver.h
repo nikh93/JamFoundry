@@ -64,6 +64,8 @@ struct Target
 };
 /** A tutorial anchor's component (may be null for menu entries) and screen area. */
 using AnchorLookup = std::function<std::optional<std::pair<juce::Component*, juce::Rectangle<int>>>(const juce::String&)>;
+/** Scrolls every viewport around the component until it is in view, as a person would; true if anything moved. */
+bool scrollIntoView(juce::Component&);
 /** Reads {"anchor"}, {"path"}, {"text" [, "role", "type", "exact", "index", "window"]} or {"x", "y" [, "window"]}
     (window coordinates; window 0 is the main window), with "offset_x"/"offset_y" from the centre. */
 [[nodiscard]] Target resolve(const juce::var& target, const AnchorLookup&);
