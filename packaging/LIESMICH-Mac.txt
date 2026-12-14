@@ -85,3 +85,11 @@ Selbst bauen
 ------------
 Wer den Quellcode selbst bauen will: tools/mac/build.sh im Repository
 (braucht die Xcode Command Line Tools, CMake und Ninja).
+
+Lizenzen
+--------
+JamFoundry und Ton Tuner: GPL-3.0 oder spaeter, Quellcode unter
+https://github.com/nikh93/JamFoundry. Mitgeliefert: BYOD und Dragonfly
+Reverb (GPL-3.0), TONE3000-Plugin (MIT). Alle Lizenztexte und wo es den
+Quellcode gibt: in der App unter Contents/Resources/licenses, Datei
+QUELLCODE.txt (Rechtsklick auf JamFoundry > "Paketinhalt zeigen").

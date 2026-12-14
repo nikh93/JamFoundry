@@ -351,3 +351,10 @@ Phase 91 abgeschlossen – Tonart-Anzeige über den Spuren und Tutorial „Modal
 - Die Tonart kommt aus den Songteilen (Jam-Track, Übernehmen aus der Bibliothek); getippte Teile ohne Tonart übernehmen die des Teils davor. In sehr schmalen Fenstern ist die Anzeige ausgeblendet.
 - Geprüft unter Linux: Build, alle Unit-Tests, Dateiprüfung aller Tutorials, alle Katalog-Anker, das neue Tutorial mit --tutorial-verify, die E2E-Szenarien „modal“ (neu) und „arrangement“.
 - Nicht geprüft: Windows- und Mac-Build (macht die CI), das Tutorial mit echter Maus und Gitarre.
+
+Phase 92 abgeschlossen – Lizenz und Quellcode-Hinweise
+- JamFoundry hat eine Lizenz: GPL-3.0 oder später (Datei LICENSE im Repository, in jedem Paket unter licenses). Ton Tuner gehört dazu; JUCE ist unter der AGPLv3 genutzt, das steht dabei.
+- Neu in jedem Paket: licenses/QUELLCODE.txt nennt jedes mitgelieferte Plugin mit Version, Lizenz und Link zum Quellcode (Pflicht bei BYOD, Dragonfly und yabridge, die unter GPL-3.0 stehen).
+- Die Liesmich-Dateien für Linux und Mac haben einen Abschnitt „Lizenzen“, die Windows-Liesmich nennt die Lizenzen vollständig.
+- Der Linux-Release-Lauf bricht ab, wenn QUELLCODE.txt nicht die mitgelieferten Plugin-Versionen nennt.
+- Geprüft: Lizenztexte der festgelegten Versionen gegen die Quellen, Skript- und Workflow-Syntax. Nicht geprüft: ein Release-Lauf mit den neuen Dateien. Keine Rechtsberatung eingeholt.

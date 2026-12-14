@@ -61,3 +61,10 @@ bleiben gueltig), beim tar.gz werden die Dateien im Ordner ersetzt; danach
 startet JamFoundry neu. Dazu muss der Ordner beschreibbar sein. Fuer die
 Verbindung zu GitHub braucht es libcurl (auf Desktop-Systemen vorhanden).
 Einstellungen, Projekte, Modelle, Presets und Plugins bleiben erhalten.
+
+Lizenzen
+--------
+JamFoundry und Ton Tuner: GPL-3.0 oder spaeter, Quellcode unter
+https://github.com/nikh93/JamFoundry. Mitgeliefert: BYOD, Dragonfly Reverb
+und yabridge (GPL-3.0), TONE3000-Plugin (MIT) und FFmpeg (LGPL). Alle
+Lizenztexte und wo es den Quellcode gibt: Ordner "licenses", Datei QUELLCODE.txt.

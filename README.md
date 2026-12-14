@@ -213,8 +213,13 @@ finds the downloads by their names (`-setup.exe`, `-win64.zip`, `x86_64.AppImage
 
 ## Licences
 
-JamFoundry links the Rubber Band Library and the sound core of the setBfree tonewheel organ
-(both GPL-2.0-or-later), so builds are distributed under the GPL. Further components: JUCE, NeuralAmpModelerCore (MIT), FFmpeg (LGPL build), the TONE3000 plugin (MIT) and BYOD
-(see `licenses` in the package). The NAM_models captures are GPL-3.0.
+JamFoundry (the app and the Ton Tuner plugin) is licensed under the GNU General Public License,
+version 3 or later (GPL-3.0-or-later), see [LICENSE](LICENSE). It links the Rubber Band Library and
+the sound core of the setBfree tonewheel organ (both GPL-2.0-or-later) and uses JUCE under the
+AGPLv3, so the built programs are also subject to the AGPLv3 terms (GPL-3.0 section 13).
+Where to get the source of every bundled plugin is listed in
+[packaging/licenses/QUELLCODE.txt](packaging/licenses/QUELLCODE.txt), which goes into each package;
+update it when a plugin version changes. Further components: NeuralAmpModelerCore (MIT), FFmpeg
+(LGPL build), the TONE3000 plugin (MIT), BYOD and Dragonfly Reverb (GPL-3.0); see `licenses` in the package. The NAM_models captures are GPL-3.0.
 The TONE3000 models and IRs are bundled for personal use only; check each tone's licence before
 publishing builds — see [resources/defaults/README.md](resources/defaults/README.md).

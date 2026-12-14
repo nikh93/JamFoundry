@@ -63,6 +63,7 @@ jobs:
           # packaging/plugins/windows; Valhalla Supermassive may not be shipped) plus licences that are not downloaded.
           Copy-Item packaging/plugins/windows/* $pkg -Recurse
           Copy-Item packaging/licenses/* "$pkg/licenses"
+          Copy-Item LICENSE "$pkg/licenses/JamFoundry-GPL-3.0.txt"
           Write-Host ("::notice title=Plugins from the repository::" + ((Get-ChildItem packaging/plugins/windows -Filter '*.vst3' | ForEach-Object Name) -join ', '))
 
           # BYOD links the VC++ runtime dynamically (MSVCP140, VCRUNTIME140, VCRUNTIME140_1). Without

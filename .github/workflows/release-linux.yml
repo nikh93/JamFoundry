@@ -101,6 +101,11 @@ jobs:
           # Valhalla Supermassive is not shipped (its licence forbids it); windows-plugins stays for
           # Windows plugins a later package may carry.
           cp packaging/licenses/* "$pkg/licenses/"
+          cp LICENSE "$pkg/licenses/JamFoundry-GPL-3.0.txt"
+          # The source links in QUELLCODE.txt must name the versions bundled here (GPL source offer).
+          for v in "BYOD $BYOD" "Dragonfly Reverb $DRAGONFLY" "TONE3000-Plugin $TONE3000" "yabridge $YABRIDGE"; do
+            grep -qF "$v" packaging/licenses/QUELLCODE.txt || { echo "::error title=QUELLCODE.txt::'$v' missing - update packaging/licenses/QUELLCODE.txt"; exit 1; }
+          done
 
           # FFmpeg (LGPL, static) for AAC, Opus, MP3 export and audio from video files.
           url="$(gh api repos/BtbN/FFmpeg-Builds/releases/tags/latest --jq '.assets[] | select(.name | test("^ffmpeg-n[0-9.]+-latest-linux64-lgpl-[0-9.]+\\.tar\\.xz$")) | .browser_download_url' | sed -n 1p)"

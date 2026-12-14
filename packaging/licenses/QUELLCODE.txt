@@ -1,0 +1,43 @@
+JamFoundry - Lizenzen und Quellcode
+===================================
+
+JamFoundry
+----------
+JamFoundry (die App und das Plugin "Ton Tuner") steht unter der
+GNU General Public License, Version 3 oder spaeter (GPL-3.0-or-later),
+Text: JamFoundry-GPL-3.0.txt.
+Quellcode: https://github.com/nikh93/JamFoundry
+Den Stand einer Version gibt es dort unter "Releases" bzw. "Tags".
+
+Enthalten und im Quellcode von JamFoundry mitgeliefert (third_party):
+- JUCE: AGPLv3 (JUCE-LICENSE.md). JUCE ist unter der AGPLv3 genutzt; fuer
+  das fertige Programm gelten deshalb zusaetzlich die Bedingungen der
+  AGPLv3 (Abschnitt 13 der GPL-3.0).
+- Rubber Band Library: GPL-2.0-or-later (RubberBand-GPL.txt)
+- setBfree (Klangkern der Orgel): GPL-2.0-or-later (setBfree-GPL.txt)
+- NeuralAmpModelerCore: MIT (NeuralAmpModelerCore-MIT.txt)
+
+Mitgelieferte Plugins und Programme
+-----------------------------------
+Unveraendert mitgeliefert. Den Quellcode der jeweils mitgelieferten Version
+gibt es kostenlos hier:
+
+- BYOD 1.3.0 (ChowDSP), GPL-3.0 (BYOD-LICENSE.txt)
+  https://github.com/Chowdhury-DSP/BYOD/tree/v1.3.0
+- Dragonfly Reverb 3.2.10 (Michael Willis), GPL-3.0 (DragonflyReverb-GPL3.txt)
+  https://github.com/michaelwillis/dragonfly-reverb/tree/3.2.10
+  (Die Mac-Version wird aus genau diesem Quellcode gebaut.)
+- TONE3000-Plugin v0.0.12, MIT (TONE3000-MIT.txt)
+  https://github.com/tone-3000/tone3000-plugin/tree/v0.0.12
+- yabridge 5.1.1 (nur Linux), GPL-3.0 (yabridge-GPL3.txt)
+  https://github.com/robbert-vdh/yabridge/tree/5.1.1
+- FFmpeg (nur Windows und Linux: ffmpeg bzw. ffmpeg.exe, LGPL-Build), LGPL (FFmpeg-LICENSE.txt).
+  Die Version zeigt "ffmpeg -version".
+  Quellcode: https://github.com/FFmpeg/FFmpeg (Tag der Version),
+  Build-Skripte: https://github.com/BtbN/FFmpeg-Builds
+
+Modelle
+-------
+NAM-Modelle aus NAM_models: GPL-3.0 (NAM-Modelle-GPL-3.0.txt).
+TONE3000-Modelle (Dateien "T3K ..."): nur fuer den privaten Gebrauch.
+Mehr dazu in resources/defaults/README.md.
