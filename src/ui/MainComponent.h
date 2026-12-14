@@ -99,6 +99,16 @@ public:
         on simulated devices and writes verify.json (and a picture per goal);
         done(true) if every goal was reached by its own solution. */
     void verifyTutorial(const juce::File& folder, const juce::File& tutorialFile, std::function<void(bool)> done);
+    /** Checks and previews know the plugins as a fresh install would: one full plugin search
+        (plugins next to the app, standard folders) before the first run, then calls then. */
+    void searchPluginsForTutorialRun(std::function<void()> then);
+    /** Checks and previews: the window as large as 1440 x 900, but inside the screen's work area. */
+    void fitWindowForTutorialRun();
+    /** --tutorial-build-projects: builds the practice projects of A2-A9 (the song "Abendlicht")
+        with the app's own logic and saves each with all its files to
+        <folder>/<tutorial>/uebung/Abendlicht.tonproj; the guitar recordings are made from the
+        dry takes in media. done gets whether all went well and a report. */
+    void buildTutorialProjects(const juce::File& folder, const juce::File& media, std::function<void(bool, juce::var)> done);
 
     // juce::ApplicationCommandTarget: every keyboard shortcut is a command (see ui/shortcuts).
     juce::ApplicationCommandTarget* getNextCommandTarget() override { return nullptr; }
@@ -215,12 +225,23 @@ private:
     void setTutorialTextScale(float);
     /** Where imported tutorials live: <settings folder>/tutorials. */
     [[nodiscard]] juce::File tutorialUserFolder();
+    /** Where a tutorial's extras are put for the user: Documents/JamFoundry/Tutorial-Dateien/<author.id>.<id>
+        (with --tutorial-verify and --tutorial-preview in their output folder). */
+    [[nodiscard]] juce::File tutorialExtrasFolder(const juce::String& tutorialId);
+    /** Copies a tutorial's extras into their folder; a failure is logged and returned. */
+    juce::Result provideTutorialExtras(const tutorial::Tutorial&);
+    /** Copies the running tutorial's extras and shows one (an index into its extras) or, with -1,
+        their folder in the file manager; with --tutorial-verify and --tutorial-preview it only copies. */
+    bool showTutorialExtra(int extra);
     /** Removes an imported tutorial after asking. */
     void removeImportedTutorial(const juce::String& id);
     // The project keeps the live sound and the view (ArrangementController's session hooks).
     /** "Session": the live sound with the files of its models, the view and the arrangement's view. */
     juce::ValueTree captureProjectSession();
     void restoreProjectSession(const juce::ValueTree&);
+    /** Before a project is read: the models of its track chains, named by the library ids of
+        the computer it was saved on, get the ids they have here (found by their files). */
+    void localiseProjectModels(juce::ValueTree& project);
     /** A saved sound with its models found on this computer: by library id,
         else by the shipped file, else by the file it was saved with; what
         cannot be found is named in `missing`. */
@@ -264,7 +285,12 @@ private:
     void updateChainStrip();
     void toggleChainBlock(const juce::String& id);
     void openChainBlock(const juce::String& id, bool openWindows = true);
-    [[nodiscard]] ModelFolder modelFolder() const { return ModelFolder(modelFolderRoot); }
+    /** In --tutorial-verify and --tutorial-preview imports go next to the extras in the output folder,
+        not into the user's model folder. */
+    [[nodiscard]] ModelFolder modelFolder() const
+    {
+        return ModelFolder(tutorialExtrasRoot != juce::File() ? tutorialExtrasRoot.getSiblingFile("Modelle") : modelFolderRoot);
+    }
     void importModels(const juce::Array<juce::File>& selection, bool nam, bool loadIntoRig = true);
     void importModelFiles(bool nam, std::function<void()> done = {});
     void fillModelSelectors();
@@ -423,8 +449,13 @@ private:
     // Last: the tutorial reads everything above and goes first.
     std::unique_ptr<tutorial::TutorialManager> tutorialManager;
     bool tutorialPreviewRunning = false;
+    /** Set by --tutorial-verify and --tutorial-preview: extras go there instead of the documents folder. */
+    juce::File tutorialExtrasRoot;
+    bool tutorialRunSearchedPlugins = false;
     std::shared_ptr<juce::FileChooser> tutorialChooser;
     std::unique_ptr<tutorial::AppProbe> tutorialProbe;
+    /** The live sound as tutorials read it: with the amp card's knobs and the pedal as they are now. */
+    SoundState tutorialSound;
     std::unique_ptr<tutorial::TutorialHost> tutorialHost;
     std::unique_ptr<tutorial::UsageLog> tutorialUsage;
     std::unique_ptr<juce::DocumentWindow> handbookWindow;

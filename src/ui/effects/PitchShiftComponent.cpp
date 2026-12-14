@@ -21,8 +21,8 @@ PitchShiftComponent::PitchShiftComponent()
     semitones.setDoubleClickReturnValue(true, -12.0);
     semitones.onValueChange = [this]
     {
+        // Like every block: only the switch (in the rig its LED) turns PITCH on or off.
         current.semitones = static_cast<float>(semitones.getValue());
-        current.bypassed = false;
         publish();
     };
     mix.setRange(0.0, 100.0, 1.0);

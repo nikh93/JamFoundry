@@ -2,6 +2,7 @@
 
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -239,6 +240,13 @@ OrganEditor::OrganEditor(daw::ArrangementController& c, const juce::Uuid& id) : 
             if (child != &heading && child != &summary)
                 child->setEnabled(false);
     setSize(700, 640);
+
+    // Tutorials point at the parts of this window (Catalog: organ.*).
+    auto& anchors = tutorial::anchors();
+    anchors.add("organ.preset", preset);
+    anchors.add("organ.drawbars", full);
+    anchors.add("organ.softDrawbars", soft);
+    anchors.add("organ.rotary", rotary);
 }
 
 OrganEditor::~OrganEditor()

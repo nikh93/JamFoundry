@@ -31,7 +31,7 @@ jobs:
           submodules: recursive
 
       - name: Configure
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DJAMFOUNDRY_DEV_PLUGINS=OFF
 
       - name: Build
         run: cmake --build build --config Release --target JamFoundry JamFoundryTests TonTuner_VST3 --parallel

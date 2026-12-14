@@ -8,7 +8,7 @@ namespace nam::ui
 {
 /** Manages the VST3 plugins: search folders, imported plugin files, plugins
     hidden from the menus and the ones that failed to load. */
-class PluginManagerComponent final : public juce::Component, private juce::TableListBoxModel
+class PluginManagerComponent final : public juce::Component, public juce::FileDragAndDropTarget, private juce::TableListBoxModel
 {
 public:
     struct Host
@@ -26,6 +26,9 @@ public:
     void refresh();
     void paint(juce::Graphics&) override;
     void resized() override;
+    /** Dropped .vst3 files or bundles (an unpacked plugin is a folder) are imported like chosen ones. */
+    bool isInterestedInFileDrag(const juce::StringArray&) override;
+    void filesDropped(const juce::StringArray&, int, int) override;
 
 private:
     struct Row
@@ -50,6 +53,7 @@ private:
 
     void showRowMenu(int row);
     void importFiles();
+    void importPaths(const juce::Array<juce::File>&);
     void addFolder();
     void scan(const juce::StringArray& files, const juce::String& what);
     [[nodiscard]] juce::String fileOf(const Row&) const;

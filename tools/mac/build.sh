@@ -29,7 +29,7 @@ for tool in cmake ninja clang++; do
 done
 [ -f third_party/JUCE/CMakeLists.txt ] || git submodule update --init --recursive
 
-configure=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release)
+configure=(-S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJAMFOUNDRY_DEV_PLUGINS=OFF)
 [ -n "$archs" ] && configure+=("-DCMAKE_OSX_ARCHITECTURES=$archs")
 cmake "${configure[@]}"
 cmake --build build --target JamFoundry JamFoundryTests TonTuner_VST3 TonTuner_AU --parallel

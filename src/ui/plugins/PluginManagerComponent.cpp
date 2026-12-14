@@ -1,8 +1,10 @@
 #include "PluginManagerComponent.h"
+#include <algorithm>
 
 #include "audio/plugins/WindowsPluginBridge.h"
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -28,7 +30,7 @@ PluginManagerComponent::PluginManagerComponent(Host h) : host(std::move(h))
     }
     status.setColour(juce::Label::textColourId, Theme::subduedText());
     importButton.setButtonText(text("Plugin-Datei importieren …"));
-    importButton.setTooltip(text("Eine oder mehrere .vst3-Dateien hinzufügen, egal wo sie liegen"));
+    importButton.setTooltip(text("Eine oder mehrere .vst3-Dateien hinzufügen, egal wo sie liegen. Ein .vst3-Ordner (entpacktes Plugin) lässt sich auch einfach hierher ziehen."));
     folderButton.setButtonText(text("Ordner hinzufügen …"));
     folderButton.setTooltip(text("Einen Ordner (mit Unterordnern) bei jeder Suche nach Plugins durchsuchen"));
     rescanButton.setButtonText(text("Alle neu suchen"));
@@ -41,6 +43,12 @@ PluginManagerComponent::PluginManagerComponent(Host h) : host(std::move(h))
     importButton.onClick = [this] { importFiles(); };
     folderButton.onClick = [this] { addFolder(); };
     rescanButton.onClick = [this] { scan({}, text("Alle Plugins")); };
+    auto& anchors = tutorial::anchors();
+    anchors.add("plugins.manager", *this);
+    anchors.add("plugins.import", importButton);
+    anchors.add("plugins.addFolder", folderButton);
+    anchors.add("plugins.rescan", rescanButton);
+    anchors.add("plugins.list", table);
 
     folderList.setModel(&folders);
     folderList.setRowHeight(22);
@@ -394,18 +402,48 @@ void PluginManagerComponent::importFiles()
     chooser->launchAsync(flags,
                          [self](const juce::FileChooser& fc)
     {
-        if (self == nullptr || fc.getResults().isEmpty())
-            return;
-        juce::StringArray added;
-        for (const auto& chosen : fc.getResults())
+        if (self != nullptr)
+            self->importPaths(fc.getResults());
+    });
+}
+
+void PluginManagerComponent::importPaths(const juce::Array<juce::File>& chosen)
+{
+    juce::StringArray added;
+    for (const auto& file : chosen)
+        if (file != juce::File())
         {
-            const auto bundle = PluginCatalog::bundleOf(chosen).getFullPathName();
-            self->host.catalog().files.addIfNotAlreadyThere(bundle);
+            const auto bundle = PluginCatalog::bundleOf(file).getFullPathName();
+            host.catalog().files.addIfNotAlreadyThere(bundle);
             added.addIfNotAlreadyThere(bundle);
         }
-        self->host.changed();
-        self->scan(added, added.size() == 1 ? juce::File(added[0]).getFileNameWithoutExtension() : juce::String(added.size()) + text(" Dateien"));
-    });
+    if (added.isEmpty())
+        return;
+    host.changed();
+    scan(added, added.size() == 1 ? juce::File(added[0]).getFileNameWithoutExtension() : juce::String(added.size()) + text(" Dateien"));
+}
+
+namespace
+{
+/** A dropped path that is a plugin: a .vst3 file or bundle, or something inside a bundle. */
+bool isPluginPath(const juce::File& file)
+{
+    return file.hasFileExtension("vst3") || PluginCatalog::bundleOf(file) != file;
+}
+} // namespace
+
+bool PluginManagerComponent::isInterestedInFileDrag(const juce::StringArray& files)
+{
+    return std::any_of(files.begin(), files.end(), [](const juce::String& path) { return isPluginPath(juce::File(path)); });
+}
+
+void PluginManagerComponent::filesDropped(const juce::StringArray& files, int, int)
+{
+    juce::Array<juce::File> plugins;
+    for (const auto& path : files)
+        if (isPluginPath(juce::File(path)))
+            plugins.add(juce::File(path));
+    importPaths(plugins);
 }
 
 void PluginManagerComponent::addFolder()

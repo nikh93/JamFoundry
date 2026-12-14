@@ -35,6 +35,8 @@ public:
     void setTrackHeight(int height);
     [[nodiscard]] int trackHeight() const noexcept { return laneHeight; }
     void setScrollY(int value);
+    /** Scrolls the lanes as little as needed to show the whole lane of this track. */
+    void revealTrack(int track);
     [[nodiscard]] int scrollY() const noexcept { return verticalOffset; }
     void setViewStart(double sample);
     [[nodiscard]] double viewStart() const noexcept { return firstSample; }

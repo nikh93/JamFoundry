@@ -251,7 +251,7 @@ Während des Exports ersetzt ein Fortschrittsbalken die Buttons Import/Export (b
 - Ein Projekt ist ein Ordner mit `Name.tonproj` (XML) und dem Unterordner `Audio/` für Aufnahmen und extrahierte Audiodateien. Importierte WAV- und FLAC-Dateien außerhalb des Projekts werden dort abgespielt, wo sie liegen.
 - Das Projekt speichert alle Spuren so, wie sie sind (Clips, Takes, Fades, Mixer, Sends, Spur-Effekte, Instrumente, Drum- und Jam-Track-Einstellungen), dazu Tempo, Loop, Akkorde, Songteile und Export-Bereich.
 - **Der Live-Sound gehört zum Projekt:** Amp, Box, Klangregelung und die ganze Signalkette mit ihren Effekten und Plugins. Öffnet man ein Projekt, lädt es den Sound, mit dem es gespeichert wurde. Ändert man den Sound, hat das Projekt ungespeicherte Änderungen (• am Projektnamen). Ein Projekt aus einer älteren Version ohne Sound lässt den aktuellen Sound stehen.
-  - Mitgelieferte Amp-Modelle und Boxen findet ein Projekt auch auf einem anderen Rechner wieder. Fehlt ein eigenes Modell, sagt die Statuszeile welches.
+  - Mitgelieferte Amp-Modelle und Boxen findet ein Projekt auch auf einem anderen Rechner wieder, im Live-Sound wie in den Spur-Effekten und im Sound von Aufnahmen (zum Auftauen). Fehlt ein eigenes Modell, sagt die Statuszeile welches.
   - VST3-Plugins findet es auch dann wieder, wenn sie auf dem anderen Rechner in einem anderen Ordner lagen – auch zwischen Windows, Linux und Mac: über die Kennung des Plugins, sonst über Name und Hersteller. Das gleiche Plugin muss installiert sein.
 - Mit dem Projekt gespeichert werden auch Abspielposition, Zoom, Scrollposition, Spurhöhe, Raster und die ausgewählte Spur. Beim Öffnen kommen sie zurück; ein älteres Projekt wird wie bisher ganz gezeigt.
 - **Projekt → Speichern / Speichern unter / Öffnen / Neues Projekt.** Bei „Speichern unter“ werden die Dateien aus `Audio/` mitkopiert. Ein neues Projekt behält den aktuellen Sound.
@@ -276,7 +276,7 @@ Die Leiste über dem Lineal hat zwei Zeilen: oben die **SONGTEILE**, darunter di
 
 Rechtsklick in die Akkordleiste → **Akkordfolgen-Editor & Bibliothek …** (oder Klick auf „AKKORDE · Editor …“ links). Der Editor arbeitet mit den **Songteilen** der Leiste: eine Folge über einen Taktbereich, die dort wiederholt wird – z. B. „Strophe“ Takt 1–8 und „Refrain“ Takt 9–16. So muss man nichts doppelt eintippen.
 
-- **Songteile** (links): *+ Songteil*, *Duplizieren* (gleiche Folge direkt dahinter, z. B. die zweite Strophe), *Löschen*. Für den markierten Abschnitt: Name, *Ab Takt*, *Takte* und die **Folge** als Akkordnamen, z. B. `Am | F | C G/H | Dm7 G`. Takte werden mit `|` getrennt, zwei Akkorde in einem Takt sind halbe Takte, `%` wiederholt den Takt davor, `-` ist eine Pause. Unbekannte Akkordnamen werden sofort rot angezeigt.
+- **Songteile** (links): *+ Songteil* (hinter den letzten Teil und hinter Akkorde, die schon in der Leiste stehen – ein getipptes Intro bleibt), *Duplizieren* (gleiche Folge direkt dahinter, z. B. die zweite Strophe), *Löschen*. Für den markierten Abschnitt: Name, *Ab Takt*, *Takte* und die **Folge** als Akkordnamen, z. B. `Am | F | C G/H | Dm7 G`. Takte werden mit `|` getrennt, zwei Akkorde in einem Takt sind halbe Takte, `%` wiederholt den Takt davor, `-` ist eine Pause. Unbekannte Akkordnamen werden sofort rot angezeigt.
 - **Bibliothek** (rechts): **Grundton** und **Tonart** wählen – Ionisch (Dur), Dorisch, Phrygisch, Lydisch, Mixolydisch, Äolisch (Moll), Lokrisch, Harmonisch Moll, Melodisch Moll. Die Liste zeigt jede Folge als **Stufen** (z. B. `i | bVI | bIII | bVII`) und darunter als Akkorde in der gewählten Tonart (`Am | F | C | G`). Filter nach Länge (2, 4, 8, 12, 16 Takte) oder nur Kadenzen. Doppelklick oder *← In Songteil übernehmen* schreibt die Folge in den markierten Teil.
 - **Stufen-Schreibweise:** bezogen auf die Dur-Tonleiter wie in Pop und Jazz üblich – Großbuchstaben Dur, Kleinbuchstaben Moll, ° vermindert, ø halbvermindert, + übermäßig, b/# erniedrigt/erhöht. Also z. B. `bVII` in Mixolydisch und Moll, `II` in Lydisch, `bII` in Phrygisch, `V7` in harmonisch Moll, `i(maj7)` in melodisch Moll.
 - **Jede Änderung gilt sofort** und steht gleich in der Akkordleiste (je ein Schritt für Rückgängig; getippter Text mit Enter oder beim Verlassen des Felds). Einen Knopf zum Schreiben gibt es nicht mehr. Was in der Leiste verschoben oder rückgängig gemacht wird, zeigt der offene Editor ebenfalls. Akkorde, die in einem unveränderten Teil von Hand überschrieben wurden, bleiben stehen. Verknüpfte Begleitspuren ziehen sofort mit.
@@ -300,7 +300,7 @@ Rechtsklick in die Akkordleiste → **Akkordfolgen-Editor & Bibliothek …** (od
 
 Rechtsklick auf den Kopf einer Drum-Spur (oder in ihre Spur) → **Drum-Arrangement: Editor & Groove-Bibliothek …**, oder der Knopf **Drum-Arrangement …** oben im Drumcomputer – das Gegenstück zum Akkordfolgen-Editor.
 
-- **Abschnitte** (links): ein Groove über einen Taktbereich, z. B. „Strophe“ Takt 1–8 mit *Rock: Standard*. Dazu ein **Fill** (*Nur im letzten Takt*, *alle 2/4/8 Takte* oder *Kein Fill*) und **Crash am Anfang** (der erste Takt bekommt ein Crash-Becken). *Duplizieren* setzt denselben Teil direkt dahinter. Groove „(Pause)“ lässt den Bereich leer.
+- **Abschnitte** (links): ein Groove über einen Taktbereich, z. B. „Strophe“ Takt 1–8 mit *Rock: Standard*. Dazu ein **Fill** (*Nur im letzten Takt*, *alle 2/4/8 Takte* oder *Kein Fill*; die Auswahl ist ausgegraut, solange der Abschnitt kein Fill-Pattern hat) und **Crash am Anfang** (der erste Takt bekommt ein Crash-Becken). *Duplizieren* setzt denselben Teil direkt dahinter. Groove „(Pause)“ lässt den Bereich leer.
 - **Groove-Bibliothek** (rechts): 14 Stile – Rock, Pop, Funk, Disco/House, Hip-Hop, Metal, Blues/Shuffle, Jazz, Reggae, Latin, Punk, Country, Ballade sowie 3/4 & 6/8 – mit je mehreren Grooves und Fills, angezeigt als kleines Step-Raster mit typischem Tempo und Swing. Es erscheinen nur Patterns, die zur Taktart des Songs passen (4/4: 16 Sechzehntel, 3/4 und 6/8: 12). *← Als Groove* / *← Als Fill* oder Doppelklick übernimmt in den markierten Abschnitt; die Patterns landen im Drumcomputer der Spur und lassen sich dort weiter bearbeiten.
 - **Neu würfeln …** (unten) öffnet **Stil ändern** für diese Drum-Spur: anderer Groove-Stil oder **Andere Variante würfeln** (andere Grooves und Fills desselben Stils); **Übernehmen** spielt die vorhandene Spur neu ein, keine zweite entsteht.
 - **Das Schlagzeug folgt den Songteilen:** Eine erzeugte Drum-Spur trägt das Schild **SONGTEILE** und zieht von selbst mit, wenn Songteile verschoben, verlängert, gelöscht oder in der Dynamik geändert werden oder sich Tempo und Taktart ändern – genau wie die Begleitspuren den Akkorden folgen. Stil und Variante bleiben dabei. Wer Abschnitte in diesem Editor oder Clips von Hand ändert, löst die Verknüpfung (das Schild verschwindet); Rechtsklick auf den Spurkopf → **Wieder den Songteilen folgen** stellt sie her, **Von den Songteilen lösen** trennt sie bewusst.
@@ -473,6 +473,7 @@ Für JDrummer oder jedes andere VST3-Drum-Instrument gibt es einen eigenen Test,
 **PITCH** im Live-Rig (neben GRAPHIC EQ) und der Pitch-Bereich im Spur-Effektfenster transponieren das Live-Signal mit der Rubber Band Library, z. B. **eine Oktave tiefer** (Schnellwahl −24, −12, −7, −5, +5, +7, +12).
 
 - Die Stufe sitzt am Anfang der Kette, vor Drive und NAM-Amp, wie ein Pitch-Pedal vor dem Verstärker.
+- Eingeschaltet wird sie wie jeder Block an ihrer Leuchte (im Spur-Effektfenster am Schalter **PITCH**); Halbtöne oder Schnellwahl einstellen schaltet sie nicht ein.
 - Einstellbar sind **Mix** (Original ↔ transponiert), **Formanten erhalten** und der Modus.
 - **Modus** wählbar wie bei jedem Intervall: **Niedrige Latenz (R2)**, **Hohe Qualität (R3)** und, nur bei genau −12, zusätzlich **Analog-Oktaver (Flip-Flop, 0 ms)**. Steht der Analog-Oktaver auf einem anderen Intervall, läuft dort Rubber Band mit niedriger Latenz, und die Infozeile sagt es.
   - Analog-Oktaver: Nachbau klassischer Oktavpedale (Flip-Flop-Teiler). Das Signal wird auf den Grundton gefiltert, ein Schmitt-Trigger macht daraus ein Rechteck, ein Flip-Flop teilt es durch zwei. Das Ergebnis folgt der Anschlagsdynamik und wird über ein Tonfilter abgerundet.
@@ -491,6 +492,47 @@ Für JDrummer oder jedes andere VST3-Drum-Instrument gibt es einen eigenen Test,
 Im Live-Rig über den Block **GRAPHIC EQ** der Signalkette (wird mit Sounds/A-B gespeichert); seine Regler erscheinen rechts neben der Amp-Karte, sobald der Block angeklickt ist – im Live-Rig wie im FX-Fenster der Spur.
 Er sitzt in der Kette nach dem Amp-EQ und vor Kompressor (Stellung „nach Amp“), Auto-Wah, Chorus, Delay und Reverb.
 Technisch sind es konstant-Q-RBJ-Peaking-Filter aus JUCEs `dsp::IIR::ArrayCoefficients`, die ohne Speicherallokation auskommen und damit echtzeitsicher sind.
+
+## VST3-Plugins im RIG <!-- id: vst3-plugins -->
+
+Ein VST3-Plugin ist ein Effekt oder Instrument eines anderen Herstellers als Datei; die Kette im RIG nimmt es wie einen eingebauten Block auf. JamFoundry bringt einige mit: **Ton Tuner** (Stimmgerät), **ValhallaSupermassive** (Hall und Delay) und **BYOD** (Verzerrer).
+- **Einsetzen:** **+** am Ende der Kette → **Effekt / Audio → MIDI** → Plugin; es sitzt dann hinter dem Amp, **Ziehen** verschiebt es. **Neben die Kette:** Der Effekt hört die Gitarre, liegt aber nicht im Klang (z. B. das Stimmgerät). **Instrument:** ein Synth oder Sampler, der auf MIDI-Noten wartet; Instrumente kommen immer neben die Kette.
+- **Bedienen:** Ein Klick auf den Block öffnet das Fenster des Plugins, die Leuchte schaltet es ein und aus, Rechtsklick verbindet, verschiebt oder entfernt.
+- **Plugin-Verwaltung** (**+** → *Plugins verwalten / importieren …* oder **Einstellungen**, Reiter **Plugins**): alle bekannten Plugins mit Hersteller, Art und Datei. **Plugin-Datei importieren …** oder einen entpackten Ordner `Name.vst3` auf die Liste ziehen; **Ordner hinzufügen …** für einen eigenen Suchordner; **Alle neu suchen** nach einer Installation. Der Haken **Menü** blendet ein Plugin im **+** aus.
+- **Wo die App von selbst sucht:** neben dem Programm (`plugins`), `C:\Program Files\Common Files\VST3` und `Dokumente\VST3` (Linux: `~/.vst3`, `/usr/lib/vst3`). Ein Plugin wird immer dort geladen, wo es liegt: Entpacken an einen Ort, der bleibt.
+- **Stolperfallen:** Nur **VST3** lädt (keine DLL von VST2, kein CLAP, AAX, AU). 32-Bit-Plugins laden nicht. Was beim Prüfen abstürzt oder hängt, steht rot oben in der Liste mit Grund; die App läuft weiter, weil jedes Plugin in einem eigenen Prozess geprüft wird.
+- **Sicher laden:** nur beim Hersteller, nie „Cracks“ bezahlter Plugins. Ein gespeicherter Sound merkt sich seine Plugins, enthält sie aber nicht: Wer ihn bekommt, braucht dieselben Plugins; fehlende stehen gestrichelt als „nicht geladen“ in der Kette.
+
+**Suchbegriffe:** Name des Plugins und „download“; für eine Art Effekt „free reverb VST3“, „free compressor plugin“, „best free guitar VST plugins“; Instrumente heißen oft „VSTi“. Linux: Name und „Linux VST3“, sonst die Windows-Fassung über yabridge.
+
+## Neue Amps und Boxen (Bibliothek) <!-- id: neue-amps-und-boxen -->
+
+Der Reiter **BIBLIOTHEK** hat zwei Listen: links die **NAM-BIBLIOTHEK** mit den Amp-Modellen, rechts die **IR-BIBLIOTHEK** mit den Boxen.
+- Ein **NAM-Modell** (`.nam`) ist die Aufnahme eines echten Amps oder Pedals (Neural Amp Modeler). Im Netz heißt es auch *capture* oder *profile*.
+- Eine **IR** (Impulse Response, `.wav`) ist der Klang einer Box mit Mikrofon. Ein Amp-Modell ohne Box klingt kratzig; erst die IR macht daraus einen Gitarrenlautsprecher.
+- **Importieren:** Dateien oder einen ganzen Ordner auf eine Liste ziehen, oder **NAM importieren** bzw. **IR importieren** → **Dateien importieren …** oder **Ordner importieren …**. Ein Ordner wird nach `.nam` und `.wav` aufgeteilt, Unterordner eingeschlossen. Ein heruntergeladenes ZIP-Paket vorher entpacken. Die App kopiert jede Datei in den Modellordner (`Dokumente\JamFoundry\Modelle`), lädt das erste neue Modell und die erste neue Box sofort ins RIG und markiert sie in der Liste.
+- **Ordnen:** **Umbenennen** gibt dem markierten Eintrag einen Anzeigenamen, **Tags** Suchwörter (durch Komma getrennt). Die Datei bleibt, wie sie ist.
+- **Suchen:** Das Suchfeld über jeder Liste findet Name, Tag und Dateiname; mehrere Wörter müssen alle passen. **Esc** leert es.
+- **Fehlende Dateien:** Wurde eine Datei verschoben oder gelöscht, steht ihr Eintrag als fehlend in der Liste; **Neu verknüpfen** zeigt ihm die Datei wieder.
+- **Im RIG:** Importierte Modelle stehen in der Auswahl des Amps unter **Eigene Modelle**, Boxen in der Auswahl **BOX / IR**. Ein Klick auf einen Eintrag der Bibliothek lädt ihn ebenfalls.
+
+### Suchbegriffe für Modelle und Boxen <!-- id: suchbegriffe-modelle-und-boxen -->
+
+| Man sucht | Suchbegriffe | Gut zu wissen |
+|---|---|---|
+| Amp-Modelle | „NAM model“, „NAM capture“, „NAM profile“, „amp head capture“, dazu der Amp: „JCM800 NAM capture“, „5150 NAM“ | *Capture* und *profile* meinen dasselbe wie Modell; die Datei endet auf `.nam`. |
+| Die große Sammlung | „TONE3000“ (früher „ToneHunt“) | Größte freie Sammlung für NAM-Modelle und IRs. Format „NAM“ oder „IR“ wählen, dann die Art: „Amp Head“ (nur Amp), „Amp + Cab“ (mit Box), „Pedal“, „Cabinet“ (Boxen-IRs). Zum Herunterladen braucht man ggf. ein kostenloses Konto. |
+| Pedale | „NAM pedal capture“, „overdrive NAM“, „Tube Screamer NAM“, „boost capture“ | Gehören in den Block **NAM-PEDAL** vor dem Amp; dort lädt man sie auch (Auswahl „Pedal-Modell importieren (.nam)“). |
+| Fertige Rigs | „NAM amp + cab“, „NAM full rig“, „full rig capture“ | Die Box ist schon enthalten (TONE3000: „Amp + Cab“, älter „Full Rig“): im RIG die Box ausschalten. |
+| Boxen | „cabinet IR“, „guitar cab impulse response“, „free cab IR“, „free guitar IR pack“ | IR = Impulse Response; gebraucht wird eine `.wav`. |
+| Bestimmte Boxen | Box, Lautsprecher, Mikrofon: „Marshall 1960 4x12 V30 IR“, „Greenback IR“, „SM57 IR“ | So sind IRs benannt: Bauart (1x12, 2x12, 4x12), Lautsprecher (V30, Greenback), Mikrofon (SM57, R121) und oft die Mikrofonposition (cap, edge). |
+| Zum Ausprobieren | „best free guitar IRs“, „best free NAM captures“, „NAM starter“ | Listen und Pakete für den Anfang. |
+
+Worauf man achten sollte:
+- **Was nicht geht:** Modelle enden auf `.nam`, Boxen auf `.wav`. Dateien anderer Systeme (Kemper, ToneX, Quad Cortex, AIDA-X mit `.json`) sind keine NAM-Modelle und lassen sich weder importieren noch umwandeln.
+- **Wörter in Dateinamen:** „DI“, „no cab“, „amp only“ oder „Amp Head“ heißt ohne Box: eine IR dazu wählen. „A2“ ist die neue Modellgeneration (seit 2026), „A1“ die ältere; beide sind `.nam`-Dateien, und JamFoundry lädt beide. Ältere Modelle tragen ihre Größe im Namen: „standard“, „lite“, „feather“, „nano“ (kleiner klingt etwas einfacher und braucht weniger Rechenleistung). Eine A2-Datei enthält „Full“ und „Lite“ zugleich.
+- **IRs:** Üblich ist eine Mono-`.wav` mit 44,1 oder 48 kHz; JamFoundry passt die Abtastrate selbst an. Hat ein Paket mehrere Fassungen: 48 kHz, Mono, die längere.
+- **Rechte:** Die meisten Modelle und IRs darfst du frei benutzen, auch für Aufnahmen, die du veröffentlichst. Die Datei selbst weiterzugeben ist meist nicht erlaubt. Im Zweifel steht die Lizenz auf der Seite der Datei (auf TONE3000 im Feld „License“).
 
 ## Tutorial <!-- id: tutorial -->
 

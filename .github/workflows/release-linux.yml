@@ -43,7 +43,7 @@ jobs:
             libgl1-mesa-dev libcurl4-openssl-dev xvfb p7zip-full file desktop-file-utils
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJAMFOUNDRY_DEV_PLUGINS=OFF
 
       - name: Build
         run: |

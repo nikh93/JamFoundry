@@ -1,0 +1,239 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "akkorde",
+  "description": "Ein Lied ist eine Folge von Akkorden in Teilen. Du schreibst Akkorde und Songteile auf und bekommst ein Lead-Sheet, nach dem später die Band spielt.",
+  "minutes": 10,
+  "difficulty": "beginner",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Dein Song in Akkorden",
+  "chapter": "Song und Band",
+  "order": 50,
+  "after": [ "jamfoundry.erster-loop" ],
+  "offer": "never",
+  "intro": "Über den Spuren steht die AKKORDE-Zeile: pro Takt ein Akkord, darüber die Songteile. Hier schreibst du das Lied „Abendlicht“ auf, mit Intro, Strophe und Refrain.\n\n- Du brauchst: nur die App, keine Gitarre. Vorschlag: G, D, Em und C; eigene Akkorde gehen genauso.\n- Du übst in einem fast leeren Übungsprojekt (Tempo 96); dein Projekt und dein Sound bleiben, wie sie sind.",
+  "outro": "„Abendlicht“ steht jetzt auf dem Papier: Akkorde im Intro, eine Strophe aus der Bibliothek, ein Refrain mit eigener Folge, und der Loop liegt auf einem Songteil. Du kannst Akkorde direkt tippen, ganze Teile im Editor anlegen und einzelne Teile zum Üben schleifen lassen.\n\nAls Nächstes, in **Deine Band**, spielt eine Band genau das.",
+  "practice": {
+    "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" },
+    "sound": { "from": "project" }
+  },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "zeile",
+      "title": "Vier Akkorde ins Intro schreiben",
+      "text": "Akkorde stehen an Takten, nicht an Sekunden. Schreib in die ersten vier Takte der **AKKORDE**-Zeile je einen Akkord, zum Beispiel G, D, Em und C: Das wird dein Intro.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die **AKKORDE**-Zeile liegt über dem Takt-Lineal, direkt über den Spuren.",
+        "Ein Klick in einen Takt öffnet ein kleines Feld. **Tab** übernimmt und springt in den nächsten Takt, **Enter** schließt ab.",
+        "Klick in Takt 1 der **AKKORDE**-Zeile, tipp **G**, **Tab**, **D**, **Tab**, **Em**, **Tab**, **C** und **Enter**."
+      ],
+      "done": { "type": "increased", "query": { "id": "chords.count" }, "atLeast": 4 },
+      "steps": [
+        {
+          "anchor": { "id": "chords.bar", "bar": "1" },
+          "say": "Klick in Takt 1 und tipp einen Akkord, z. B. G.",
+          "advance": { "on": "condition", "until": { "type": "increased", "query": { "id": "chords.count" }, "atLeast": 1 } }
+        },
+        {
+          "anchor": { "id": "chords.bar", "bar": "2" },
+          "say": "Mit Tab weiter: D, Em, C, dann Enter.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "tab", "ctrl": false, "shift": false, "alt": false } ],
+      "reached": "Dein Intro steht: Jeder Akkord sitzt auf seinem Takt.",
+      "manual": { "section": "akkorde-lead-sheet" },
+      "solution": [
+        { "do": "click", "anchor": { "id": "chords.bar", "bar": "1" } },
+        { "do": "type", "anchor": { "id": "chords.bar", "bar": "1" }, "text": "G", "enter": true },
+        { "do": "click", "anchor": { "id": "chords.bar", "bar": "2" } },
+        { "do": "type", "anchor": { "id": "chords.bar", "bar": "2" }, "text": "D", "enter": true },
+        { "do": "click", "anchor": { "id": "chords.bar", "bar": "3" } },
+        { "do": "type", "anchor": { "id": "chords.bar", "bar": "3" }, "text": "Em", "enter": true },
+        { "do": "click", "anchor": { "id": "chords.bar", "bar": "4" } },
+        { "do": "type", "anchor": { "id": "chords.bar", "bar": "4" }, "text": "C", "enter": true }
+      ]
+    },
+    {
+      "id": "strophe",
+      "title": "Eine Folge als Strophe übernehmen",
+      "text": "Ganze Songteile schreibst du im Akkordfolgen-Editor; seine Bibliothek hat fertige Folgen zum Start. Leg einen Songteil „Strophe“ ab Takt 5 an und übernimm eine Folge aus der Bibliothek.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Den Editor öffnest du links in der **AKKORDE**-Zeile mit **Editor …** oder per Rechtsklick in die Zeile.",
+        "Links legst du mit **+ Songteil** einen Teil an und gibst ihm Namen und **Ab Takt**. Rechts stellst du **Grundton** und **Tonart** der Bibliothek ein und wählst eine Folge.",
+        "**+ Songteil**, Name **Strophe**, **Ab Takt** 5. Rechts **Grundton** G, **Tonart** **Ionisch (Dur)**, die Folge **Pop-Klassiker (Axis)** anklicken und **← In Songteil übernehmen**."
+      ],
+      "done": { "type": "compare", "query": { "id": "section.filled", "name": "Strophe" }, "op": "eq", "value": true },
+      "steps": [
+        {
+          "anchor": { "id": "progression.add" },
+          "say": "Leg mit „+ Songteil“ einen neuen Teil an.",
+          "advance": { "on": "condition", "until": { "type": "increased", "query": { "id": "sections.count" }, "atLeast": 1 } },
+          "skipIf": { "type": "compare", "query": { "id": "section.exists", "name": "Strophe" }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "progression.name" },
+          "say": "Nenn ihn Strophe und drück Enter.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "section.exists", "name": "Strophe" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "section.exists", "name": "Strophe" }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "progression.from" },
+          "say": "Ab Takt 5: Dein Intro bleibt stehen.",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "progression.key" },
+          "say": "Bibliothek: Grundton G, Tonart Ionisch (Dur).",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "progression.library" },
+          "say": "Wähl eine Folge, z. B. Pop-Klassiker (Axis).",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "progression.take" },
+          "say": "Übernehmen: Die Folge landet in der Strophe.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Die Strophe hat ihre Folge; in der AKKORDE-Zeile steht sie schon in jedem ihrer Takte.",
+      "manual": { "section": "akkordfolgen-editor-und-bibliothek" },
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "progressionEditor" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "progression.add" } },
+        { "do": "set", "anchor": { "id": "progression.from" }, "value": 5 },
+        { "do": "type", "anchor": { "id": "progression.name" }, "text": "Strophe", "enter": true },
+        { "do": "select", "anchor": { "id": "progression.key" }, "item": "G" },
+        { "do": "select", "anchor": { "id": "progression.mode" }, "item": "Ionisch (Dur)" },
+        { "do": "click", "anchor": { "id": "progression.take" } }
+      ]
+    },
+    {
+      "id": "refrain",
+      "title": "Einen Refrain mit eigener Folge anlegen",
+      "text": "Songteile gliedern das Lied, und ein Refrain klingt anders als die Strophe. Leg dahinter einen Teil „Refrain“ an und gib ihm eine andere Folge, getippt oder aus der Bibliothek.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Ein neuer Songteil kommt im Editor von selbst hinter den letzten.",
+        "Die **Folge** kannst du auch tippen: Takte trennst du mit **|**, zwei Akkorde in einem Takt sind halbe Takte.",
+        "**+ Songteil**, Name **Refrain**, bei **Folge** zum Beispiel **C | D | G | Em** tippen und **Enter**. Mit **Takte** 8 läuft die Folge zweimal."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "section.filled", "name": "Refrain" }, "op": "eq", "value": true },
+          { "type": "compare", "query": { "id": "sections.progressions" }, "op": "ge", "value": 2 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "progression.add" },
+          "say": "Noch ein Songteil: Er kommt hinter die Strophe.",
+          "advance": { "on": "condition", "until": { "type": "increased", "query": { "id": "sections.count" }, "atLeast": 1 } },
+          "skipIf": { "type": "compare", "query": { "id": "section.exists", "name": "Refrain" }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "progression.name" },
+          "say": "Nenn ihn Refrain und drück Enter.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "section.exists", "name": "Refrain" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "section.exists", "name": "Refrain" }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "progression.text" },
+          "say": "Tipp eine Folge, z. B. C | D | G | Em, dann Enter.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Dein Lied hat jetzt zwei Teile mit verschiedenen Folgen: Strophe und Refrain.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "progression.add" } },
+        { "do": "type", "anchor": { "id": "progression.name" }, "text": "Refrain", "enter": true },
+        { "do": "type", "anchor": { "id": "progression.text" }, "text": "C | D | G | Em", "enter": true }
+      ]
+    },
+    {
+      "id": "loop",
+      "title": "Einen Songteil im Loop abspielen",
+      "text": "Songteile sind Sprungmarken zum Üben. Leg den Loop auf einen Teil und spiel ab: Die Wiedergabe kehrt am Ende des Teils an seinen Anfang zurück, und du kannst die Akkorde mitlesen.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Den Editor brauchst du jetzt nicht mehr: **Schließen**. Der Loop wird in der Loop-Spur über dem Takt-Lineal gesetzt.",
+        "Ein Doppelklick in die Loop-Spur legt den Loop genau auf den Songteil darunter.",
+        "Doppelklick in die Loop-Spur über der **Strophe**, dann **Play** oder die **Leertaste**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "transport.loopSection" }, "op": "ne", "value": "" },
+          { "type": "event", "event": { "id": "transport.started" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "before": [ { "id": "closeWindow", "window": "progressionEditor" } ],
+          "anchor": { "id": "loopLane.section", "name": "Strophe" },
+          "say": "Doppelklick hier legt den Loop auf die Strophe.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "transport.loopSection" }, "op": "ne", "value": "" } },
+          "skipIf": { "type": "compare", "query": { "id": "transport.loopSection" }, "op": "ne", "value": "" }
+        },
+        {
+          "anchor": { "id": "arrangement.play" },
+          "say": "Und abspielen: Play oder Leertaste.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "space", "ctrl": false, "shift": false, "alt": false } ],
+      "reached": "Der Loop liegt auf dem Songteil: Am Ende springt die Wiedergabe an seinen Anfang zurück.",
+      "manual": { "section": "loop" },
+      "solution": [
+        { "do": "action", "action": { "id": "closeWindow", "window": "progressionEditor" } },
+        { "do": "wait", "ms": 500 },
+        { "do": "doubleClick", "anchor": { "id": "loopLane.section", "name": "Strophe" } },
+        { "do": "click", "anchor": { "id": "arrangement.play" } },
+        { "do": "wait", "ms": 600 }
+      ]
+    },
+    {
+      "id": "tempo",
+      "title": "Extra: Tempo oder Taktart ändern",
+      "text": "Weil Akkorde an Takten hängen, wandern sie mit, wenn sich Tempo oder Taktart ändern. Stell ein anderes Tempo oder eine andere Taktart ein und sieh, dass alles auf seinem Takt bleibt.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Tempo und Taktart stehen in der Transportleiste neben dem Display.",
+        "Klick auf das **Tempo**, tipp zum Beispiel **100** und drück **Enter**. Für die Taktart klickst du auf **4/4**."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "changed", "query": { "id": "transport.tempo" } },
+          { "type": "changed", "query": { "id": "transport.signature" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.tempo" },
+          "say": "Tipp ein anderes Tempo, z. B. 100, und Enter.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Das Lied läuft jetzt in einem anderen Takt oder Tempo, und jeder Akkord ist auf seinem Takt geblieben.",
+      "solution": [
+        { "do": "type", "anchor": { "id": "arrangement.tempo" }, "text": "100", "enter": true }
+      ]
+    }
+  ]
+}

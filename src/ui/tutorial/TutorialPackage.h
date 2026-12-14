@@ -118,6 +118,11 @@ juce::Result installPackage(const Package&, const juce::File& userFolder);
     straight into the user folder together with its translations. */
 juce::Result removeInstalled(const juce::File& tutorialFile, const juce::File& userFolder);
 
+/** Puts a tutorial's extras (the files the user imports himself) into `folder`, each under its
+    file name; a file already there with the same content is left alone. Returns the files in
+    the folder in the order of Tutorial::extras, or the reason it failed. */
+juce::Result provideExtras(const Tutorial&, const juce::File& folder, juce::Array<juce::File>* provided = nullptr);
+
 /** A package's diagnostics as JSON, as checkReport does for a file:
     { "file", "id", "valid", "files": [...], "diagnostics": [...] }. */
 [[nodiscard]] juce::var packageReport(const juce::File& source, const Package&);

@@ -31,6 +31,13 @@ public:
     void setSelectedFactory(int index);
     [[nodiscard]] int getSelectedFactory() const noexcept { return selectedFactory; }
     void showSelectorPopup() { presetSelector.showPopup(); }
+    /** The menu of the "…" button (save as, rename, delete). */
+    void showMenu() { showMoreMenu(); }
+    // The controls, e.g. for tutorials to point at.
+    [[nodiscard]] juce::Component& selector() noexcept { return presetSelector; }
+    [[nodiscard]] juce::Component& saveControl() noexcept { return saveButton; }
+    [[nodiscard]] juce::Component& menuControl() noexcept { return moreButton; }
+    [[nodiscard]] juce::Component& abControl(bool a) noexcept { return a ? aButton : bButton; }
     [[nodiscard]] juce::Uuid getSelectedPreset() const noexcept { return selectedPreset; }
 
     void setUsingA(bool shouldUseA, juce::NotificationType notification = juce::dontSendNotification);

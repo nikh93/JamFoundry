@@ -12,20 +12,20 @@ Die Signalkette oben im Rig (und im Spur-Effekt-Fenster jeder Arrangement-Spur) 
 
 - **Punkt** (LED) im Block: an/aus – der einzige Schalter. **Klick** auf den Block: Seine Einstellungen erscheinen rechts neben der Amp-Karte (immer nur ein Block), bei VST3-Plugins und dem NAM-Pedal öffnet sich deren Fenster. Die Bedienhinweise zur Kette stehen im Tooltip des **?** oben rechts in der Karte.
 - **Ziehen:** Block an eine andere Stelle der Kette schieben. Plugins lassen sich auch in die untere Reihe ziehen.
-- **+** am Ende einer Reihe: VST3-Effekt (auch Audio → MIDI wie TONIQ, MIDI Guitar, Transkr, MiGiC), VST3-Instrument (z. B. Vital) oder **MIDI transponieren** einfügen. Plugins werden mit „VST3-Plugins suchen“ gefunden (jedes in einem eigenen Prozess, 30 s Zeitlimit); *Plugins verwalten / importieren …* öffnet die Plugin-Verwaltung (siehe unten).
+- **+** am Ende einer Reihe: VST3-Effekt (auch Audio → MIDI wie TONIQ, MIDI Guitar, Transkr, MiGiC; im „+“ der Kette auch *Neben die Kette*: der Effekt hört die Gitarre, liegt aber nicht im Klang), VST3-Instrument (z. B. Vital) oder **MIDI transponieren** einfügen. Plugins werden mit „VST3-Plugins suchen“ gefunden (jedes in einem eigenen Prozess, 30 s Zeitlimit); *Plugins verwalten / importieren …* öffnet die Plugin-Verwaltung (siehe unten).
 - **Rechtsklick** auf einen Block: *Audio senden an*, *MIDI senden an*, *Audio empfangen von* (auch „Gitarre (trocken)“), *MIDI empfangen von* (auch „MIDI-Keyboards“), *Verbindungen und Pegel …*, in die Kette / neben die Kette stellen, entfernen. Ein Haken im Menü bedeutet: Verbindung besteht – erneut wählen trennt sie.
 - **Rechtsklick auf OUT:** *Pegel der Kette in den Ausgang* – „aus“ lässt nur die Verbindungen hören (z. B. nur den Synth).
 - Mehrere Verbindungen in denselben Eingang werden addiert. Eingeschaltete eingebaute Effekte arbeiten mono (Stereo davor wird zusammengemischt), ausgeschaltete lassen Stereo durch; Plugins und der Ausgang sind stereo.
 
 ## Stimmgerät „Ton Tuner“
 
-JamFoundry bringt ein eigenes Stimmgerät als VST3-Plugin mit (auch in anderen DAWs nutzbar). Einfügen über „+“ → *Effekt* → **Ton Tuner**; am besten in die **untere Reihe neben der Kette**: Dort hört es automatisch die trockene Gitarre, ist aber nicht im Ausgang. Klick auf den Block öffnet die Anzeige: Notenname (deutsch, mit H), Oktave, Frequenz, Abweichung in Cent mit Nadel (grün = gestimmt, ±3 Cent), Kammerton A einstellbar (430–450 Hz). In der Kette eingesetzt kann es mit „Stumm beim Stimmen“ den Ton abschalten.
+JamFoundry bringt ein eigenes Stimmgerät als VST3-Plugin mit (auch in anderen DAWs nutzbar). Einfügen über „+“ → *Neben die Kette* → **Ton Tuner** (oder *Effekt* → **Ton Tuner** und den Block danach nach unten ziehen); so steht es in der **unteren Reihe neben der Kette**: Dort hört es automatisch die trockene Gitarre, ist aber nicht im Ausgang. Klick auf den Block öffnet die Anzeige: Notenname (deutsch, mit H), Oktave, Frequenz, Abweichung in Cent mit Nadel (grün = gestimmt, ±3 Cent), Kammerton A einstellbar (430–450 Hz). In der Kette eingesetzt kann es mit „Stumm beim Stimmen“ den Ton abschalten.
 
 ## Plugins verwalten
 
 „+“ → *Plugins verwalten / importieren …* zeigt alle bekannten VST3-Plugins mit Hersteller, Art und Datei.
 
-- **Plugin-Datei importieren …**: eine oder mehrere `.vst3`-Dateien von beliebigen Orten hinzufügen (eine Datei innerhalb eines VST3-Bundles steht für das ganze Bundle). Sie werden sofort geprüft.
+- **Plugin-Datei importieren …**: eine oder mehrere `.vst3`-Dateien von beliebigen Orten hinzufügen (eine Datei innerhalb eines VST3-Bundles steht für das ganze Bundle). Sie werden sofort geprüft. Ein entpacktes Plugin ist unter Windows meist ein **Ordner** `Name.vst3`: den zieht man einfach auf die Plugin-Verwaltung (Ablegen importiert wie der Knopf); im Dateidialog geht man in den Ordner hinein und wählt die `.vst3`-Datei darin.
 - **Ordner hinzufügen …**: ein eigener Suchordner (mit Unterordnern), der bei jeder Suche dazukommt. Die Standardordner (Programmordner, `plugins`, `C:\Program Files\Common Files\VST3`, `Dokumente\VST3`) sind immer dabei; eigene Ordner entfernt das ✕.
 - **Alle neu suchen**: prüft alle Ordner und importierten Dateien neu; verschwundene Plugins fallen heraus.
 - **Haken „Menü“**: ausgeblendete Plugins erscheinen nicht mehr im „+“-Menü und bei den Drum-Instrumenten; bestehende Blöcke laufen weiter.

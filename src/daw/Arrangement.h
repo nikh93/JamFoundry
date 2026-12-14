@@ -379,6 +379,9 @@ struct TimeGrid
 
 namespace edit
 {
+/** Where "+ Songteil" puts a new part (0-based bar): behind the last part and behind
+    every chord already in the chord lane, so a typed intro is not written over. */
+int nextSectionBar(const std::vector<ChordSection>& sections, const std::vector<ChordSymbol>& chords);
 /** Creates a new, empty track with a distinct colour. */
 Track makeTrack(const ArrangementState& state, const juce::String& name);
 /** Creates a clip covering the whole source, placed at start. */

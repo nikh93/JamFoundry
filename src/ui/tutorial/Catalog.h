@@ -28,6 +28,10 @@ struct AnchorSpec
     std::vector<juce::String> route;   // actions that bring it on screen
     /** Shown only in a state the user makes (no route can bring it): when. */
     juce::String shownWhen;
+    // Catalog revision 3, for --tutorial-anchors: the values of a text key to look
+    // for, and for a track key the kinds of track that have the control ("audio",
+    // "midi", "drum", "return"; empty means "audio").
+    juce::StringArray examples, trackKinds;
 };
 
 /** A value of the app's state that conditions read. */
@@ -64,7 +68,7 @@ class Catalog
 {
 public:
     /** Grows by one with every addition (files name the revision they need, "catalog"). */
-    static constexpr int revision = 2;
+    static constexpr int revision = 3;
 
     static const Catalog& instance();
 
@@ -88,9 +92,19 @@ public:
 
 private:
     Catalog();
+    /** Revision 3: what the arrangement tutorials (A1 ... A9) need. */
+    void addArrangementRevision3();
     std::vector<AnchorSpec> anchorSpecs;
     std::vector<QuerySpec> querySpecs;
     std::vector<ActionSpec> actionSpecs;
     std::vector<EventSpec> eventSpecs;
 };
+
+/** A built-in block's settings as text (its controls, not its switch): what
+    "rig.block.settings" reads and what tells which block a control moved.
+    Empty for blocks without settings of their own and unknown ids. */
+[[nodiscard]] juce::String blockSettings(const SoundState&, const juce::String& block);
+
+/** Where a VST3 block of this name is: "beforeAmp", "afterAmp", "beside" or "none". */
+[[nodiscard]] juce::String pluginPosition(const chain::Layout&, const juce::String& name);
 } // namespace tutorial

@@ -25,6 +25,11 @@ public:
         std::function<bool(const juce::String&)> hasPlugin;
         std::function<juce::String()> projectIdentity;
         std::function<juce::String()> projectPath;
+        std::function<RigExtras()> rigExtras;
+        std::function<LibraryState()> library;
+        // Catalog revision 3 (arrangement tutorials).
+        std::function<double()> arrangementZoom;
+        std::function<bool()> midiInput;
     };
     explicit AppProbe(Sources sourceFunctions) : sources(std::move(sourceFunctions)) {}
 
@@ -38,6 +43,11 @@ public:
     bool hasPlugin(const juce::String& name) const override { return sources.hasPlugin && sources.hasPlugin(name); }
     juce::String projectIdentity() const override { return sources.projectIdentity ? sources.projectIdentity() : juce::String(); }
     juce::String projectPath() const override { return sources.projectPath ? sources.projectPath() : juce::String(); }
+    RigExtras rigExtras() const override { return sources.rigExtras ? sources.rigExtras() : RigExtras(); }
+    LibraryState library() const override { return sources.library ? sources.library() : LibraryState(); }
+    // Catalog revision 3 (arrangement tutorials).
+    double arrangementZoom() const override { return sources.arrangementZoom ? sources.arrangementZoom() : 0.0; }
+    bool midiInput() const override { return sources.midiInput && sources.midiInput(); }
 
 private:
     Sources sources;
@@ -82,6 +92,9 @@ public:
     std::function<bool(const juce::File&, bool asIs)> playInput;
     std::function<void()> stopInput;
     std::function<void(const juce::String& section)> openManual;
+    /** Shows one of the tutorial's extras (an index into Tutorial::extras) in the file manager, or with -1
+        their folder; the app copies them there first. False if it cannot (the sidebar says so). */
+    std::function<bool(int extra)> showExtra;
     /** A link in a text was clicked: the app asks (it shows the address) and then opens the browser. */
     std::function<void(const juce::String& url)> openLink;
     /** The title of the tutorial to recommend after this one ({} for none), and starting it. */

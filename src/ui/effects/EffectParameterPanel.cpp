@@ -1,5 +1,7 @@
 #include "EffectParameterPanel.h"
 
+#include <map>
+
 #include "../components/AmberTheme.h"
 
 #include <array>
@@ -550,6 +552,28 @@ int EffectParameterPanel::expandedHeight(int card) const
     const auto rows = (knobs[card] + perRow - 1) / perRow;
     const auto hasSwitch = card == 1 || card == 5 || card == 6;
     return 36 + (card == 0 ? 34 : 0) + rows * knobRowHeight + (hasSwitch ? 30 : 0) + 12;
+}
+
+juce::Component* EffectParameterPanel::control(const juce::String& block, const juce::String& name)
+{
+    const std::map<juce::String, std::map<juce::String, juce::Component*>> controls {
+        { "drive", { { "type", &driveType }, { "drive", &driveAmount }, { "tone", &driveTone }, { "level", &driveLevel }, { "mix", &driveMix } } },
+        { "autoWah", { { "sens", &wahSensitivity }, { "attack", &wahAttack }, { "release", &wahRelease }, { "min", &wahMin }, { "max", &wahMax },
+                       { "q", &wahQ }, { "mix", &wahMix } } },
+        { "chorus", { { "rate", &chorusRate }, { "depth", &chorusDepth }, { "delay", &chorusDelay }, { "feedback", &chorusFeedback }, { "mix", &chorusMix } } },
+        { "delay", { { "time", &delayTime }, { "feedback", &delayFeedback }, { "mix", &delayMix }, { "lowCut", &delayLowCut }, { "highCut", &delayHighCut } } },
+        { "reverb", { { "size", &reverbSize }, { "decay", &reverbDecay }, { "damping", &reverbDamping }, { "preDelay", &reverbPreDelay },
+                      { "mix", &reverbMix }, { "lowCut", &reverbLowCut }, { "highCut", &reverbHighCut } } },
+        { "compressor", { { "threshold", &compressorThreshold }, { "ratio", &compressorRatio }, { "attack", &compressorAttack },
+                          { "release", &compressorRelease }, { "knee", &compressorKnee }, { "makeup", &compressorMakeup }, { "mix", &compressorMix },
+                          { "beforeAmp", &compressorPreAmp } } },
+        { "wah", { { "position", &wahPosition }, { "heel", &wahHeel }, { "toe", &wahToe }, { "q", &wahPedalQ }, { "mix", &wahPedalMix },
+                   { "mouse", &wahMouse } } } };
+    const auto found = controls.find(block);
+    if (found == controls.end())
+        return nullptr;
+    const auto item = found->second.find(name);
+    return item != found->second.end() ? item->second : nullptr;
 }
 
 void EffectParameterPanel::paint(juce::Graphics& g)

@@ -264,9 +264,10 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
     // What is there already: it is kept, and not made a second time unless asked for.
     const auto& state = controller.state();
     hadChords = ! state.chords.empty();
+    // Empty as the manual says: no clips, no chords, no tempo set by hand - only then a style proposes its tempo.
+    emptyProject = state.isBlank() && ! state.tempoSet;
     for (const auto& track : state.tracks)
     {
-        emptyProject = emptyProject && track.clips.empty();
         if (track.drums && ! track.clips.empty() && ! hadDrums)
         {
             hadDrums = true;
@@ -472,6 +473,14 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
     });
     anchors.add("jamtrack.generate", ok);
     anchors.add("jamtrack.cancel", cancel);
+    // The options of an opened block (also in "Stil ändern" of a generated track).
+    const std::pair<const char*, juce::Component*> options[] {
+        { "tonic", &tonic }, { "scale", &mode }, { "length", &length }, { "dynamics", &dynamics }, { "rollChords", &roll },
+        { "groove", &genre }, { "rollDrums", &drumRoll }, { "playing", &guitarRhythm }, { "riff", &riff },
+        { "registration", &registration }, { "range", &padRange }, { "colours", &padColour }, { "swell", &swell },
+        { "rhythm", &shimmerRhythm } };
+    for (const auto& [key, option] : options)
+        anchors.add("jamtrack.option", *option, juce::String(key));
     rollChords();
     show(0, 2, -1);
 }

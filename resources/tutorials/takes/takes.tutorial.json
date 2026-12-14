@@ -1,0 +1,293 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "takes",
+  "description": "Niemand spielt es beim ersten Mal richtig: Du nimmst den Refrain im Loop mehrmals auf und baust aus den besten Stellen deine Gitarrenspur.",
+  "minutes": 15,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Der beste Take",
+  "chapter": "Aufnehmen",
+  "order": 70,
+  "after": ["jamfoundry.band"],
+  "intro": "Niemand spielt es beim ersten Mal richtig. Du nimmst den Refrain im Loop mehrmals hintereinander auf und baust aus den besten Stellen deine eigene Gitarrenspur über der Band.\n\n- Du brauchst: deine Gitarre am Interface, der Eingang ist offen. Jede Aufnahme zählt, auch eine schlechte.\n- Du übst im Lied „Abendlicht“ mit der Band aus „Deine Band“. Deine eigene Arbeit von dort wird nicht übernommen; dein Projekt und dein Sound bleiben, wie sie sind.\n- Du lernst: Spur anlegen, Loop-Aufnahme, Takes, Schere und Fades.",
+  "outro": "Du hast eine eigene Gitarrenspur über der Band: im Loop aufgenommen, aus zwei Takes zusammengesetzt und am Schnitt weich übergeblendet. So gehst du ab jetzt jede schwierige Stelle an: ein paar Runden spielen, dann das Beste behalten.\n\nAls Nächstes mischst du in „Mischen und nachträglich formen“ deine Gitarre mit der Band und änderst ihren Klang auch nach der Aufnahme noch.",
+  "offer": "never",
+  "practice": {
+    "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" },
+    "sound": { "from": "project" }
+  },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "requires": [
+    {
+      "check": { "type": "compare", "query": { "id": "system.audioInput" }, "op": "eq", "value": true },
+      "reason": "Für dieses Tutorial brauchst du einen offenen Eingang: Schließ die Gitarre an und wähl in den Einstellungen dein Interface."
+    }
+  ],
+  "goals": [
+    {
+      "id": "spur",
+      "title": "Eine Spur für die Gitarre anlegen",
+      "text": "Deine Gitarre braucht eine eigene Spur. Leg eine Audiospur an, die dein Live-Rig aufnimmt, und schalte sie scharf: Scharf heißt, hier landet die nächste Aufnahme.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Neue Spuren legst du mit dem Knopf **+ Spur** links über den Spurköpfen an. Die vier Spuren der Band spielen Noten und Schlagzeug; für deine Gitarre brauchst du eine Audiospur.",
+        "Scharf schaltest du eine Spur links im Spurkopf mit dem Punkt **●**. Er leuchtet rot, solange sie scharf ist.",
+        "Klick auf **+ Spur** und wähl **Audiospur mit Live-Rig (bearbeitet)**, oder drück **Strg+T**. Dann klick im Spurkopf der neuen Spur ganz unten auf **●**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "increased", "query": { "id": "tracks.count", "kind": "audio" }, "atLeast": 1 },
+          { "type": "compare", "query": { "id": "track.armed", "track": { "by": "added" } }, "op": "eq", "value": true }
+        ]
+      },
+      "remember": [ { "name": "gitarre", "track": { "by": "added" } } ],
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.addTrack" },
+          "say": "Klick auf + Spur.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "tracks.count", "kind": "audio" }, "op": "ge", "value": 1 },
+          "keys": [ { "key": "T", "ctrl": true, "shift": false, "alt": false } ]
+        },
+        {
+          "anchor": { "id": "menu.addTrack.audio" },
+          "say": "Wähl die Audiospur mit Live-Rig.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "tracks.count", "kind": "audio" }, "op": "ge", "value": 1 } },
+          "skipIf": { "type": "compare", "query": { "id": "tracks.count", "kind": "audio" }, "op": "ge", "value": 1 }
+        },
+        {
+          "anchor": { "id": "track.arm", "track": { "by": "added" } },
+          "say": "Schalte die neue Spur scharf: der Punkt ●.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "T", "ctrl": true, "shift": false, "alt": false } ],
+      "reached": "Die neue Spur ist scharf: Die nächste Aufnahme landet hier, mit deinem Sound.",
+      "solution": [
+        { "do": "action", "action": { "id": "openMenu", "menu": "addTrack" } },
+        { "do": "click", "anchor": { "id": "menu.addTrack.audio" } },
+        { "do": "click", "anchor": { "id": "track.arm", "track": { "by": "added" } } }
+      ]
+    },
+    {
+      "id": "runden",
+      "title": "Den Refrain mehrmals aufnehmen",
+      "text": "Der Loop liegt schon auf dem Refrain. Drück **REC** und spiel mindestens zwei Runden, ohne anzuhalten: Jede Runde wird ein Take, ein eigener Versuch. Danach **Stopp**.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "nudge": { "tipAfterSeconds": 150, "showMeAfterSeconds": 240, "missedClicks": 3 },
+      "tips": [
+        "Der **Vorzähler** ist an: Nach **REC** klickt das Metronom einen Takt vor, dann beginnt der Refrain. Die Akkorde stehen in der AKKORDE-Zeile: C, D, G, Em, C, D, G, G.",
+        "Verspielt? Nicht anhalten, einfach in der nächsten Runde weiterspielen. Der Loop springt von selbst zurück, und jede Runde, die du zu Ende spielst, ist ein Take, auch eine schlechte.",
+        "Klick auf **REC** (oder **F9**), spiel zwei oder drei Runden zur Band und drück dann **Stopp** oder die **Leertaste**. Im Clip steht danach zum Beispiel **TAKE 3/3**."
+      ],
+      "done": { "type": "compare", "query": { "id": "track.maxTakes", "track": { "by": "remembered", "name": "gitarre" } }, "op": "ge", "value": 2 },
+      "steps": [
+        {
+          "anchor": { "id": "loopLane.section", "name": "Refrain" },
+          "say": "Der Loop liegt schon auf dem Refrain.",
+          "advance": { "on": "next" },
+          "skipIf": { "type": "compare", "query": { "id": "transport.recording" }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "arrangement.record" },
+          "say": "REC: ein Takt Vorzähler, dann spielst du.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "transport.recording" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "transport.recording" }, "op": "eq", "value": true },
+          "keys": [ { "key": "F9", "ctrl": false, "shift": false, "alt": false } ]
+        },
+        {
+          "anchor": { "id": "arrangement.stop" },
+          "say": "Zwei, drei Runden spielen, dann Stopp.",
+          "advance": { "on": "goalDone" },
+          "keys": [ { "key": "space", "ctrl": false, "shift": false, "alt": false } ]
+        }
+      ],
+      "keys": [
+        { "key": "F9", "ctrl": false, "shift": false, "alt": false },
+        { "key": "space", "ctrl": false, "shift": false, "alt": false }
+      ],
+      "manual": { "section": "loop-aufnahme-mit-takes" },
+      "reached": "Jede Runde ist jetzt ein Take. Der Clip spielt den letzten, die anderen liegen darunter bereit.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.record" } },
+        { "do": "playInput", "file": "media/a4-refrain-three-takes.flac", "ms": 63000 },
+        { "do": "key", "key": { "key": "space", "ctrl": false, "shift": false, "alt": false } },
+        { "do": "wait", "ms": 1500 }
+      ]
+    },
+    {
+      "id": "bester",
+      "title": "Den besten Take auswählen",
+      "text": "Alle Runden liegen übereinander im selben Clip. Spiel den Loop ab, hör dir die Takes an und wähl den, der dir am besten gefällt: Den Wechsel hörst du sofort.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "nudge": { "tipAfterSeconds": 90, "showMeAfterSeconds": 180, "missedClicks": 3 },
+      "tips": [
+        "Welcher Take gerade spielt, steht oben rechts im Clip deiner Gitarrenspur, zum Beispiel **TAKE 3/3**.",
+        "Lass den Loop laufen (**Leertaste**) und wechsle dabei die Takes, so hörst du sie direkt hintereinander. Mit **\\[** und **\\]** blätterst du durch die Takes des ausgewählten Clips.",
+        "Klick im Clip auf **TAKE 3/3** und wähl in der Liste einen anderen, zum Beispiel **Take 2**. Oder klick den Clip an und drück **\\[**."
+      ],
+      "done": { "type": "changed", "query": { "id": "track.activeTakes", "track": { "by": "remembered", "name": "gitarre" } } },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.play" },
+          "say": "Spiel den Loop ab und hör zu.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "transport.playing" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "transport.playing" }, "op": "eq", "value": true },
+          "keys": [ { "key": "space", "ctrl": false, "shift": false, "alt": false } ]
+        },
+        {
+          "anchor": { "id": "track.take", "track": { "by": "remembered", "name": "gitarre" } },
+          "say": "Klick auf TAKE im Clip.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.entry", "text": "Take 2" },
+          "say": "Wähl einen Take aus der Liste, zum Beispiel Take 2.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [
+        { "key": "[", "ctrl": false, "shift": false, "alt": false },
+        { "key": "]", "ctrl": false, "shift": false, "alt": false }
+      ],
+      "reached": "Der Clip spielt jetzt den Take, den du gewählt hast. Die anderen bleiben erhalten.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.take", "track": { "by": "remembered", "name": "gitarre" } } },
+        { "do": "click", "anchor": { "id": "menu.take.previous" } }
+      ]
+    },
+    {
+      "id": "comping",
+      "title": "Aus zwei Takes einen machen",
+      "text": "Selten ist ein Take überall der beste. Teil den Clip mit der Schere, zum Beispiel bei Takt 17, und wähl für jeden Teil den besseren Take. Das heißt Comping: das Beste aus mehreren Versuchen.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die **Schere** sitzt links in der Werkzeugleiste, neben dem Pfeil (Taste **C**). Mit ihr teilt ein Klick den Clip genau dort, wo du klickst (auf das Raster gerundet).",
+        "Nach dem Teilen hat jeder Teil sein eigenes **TAKE**-Feld. Danach mit **V** zurück zum Zeiger, sonst teilt jeder Klick in den Clip weiter.",
+        "Drück **C** und klick im Clip auf Takt 17, die Mitte. Drück **V**, klick im linken Teil auf **TAKE** und wähl einen anderen Take als im rechten. Falsch geschnitten? **Strg+Z**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "track.clips", "track": { "by": "remembered", "name": "gitarre" } }, "op": "ge", "value": 2 },
+          { "type": "compare", "query": { "id": "track.takeVariety", "track": { "by": "remembered", "name": "gitarre" } }, "op": "ge", "value": 2 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.split" },
+          "say": "Nimm die Schere.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "track.clips", "track": { "by": "remembered", "name": "gitarre" } }, "op": "ge", "value": 2 },
+          "keys": [ { "key": "C", "ctrl": false, "shift": false, "alt": false } ]
+        },
+        {
+          "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "gitarre" } },
+          "say": "Klick dort in den Clip, wo du teilen willst.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "track.clips", "track": { "by": "remembered", "name": "gitarre" } }, "op": "ge", "value": 2 } },
+          "skipIf": { "type": "compare", "query": { "id": "track.clips", "track": { "by": "remembered", "name": "gitarre" } }, "op": "ge", "value": 2 }
+        },
+        {
+          "anchor": { "id": "track.take", "track": { "by": "remembered", "name": "gitarre" } },
+          "say": "Klick auf TAKE in einem Teil.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.take.next" },
+          "say": "Nimm einen anderen Take als im anderen Teil.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [
+        { "key": "C", "ctrl": false, "shift": false, "alt": false },
+        { "key": "V", "ctrl": false, "shift": false, "alt": false }
+      ],
+      "reached": "Deine Spur spielt jetzt aus zwei Takes, jeder Teil seinen besseren.",
+      "solution": [
+        { "do": "key", "key": { "key": "C", "ctrl": false, "shift": false, "alt": false } },
+        { "do": "click", "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "gitarre" } } },
+        { "do": "key", "key": { "key": "V", "ctrl": false, "shift": false, "alt": false } },
+        { "do": "click", "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "gitarre" } } },
+        { "do": "click", "anchor": { "id": "track.take", "track": { "by": "remembered", "name": "gitarre" } } },
+        { "do": "click", "anchor": { "id": "menu.take.previous" } }
+      ]
+    },
+    {
+      "id": "fade",
+      "title": "Den Schnitt mit einem Fade glätten",
+      "text": "Wo zwei Takes aneinanderstoßen, kann es knacken. Ein kurzer Fade blendet sanft aus und ein: Zieh am Schnitt die kleine Ecke oben im Clip ein Stück zur Mitte des Clips.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Fades sitzen an den oberen Ecken jedes Clips. Am Schnitt treffen sich das Ende des linken und der Anfang des rechten Teils.",
+        "Fährst du mit der Maus auf eine obere Ecke, ändert sich der Zeiger. Ziehen nach innen macht den Fade länger; ein kurzer reicht. Ist noch die Schere aktiv, nimm erst den Zeiger (**V**).",
+        "Drück **V**, zoome bei Bedarf heran (**Strg + Mausrad**), fass die obere rechte Ecke des linken Teils und zieh sie ein Stück nach links. Genauso die obere linke Ecke des rechten Teils nach rechts."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "compare", "query": { "id": "track.longestFade", "track": { "by": "remembered", "name": "gitarre" } }, "op": "gt", "value": 10 },
+          { "type": "event", "event": { "id": "clip.edited", "edit": "fade" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.pointer" },
+          "say": "Nimm den Zeiger (V), die Schere schneidet nur.",
+          "advance": { "on": "click" },
+          "keys": [ { "key": "V", "ctrl": false, "shift": false, "alt": false } ]
+        },
+        {
+          "anchor": { "id": "track.fadeOut", "track": { "by": "remembered", "name": "gitarre" } },
+          "say": "Zieh am Schnitt die obere Ecke zur Mitte.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "manual": { "section": "bearbeiten" },
+      "reached": "Am Schnitt blendet deine Spur jetzt weich über, ohne Knacken.",
+      "solution": [
+        { "do": "post", "event": { "id": "clip.edited", "edit": "fade" } }
+      ]
+    },
+    {
+      "id": "bearbeiten",
+      "title": "Extra: Einen Clip verschieben oder kürzen",
+      "text": "Clips lassen sich frei bearbeiten: Zieh einen Teil an eine andere Stelle oder kürze ihn an seinem Rand. Alles rastet am Raster ein; mit **Alt** beim Ziehen geht es frei.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Ziehen in der Mitte eines Clips verschiebt ihn, Ziehen am linken oder rechten Rand kürzt ihn. Nichts geht verloren: Zurückziehen holt das Gekürzte wieder.",
+        "Zieh zum Beispiel den rechten Rand des letzten Teils einen Takt nach links, dann endet die Gitarre früher. Gefällt es dir nicht, drück **Strg+Z**."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "changed", "query": { "id": "track.clipLayout", "track": { "by": "remembered", "name": "gitarre" } } },
+          { "type": "event", "event": { "id": "clip.edited", "edit": "move" }, "count": 1 },
+          { "type": "event", "event": { "id": "clip.edited", "edit": "trim" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "gitarre" } },
+          "say": "Zieh den Clip oder einen seiner Ränder.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "Z", "ctrl": true, "shift": false, "alt": false } ],
+      "reached": "Der Clip sitzt jetzt anders. Mit Strg+Z ist er wieder wie vorher.",
+      "solution": [
+        { "do": "post", "event": { "id": "clip.edited", "edit": "move" } }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -111,6 +112,24 @@ public:
 private:
     DrumArrangementEditor& editor;
 };
+
+namespace
+{
+/** Tutorials: the row of a list whose name matches, in the list's coordinates, if it can be seen. */
+template <typename Items, typename NameOf>
+std::optional<juce::Rectangle<int>> rowNamed(juce::ListBox& list, const Items& items, const juce::String& name, NameOf nameOf)
+{
+    for (size_t index = 0; index < items.size(); ++index)
+        if (nameOf(items[index]).trim().equalsIgnoreCase(name.trim()))
+        {
+            const auto row = list.getRowPosition(static_cast<int>(index), true).getIntersection(list.getLocalBounds());
+            if (row.getHeight() >= 6)
+                return row;
+            return std::nullopt;
+        }
+    return std::nullopt;
+}
+} // namespace
 
 DrumArrangementEditor::DrumArrangementEditor(daw::ArrangementController& c, const juce::Uuid& id, int clickedBar)
     : controller(c), trackId(id), sectionModel(std::make_unique<SectionList>(*this)), libraryModel(std::make_unique<LibraryList>(*this))
@@ -277,6 +296,19 @@ DrumArrangementEditor::DrumArrangementEditor(daw::ArrangementController& c, cons
     }
     setSize(1180, 660);
     startTimerHz(4);
+
+    // Tutorials point at the parts of this window (Catalog: drumarr.*).
+    auto& anchors = tutorial::anchors();
+    const std::pair<const char*, juce::Component*> parts[] {
+        { "drumarr.sections", &sectionBox }, { "drumarr.groove", &grooveBox }, { "drumarr.fill", &fillBox },
+        { "drumarr.fillEvery", &everyBox }, { "drumarr.library", &libraryBox }, { "drumarr.style", &styleBox },
+        { "drumarr.asGroove", &asGroove }, { "drumarr.asFill", &asFill }, { "drumarr.close", &closeButton } };
+    for (const auto& [anchorId, part] : parts)
+        anchors.add(anchorId, *part);
+    anchors.add("drumarr.section", sectionBox, [this](const juce::String& name)
+    {
+        return rowNamed(sectionBox, sections, name, [](const daw::DrumSection& section) { return section.name; });
+    });
 }
 
 DrumArrangementEditor::~DrumArrangementEditor()
@@ -423,6 +455,7 @@ void DrumArrangementEditor::showSection()
     everyBox.setSelectedId(section.fillEvery < 0 ? 1 : section.fillEvery == 0 ? 2 : section.fillEvery <= 2 ? 3 : section.fillEvery <= 4 ? 4 : 5,
                            juce::dontSendNotification);
     crashToggle.setToggleState(section.crash, juce::dontSendNotification);
+    everyBox.setEnabled(! section.fill.isEmpty()); // "when" means nothing without a fill
 }
 
 void DrumArrangementEditor::storeSection()
@@ -439,6 +472,7 @@ void DrumArrangementEditor::storeSection()
     static const int every[] { -1, 0, 2, 4, 8 };
     section.fillEvery = every[juce::jlimit(1, 5, everyBox.getSelectedId()) - 1];
     section.crash = crashToggle.getToggleState();
+    everyBox.setEnabled(! section.fill.isEmpty());
     sectionBox.repaintRow(selected);
 }
 

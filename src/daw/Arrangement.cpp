@@ -4,6 +4,7 @@
 #include "SampleKit.h"
 
 #include <algorithm>
+#include <cmath>
 #include <regex>
 #include <cmath>
 
@@ -248,6 +249,16 @@ juce::String TimeGrid::formatPosition(juce::int64 position) const
 
 namespace edit
 {
+int nextSectionBar(const std::vector<ChordSection>& sections, const std::vector<ChordSymbol>& chords)
+{
+    int next = 0;
+    for (const auto& section : sections)
+        next = std::max(next, section.firstBar + section.bars);
+    for (const auto& chord : chords)
+        next = std::max(next, static_cast<int>(std::ceil(chord.end() - 1.0e-6)));
+    return next;
+}
+
 Track makeTrack(const ArrangementState& state, const juce::String& name)
 {
     static const juce::uint32 palette[] { 0xffe3a447, 0xffc8734a, 0xff8fae5b, 0xff5f9ea8, 0xffb07ac2, 0xffd4c35a, 0xff6b86c9, 0xffcf6a7f };

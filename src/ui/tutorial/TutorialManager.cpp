@@ -15,9 +15,7 @@ TutorialManager::TutorialManager(juce::File progressFile, std::function<void(con
     readProgress();
 }
 
-/** The tutorial files of a folder: its own, then those one folder down (an
-    imported tutorial lives in "<id>/"); hidden folders are left out. */
-static juce::Array<juce::File> tutorialFilesIn(const juce::File& folder)
+juce::Array<juce::File> TutorialManager::filesIn(const juce::File& folder)
 {
     const auto pattern = juce::String("*") + fileSuffix;
     auto files = folder.findChildFiles(juce::File::findFiles, false, pattern);
@@ -110,7 +108,7 @@ void TutorialManager::rescan()
             list.push_back(std::move(entry));
     };
     for (int index = 0; index < folders.size(); ++index)
-        for (const auto& file : tutorialFilesIn(folders[index]))
+        for (const auto& file : filesIn(folders[index]))
             put(entryFor(file, false), index);
     for (const auto& file : handFiles)
         put(entryFor(file, true), -1);

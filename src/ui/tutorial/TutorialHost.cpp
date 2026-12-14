@@ -45,6 +45,20 @@ TutorialHost::TutorialHost(juce::Component& parentComponent, const Probe& appPro
         log("manual", goal, { { "section", section } });
         openManual(section);
     };
+    sidebar.onExtra = [this](int index)
+    {
+        const auto goal = guide.currentGoal();
+        if (goal < 0 || ! showExtra)
+            return;
+        const auto& named = guide.tutorial().goals[static_cast<size_t>(goal)].extras;
+        if (index < 0 || index >= static_cast<int>(named.size()))
+            return;
+        const auto extra = named[static_cast<size_t>(index)];
+        const auto& file = guide.tutorial().extras[static_cast<size_t>(extra)].file;
+        log("extra", goal, { { "file", file.getFileName() } });
+        if (! showExtra(extra))
+            showNotice(text("Die Übungsdatei ließ sich nicht zeigen: ") + file.getFileName());
+    };
     sidebar.onNextTutorial = [this]
     {
         const auto finished = guide.tutorial();
@@ -573,6 +587,12 @@ void TutorialHost::refreshSidebar()
             content.listen.add(example.label);
         content.listening = listening;
         content.manualSection = openManual ? goal.manualSection : juce::String();
+        if (showExtra)
+            for (const auto extra : goal.extras)
+            {
+                content.extras.add(tutorial.extras[static_cast<size_t>(extra)].label);
+                content.extraFiles.add(tutorial.extras[static_cast<size_t>(extra)].file.getFileName());
+            }
         for (int tipIndex = 0; tipIndex < guide.tipsShown(); ++tipIndex)
             content.tips.add(goal.tips[static_cast<size_t>(tipIndex)]);
         content.moreTips = guide.hasMoreTips();

@@ -5,6 +5,7 @@
 #include "daw/DawText.h"
 #include "daw/SampleKit.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -20,7 +21,7 @@ constexpr int laneWidth = 120;
 } // namespace
 
 DrumMachineComponent::DrumMachineComponent(daw::ArrangementController& c, const juce::Uuid& id, int patternIndex, Host h)
-    : controller(c), trackId(id), host(std::move(h)), selected(juce::jlimit(0, 7, patternIndex))
+    : controller(c), trackId(id), host(std::move(h)), selected(juce::jmax(0, patternIndex))
 {
     title.setFont(juce::FontOptions(19.0f, juce::Font::bold));
     title.setColour(juce::Label::textColourId, Theme::text());
@@ -148,6 +149,25 @@ DrumMachineComponent::DrumMachineComponent(daw::ArrangementController& c, const 
     selectPattern(selected);
     setSize(1100, 600);
     startTimerHz(30);
+
+    // Tutorials point at the parts of this window (Catalog: drummachine.*).
+    auto& anchors = tutorial::anchors();
+    const std::pair<const char*, juce::Component*> parts[] {
+        { "drummachine.swing", &swing }, { "drummachine.humanise", &humanise }, { "drummachine.source", &source },
+        { "drummachine.audition", &audition }, { "drummachine.insert", &insert }, { "drummachine.more", &morePatterns },
+        { "drummachine.arrangement", &arrangement } };
+    for (const auto& [anchorId, part] : parts)
+        anchors.add(anchorId, *part);
+    anchors.add("drummachine.grid", *this, [this](const juce::String&) -> std::optional<juce::Rectangle<int>>
+    {
+        return gridArea.isEmpty() ? std::nullopt : std::optional<juce::Rectangle<int>>(gridArea);
+    });
+    anchors.add("drummachine.patterns", *this, [this](const juce::String&) -> std::optional<juce::Rectangle<int>>
+    {
+        if (patternButtons.isEmpty())
+            return std::nullopt;
+        return patternButtons.getFirst()->getBounds().getUnion(patternButtons.getLast()->getBounds());
+    });
 }
 
 DrumMachineComponent::~DrumMachineComponent()
