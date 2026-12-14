@@ -1,6 +1,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_core/juce_core.h>
 
+#include "ui/shortcuts/KeyNames.h"
 #include "ui/tutorial/Checkpoints.h"
 #include "ui/tutorial/Guide.h"
 #include "ui/tutorial/TutorialFormat.h"
@@ -532,8 +533,10 @@ private:
                 expectEquals(t.nudge.tipAfterSeconds, 30);
                 const auto& g = t.goals.front();
                 expect(g.nudge.has_value() && g.nudge->missedClicks == 2);
+                nam::ui::keys::setPlatformForTesting(nam::ui::keys::Platform::pc);
                 expect(g.keys.size() == 2 && g.keys[0].caps() == juce::StringArray { "Strg", "T" } && g.keys[1].caps() == juce::StringArray { "Leertaste" });
                 expect(g.keys[0].toKeyPress() == juce::KeyPress('T', juce::ModifierKeys::commandModifier, 0));
+                nam::ui::keys::setPlatformForTesting(std::nullopt);
                 expect(g.listen.size() == 1 && g.listen[0].file == folder.getChildFile("riff.wav") && ! g.listen[0].asIs);
                 expectEquals(g.manualSection, juce::String("Loop"));
                 expectEquals(static_cast<int>(g.solution.size()), 7);
@@ -1306,9 +1309,17 @@ private:
             KeyCombo combo;
             combo.key = "space";
             combo.ctrl = combo.shift = true;
+            nam::ui::keys::setPlatformForTesting(nam::ui::keys::Platform::pc);
             expect(combo.caps() == juce::StringArray { "Strg", "Umschalt", "Leertaste" });
             expect(combo.caps("en") == juce::StringArray { "Ctrl", "Shift", "Space" });
             expect(combo.caps("de-AT") == juce::StringArray { "Strg", "Umschalt", "Leertaste" });
+
+            nam::ui::keys::setPlatformForTesting(nam::ui::keys::Platform::mac);
+            const auto mac = combo.caps();
+            expect(mac.size() == 3 && mac[0] == juce::String(juce::CharPointer_UTF8("\xe2\x87\xa7"))
+                   && mac[1] == juce::String(juce::CharPointer_UTF8("\xe2\x8c\x98")) && mac[2] == "Leertaste",
+                   mac.joinIntoString("|"));
+            nam::ui::keys::setPlatformForTesting(std::nullopt);
         }
     }
 

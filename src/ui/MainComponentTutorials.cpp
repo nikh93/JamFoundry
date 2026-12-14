@@ -168,6 +168,12 @@ void MainComponent::configureTutorials()
         [] { return ! setup::simulation::enabled() && ! juce::MidiInput::getAvailableDevices().isEmpty(); } });
     tutorialHost = std::make_unique<tutorial::TutorialHost>(*this, *tutorialProbe);
     tutorialHost->onLayoutChanged = [this] { resized(); repaint(); };
+    // A recording in a practice is marked in its folder: at the end the user is asked to keep it.
+    arrangementController.onRecorded = [this]
+    {
+        if (practiceReturn.has_value() && arrangementController.projectFile().isAChildOf(practiceFolder(practiceReturn->tutorialId)))
+            practiceFolder(practiceReturn->tutorialId).getChildFile("recorded").create();
+    };
 
     // The handbook "Im Handbuch" opens: shipped as resources/Handbuch.md, in the source tree docs/Arrangement.md.
     const auto resources = defaultAssetsDirectory().getParentDirectory();
@@ -378,6 +384,26 @@ void MainComponent::configureTutorials()
     {
         return target == "extras" && showTutorialExtra(-1);
     });
+    // View filters (catalog 4): they change what a list offers, never project or sound.
+    actions.add("filter", *this, [this](const juce::String& target)
+    {
+        if (target != "ampsWithConfigurations")
+            return false;
+        ampsWithConfigurationsOnly = true;
+        fillModelSelectors();
+        showAmpSelection(currentSound);
+        showLibrarySelection(currentSound);
+        return true;
+    });
+    actions.add("hide", *this, [this](const juce::String& target)
+    {
+        if (target != "libraryLikeExtras")
+            return false;
+        hideLibraryItemsLikeExtras();
+        return true;
+    });
+    namBrowser.hides = [this](const LibraryItem& item) { return hiddenLibraryItems.contains(item.id); };
+    irBrowser.hides = [this](const LibraryItem& item) { return hiddenLibraryItems.contains(item.id); };
     actions.add("open", *this, [this](const juce::String& target)
     {
         if (target == "organ")
@@ -687,6 +713,8 @@ bool MainComponent::launchTutorial(tutorial::Tutorial running, const tutorial::P
     if (! enterPractice(running, begun))
         return false;
     const auto extras = provideTutorialExtras(running);
+    if (! begun)
+        revealedLibraryRecord(id).deleteFile(); // a new start hides the practice entries again
     tutorialHost->start(std::move(running), resume);
     if (! tutorialPreviewRunning)
     {
@@ -1007,7 +1035,8 @@ void MainComponent::leavePractice(bool finished)
     if (! switchingTutorial && ! tutorialPreviewRunning && tutorialManager != nullptr)
         tutorialManager->clearResumeOffer(back.tutorialId);
     const auto folder = practiceFolder(back.tutorialId);
-    if (arrangementController.projectFile().isAChildOf(folder))
+    const auto open = arrangementController.projectFile();
+    if (open.isAChildOf(folder) || (back.keptAs != juce::File() && open == back.keptAs))
     {
         // The practice stays for a begun tutorial; a finished one throws it away.
         if (! finished)
@@ -1030,6 +1059,7 @@ void MainComponent::leavePractice(bool finished)
 void MainComponent::tutorialEnded(const tutorial::Tutorial& ended, bool finished)
 {
     checkpoints.reset();
+    endTutorialViewFilters();
     const auto inPractice = practiceReturn.has_value() && practiceReturn->tutorialId == ended.id;
     // Closed on purpose (or done): nothing to offer at the next start. Left running or
     // left in the practice with "Später", it is offered.
@@ -1042,6 +1072,20 @@ void MainComponent::tutorialEnded(const tutorial::Tutorial& ended, bool finished
         leavePractice(finished);
         return;
     }
+    if (finished && practiceHasRecording(ended.id))
+    {
+        offerKeepingPractice(ended.title, [safe = juce::Component::SafePointer<MainComponent>(this)]
+        {
+            if (safe != nullptr)
+                safe->askLeavingPractice(true);
+        });
+        return;
+    }
+    askLeavingPractice(finished);
+}
+
+void MainComponent::askLeavingPractice(bool finished)
+{
     const auto message = (finished ? uiText("Geschafft! ") : uiText("Dein Fortschritt bleibt; beim nächsten Start geht es in der Übung weiter. "))
                        + uiText("Zurück zu deinem Projekt und deinem Sound?");
     auto options = juce::MessageBoxOptions()
@@ -1059,6 +1103,148 @@ void MainComponent::tutorialEnded(const tutorial::Tutorial& ended, bool finished
         safe->grabKeyboardFocus(); // the shortcuts work again
         if (button == 1)
             safe->leavePractice(finished);
+    });
+}
+
+juce::File MainComponent::revealedLibraryRecord(const juce::String& tutorialId)
+{
+    // Entries brought back by an import stay visible when the tutorial goes on after a restart.
+    return audioEngine.appSettings().settingsFile().getParentDirectory().getChildFile("tutorial-revealed").getChildFile(tutorialId + ".txt");
+}
+
+void MainComponent::hideLibraryItemsLikeExtras()
+{
+    if (tutorialHost == nullptr || ! tutorialHost->isActive())
+        return;
+    const auto& running = tutorialHost->tutorialGuide().tutorial();
+    const auto revealed = juce::StringArray::fromLines(revealedLibraryRecord(running.id).loadFileAsString());
+    for (const auto& extra : running.extras)
+    {
+        const auto size = extra.file.getSize();
+        for (const auto* library : { static_cast<const LibraryManager*>(&namLibrary), static_cast<const LibraryManager*>(&irLibrary) })
+            for (const auto& item : library->items())
+                if (! item.isMissing() && item.linkedFile.getSize() == size && item.linkedFile.hasIdenticalContentTo(extra.file))
+                {
+                    if (std::none_of(practiceLibraryEntries.begin(), practiceLibraryEntries.end(), [&](const auto& kept) { return kept.id == item.id; }))
+                        practiceLibraryEntries.push_back({ item.id, library == &namLibrary, item.displayName, item.tags });
+                    if (! revealed.contains(item.id.toString()))
+                        hiddenLibraryItems.addIfNotAlreadyThere(item.id);
+                }
+    }
+    namBrowser.refresh();
+    irBrowser.refresh();
+    fillModelSelectors();
+    showAmpSelection(currentSound);
+    showLibrarySelection(currentSound);
+}
+
+void MainComponent::endTutorialViewFilters()
+{
+    if (! ampsWithConfigurationsOnly && hiddenLibraryItems.isEmpty() && practiceLibraryEntries.empty())
+        return;
+    ampsWithConfigurationsOnly = false;
+    hiddenLibraryItems.clear();
+    // The practice entries get their names and tags back.
+    if (! practiceLibraryEntries.empty())
+    {
+        for (const auto& kept : practiceLibraryEntries)
+        {
+            auto& library = kept.nam ? static_cast<LibraryManager&>(namLibrary) : static_cast<LibraryManager&>(irLibrary);
+            if (library.find(kept.id) != nullptr)
+            {
+                library.rename(kept.id, kept.name);
+                library.setTags(kept.id, kept.tags);
+            }
+        }
+        practiceLibraryEntries.clear();
+        auto& settings = audioEngine.appSettings();
+        settings.saveNamLibrary(namLibrary.toValueTree());
+        settings.saveIrLibrary(irLibrary.toValueTree());
+        settings.flush();
+    }
+    namBrowser.refresh();
+    irBrowser.refresh();
+    fillModelSelectors();
+    showAmpSelection(currentSound);
+    showLibrarySelection(currentSound);
+}
+
+bool MainComponent::isHiddenLibraryFile(const juce::File& file) const
+{
+    for (const auto& id : hiddenLibraryItems)
+        for (const auto* library : { static_cast<const LibraryManager*>(&namLibrary), static_cast<const LibraryManager*>(&irLibrary) })
+            if (const auto* item = library->find(id); item != nullptr && item->linkedFile == file)
+                return true;
+    return false;
+}
+
+bool MainComponent::isHiddenCuratedModel(const CuratedAmpModel& model) const
+{
+    return ! hiddenLibraryItems.isEmpty() && isHiddenLibraryFile(defaultAssetsDirectory().getChildFile(model.namFile));
+}
+
+bool MainComponent::practiceHasRecording(const juce::String& tutorialId)
+{
+    const auto folder = practiceFolder(tutorialId);
+    if (! folder.getChildFile("recorded").existsAsFile() || ! arrangementController.projectFile().isAChildOf(folder))
+        return false;
+    // Undone down to nothing (A1's "Alles verwerfen"): there is nothing left to keep.
+    for (const auto& track : arrangementController.state().tracks)
+        if (! track.clips.empty())
+            return true;
+    return false;
+}
+
+void MainComponent::offerKeepingPractice(const juce::String& tutorialTitle, std::function<void()> then)
+{
+    auto options = juce::MessageBoxOptions()
+                       .withIconType(juce::MessageBoxIconType::QuestionIcon)
+                       .withTitle(uiText("Projekt speichern?"))
+                       .withMessage(uiText("In „") + tutorialTitle + uiText("“ hast du aufgenommen. Die Übung wird gelöscht, wenn du sie verlässt. "
+                                    "Soll sie mit allen Aufnahmen als eigenes Projekt gespeichert werden?"))
+                       .withButton(uiText("Speichern …"))
+                       .withButton(uiText("Nicht speichern"))
+                       .withAssociatedComponent(this);
+    juce::AlertWindow::showAsync(options, [safe = juce::Component::SafePointer<MainComponent>(this), title = tutorialTitle, then = std::move(then)](int button)
+    {
+        if (safe == nullptr)
+            return;
+        if (button != 1)
+        {
+            then();
+            return;
+        }
+        const auto suggested = apppaths::documentsFolder().getChildFile("Projekte").getChildFile(juce::File::createLegalFileName(title) + ".tonproj");
+        safe->practiceChooser = std::make_shared<juce::FileChooser>(uiText("Projekt speichern unter"), suggested, "*.tonproj");
+        safe->practiceChooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                               | juce::FileBrowserComponent::warnAboutOverwriting,
+            [safe, title, then](const juce::FileChooser& chooser)
+            {
+                if (safe == nullptr)
+                    return;
+                auto file = chooser.getResult();
+                safe->practiceChooser.reset();
+                if (file != juce::File())
+                {
+                    // As "Speichern unter": each project gets its own folder, recordings move into its Audio folder.
+                    file = file.withFileExtension(".tonproj");
+                    if (file.getParentDirectory().getFileName() != file.getFileNameWithoutExtension())
+                        file = file.getParentDirectory().getChildFile(file.getFileNameWithoutExtension()).getChildFile(file.getFileName());
+                    const auto result = safe->arrangementController.saveAs(file, true);
+                    if (result.wasOk() && safe->practiceReturn.has_value())
+                        safe->practiceReturn->keptAs = safe->arrangementController.projectFile();
+                    safe->status.setText(result.wasOk() ? uiText("Gespeichert: ") + safe->arrangementController.projectFile().getFullPathName()
+                                                        : result.getErrorMessage(),
+                                         juce::dontSendNotification);
+                    if (result.failed())
+                    {
+                        // Not kept: ask again rather than throw the recordings away.
+                        safe->offerKeepingPractice(title, then);
+                        return;
+                    }
+                }
+                then();
+            });
     });
 }
 

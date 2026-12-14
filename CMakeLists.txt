@@ -148,6 +148,8 @@ target_sources(JamFoundry PRIVATE
     src/ui/onboarding/IntroAnimation.h
     src/ui/tutorial/TutorialModel.cpp
     src/ui/tutorial/TutorialModel.h
+    src/ui/shortcuts/KeyNames.cpp
+    src/ui/shortcuts/KeyNames.h
     src/ui/tutorial/Guide.cpp
     src/ui/tutorial/Guide.h
     src/ui/tutorial/Checkpoints.cpp
@@ -482,6 +484,7 @@ if (JAMFOUNDRY_BUILD_TESTS)
         tests/TutorialTests.cpp
         tests/TutorialContentTests.cpp
         src/ui/tutorial/TutorialModel.cpp
+        src/ui/shortcuts/KeyNames.cpp
         src/ui/tutorial/Guide.cpp
         src/ui/tutorial/Checkpoints.cpp
         src/ui/tutorial/Catalog.cpp

@@ -1,4 +1,5 @@
 #include "TutorialModel.h"
+#include "../shortcuts/KeyNames.h"
 
 #include <algorithm>
 
@@ -217,14 +218,35 @@ juce::KeyPress KeyCombo::toKeyPress() const
 juce::StringArray KeyCombo::caps(const juce::String& appLanguage) const
 {
     const auto german = appLanguage.isEmpty() || appLanguage.upToFirstOccurrenceOf("-", false, false).equalsIgnoreCase("de");
+    const auto mac = nam::ui::keys::platform() == nam::ui::keys::Platform::mac;
     juce::StringArray result;
-    if (ctrl) result.add(german ? "Strg" : "Ctrl");
-    if (shift) result.add(german ? "Umschalt" : "Shift");
-    if (alt) result.add("Alt");
+    // A Mac shows its keys in Apple's order (⌥ ⇧ ⌘); "ctrl" means the command key there.
+    if (mac)
+    {
+        if (alt) result.add(juce::CharPointer_UTF8("\xe2\x8c\xa5"));   // ⌥
+        if (shift) result.add(juce::CharPointer_UTF8("\xe2\x87\xa7")); // ⇧
+        if (ctrl) result.add(juce::CharPointer_UTF8("\xe2\x8c\x98"));  // ⌘
+    }
+    else
+    {
+        if (ctrl) result.add(german ? "Strg" : "Ctrl");
+        if (shift) result.add(german ? "Umschalt" : "Shift");
+        if (alt) result.add("Alt");
+    }
     auto name = key.toUpperCase();
     for (const auto& entry : keyTable())
         if (key == entry.name)
             name = juce::CharPointer_UTF8(german ? entry.german : entry.english);
+    if (mac)
+    {
+        // The keys as a Mac keyboard labels them.
+        if (key == "delete") name = juce::CharPointer_UTF8("\xe2\x8c\xa6");          // ⌦
+        else if (key == "backspace") name = juce::CharPointer_UTF8("\xe2\x8c\xab");  // ⌫
+        else if (key == "enter") name = juce::CharPointer_UTF8("\xe2\x86\xa9");      // ↩
+        else if (key == "home") name = juce::CharPointer_UTF8("fn \xe2\x86\x90");    // fn ←
+        else if (key == "end") name = juce::CharPointer_UTF8("fn \xe2\x86\x92");     // fn →
+        else if (key == "escape") name = "esc";
+    }
     result.add(name);
     return result;
 }

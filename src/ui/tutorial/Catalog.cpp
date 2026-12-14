@@ -463,6 +463,21 @@ Catalog::Catalog()
                            { choiceKey("list", libraryLists, text("Welche Liste.")) } });
 
     addArrangementRevision3();
+    addRevision4();
+}
+
+// Revision 4: view filters (they change what a list offers, never project or sound) --
+void Catalog::addRevision4()
+{
+    actionSpecs.push_back({ "showOnlyAmpsWithConfigurations",
+                            text("Die Amp-Auswahl im RIG bietet nur Amps mit mehreren Konfigurationen an (und den gewählten), "
+                                 "damit ein Ziel „andere Konfiguration“ mit jedem Amp lösbar ist. Gilt bis zum Ende des Tutorials."),
+                            {}, "filter", "ampsWithConfigurations" });
+    actionSpecs.push_back({ "hideLibraryLikeExtras",
+                            text("Blendet Einträge der Bibliothek (Listen und Auswahlfelder im RIG) aus, deren Datei einer Beigabe des Tutorials "
+                                 "gleicht, bis der Nutzer diese Datei importiert: Dann kommt der Eintrag wieder, statt dass ein zweiter entsteht. "
+                                 "Gilt bis zum Ende des Tutorials; nur in einer Datei mit Beigaben."),
+                            {}, "hide", "libraryLikeExtras" });
 }
 
 namespace

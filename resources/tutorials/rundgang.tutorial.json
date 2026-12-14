@@ -9,7 +9,7 @@
   "description": "Ein kurzer Rundgang durch JamFoundry: Arrangement, Effekte und Tipps, wie du mit den Tutorials arbeitest.",
   "minutes": 5,
   "difficulty": "beginner",
-  "version": 2,
+  "version": 3,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Rundgang",
@@ -83,10 +83,11 @@
     {
       "id": "drive",
       "title": "Ein Pedal einschalten",
-      "text": "Im RIG steht die Signalkette: Jeder Block ist ein Effekt. Schalte den DRIVE-Block ein.",
+      "text": "Dafür geht es zurück ins **RIG**: oben links auf **RIG** klicken oder die Tab-Taste drücken. Dort steht die Signalkette: Jeder Block ist ein Effekt. Schalte den DRIVE-Block ein.",
       "optional": false,
       "baseline": "tutorialStart",
       "tips": [
+        "Du bist noch im Arrangement: Wechsle zuerst zurück ins RIG, mit dem Reiter **RIG** oben links oder der Tab-Taste.",
         "Die Signalkette ist die Reihe von Blöcken im RIG, von links (Gitarre) nach rechts (Ausgang).",
         "Die kleine Leuchte oben im Block schaltet ihn ein und aus; ein Klick auf den Block öffnet seine Regler."
       ],

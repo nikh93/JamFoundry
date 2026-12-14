@@ -1,4 +1,5 @@
 #include "LoopBar.h"
+#include "ui/shortcuts/KeyNames.h"
 
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
@@ -136,7 +137,7 @@ juce::String LoopBar::hint() const
             return text("Das Raster liegt jetzt auf dem Loop: ") + barsWord(topicValue) + text(" bei ") + decimal(controller.state().bpm) + text(" BPM. ")
                  + key(cmd::undo) + text(" nimmt es zurück.");
         case Topic::ranged:
-            return text("Balken ziehen verschiebt, Enden ändern die Länge · Alt = ohne Raster · Doppelklick in der Loop-Spur = Songteil oder Takt · Rechtsklick = mehr");
+            return keys::localise(text("Balken ziehen verschiebt, Enden ändern die Länge · Alt = ohne Raster · Doppelklick in der Loop-Spur = Songteil oder Takt · Rechtsklick = mehr"));
         case Topic::part:
             return (topicValue > 0 ? text("Der Loop liegt auf dem Songteil. ") : text("Der Loop liegt auf diesem Takt. "))
                  + key(cmd::loopNext) + text(" springt eine Loop-Länge weiter, ") + key(cmd::loopDouble) + text(" verdoppelt.");

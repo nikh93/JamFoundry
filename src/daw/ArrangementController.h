@@ -180,6 +180,8 @@ public:
     [[nodiscard]] bool isRecordingLoop() const noexcept { return recordLoopEnd > recordLoopStart && audio.isRecording(); }
     /** Called when a free recording became the first loop: bars and tempo as counted. */
     std::function<void(int bars, double bpm)> onFreeLoop;
+    /** After a recording landed in the project (audio takes, a free loop or MIDI notes). */
+    std::function<void()> onRecorded;
     /** An imported file has arrived in the project as a clip. */
     std::function<void()> onImported;
     /** The range exports render (both 0: the whole song). */

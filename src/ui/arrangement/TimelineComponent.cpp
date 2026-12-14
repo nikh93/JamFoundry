@@ -1,4 +1,5 @@
 #include "TimelineComponent.h"
+#include "ui/shortcuts/KeyNames.h"
 
 #include <cmath>
 
@@ -1541,16 +1542,16 @@ void TimelineComponent::showClipMenu(const daw::Clip& clip, juce::int64 at)
         menu.addSeparator();
     }
     menu.addItem(text("Hier teilen"), [this, id, at] { controller.perform("Teilen", [&](daw::ArrangementState& s) { daw::edit::split(s, id, at); }); });
-    menu.addItem("Duplizieren\tStrg+D", [this] { duplicateSelection(); });
-    menu.addItem("Kopieren\tStrg+C", [this] { copySelection(); });
-    menu.addItem("Ausschneiden\tStrg+X", [this] { cutSelection(); });
-    menu.addItem(text("Löschen\tEntf"), [this] { deleteSelection(); });
+    menu.addItem(keys::localise("Duplizieren\tStrg+D"), [this] { duplicateSelection(); });
+    menu.addItem(keys::localise("Kopieren\tStrg+C"), [this] { copySelection(); });
+    menu.addItem(keys::localise("Ausschneiden\tStrg+X"), [this] { cutSelection(); });
+    menu.addItem(keys::localise(text("Löschen\tEntf")), [this] { deleteSelection(); });
     menu.addSeparator();
     juce::PopupMenu repeats;
     for (const auto times : { 2, 3, 4, 8, 16 })
         repeats.addItem(juce::String(times) + juce::String(juce::CharPointer_UTF8("\xc3\x97")) + text(" hintereinander"), [this, times] { repeatSelection(times - 1); });
     menu.addSubMenu(text("Wiederholen (oder Griff unten rechts ziehen)"), repeats);
-    menu.addItem(text("Loop auf Auswahl\tUmschalt+L"), ! controller.engine().isRecording(), false, [this] { loopSelection(); });
+    menu.addItem(keys::localise(text("Loop auf Auswahl\tUmschalt+L")), ! controller.engine().isRecording(), false, [this] { loopSelection(); });
     menu.addSeparator();
     menu.addItem("Fades entfernen", [this]
     {
@@ -1566,7 +1567,7 @@ void TimelineComponent::showClipMenu(const daw::Clip& clip, juce::int64 at)
 void TimelineComponent::showLaneMenu(int track, juce::int64 at)
 {
     juce::PopupMenu menu;
-    menu.addItem(text("Einfügen\tStrg+V"), ! clipboard().empty(), false, [this, at]
+    menu.addItem(keys::localise(text("Einfügen\tStrg+V")), ! clipboard().empty(), false, [this, at]
     {
         controller.locate(at);
         paste();
@@ -1637,13 +1638,13 @@ void TimelineComponent::showLoopMenu(juce::int64 at)
     const auto idle = ! controller.engine().isRecording();
     const auto has = state.hasLoop();
     juce::PopupMenu menu;
-    menu.addItem(text("Loop an\tStrg+L"), has && idle, state.loopEnabled, [this]
+    menu.addItem(keys::localise(text("Loop an\tStrg+L")), has && idle, state.loopEnabled, [this]
     {
         const auto& s = controller.state();
         controller.setLoop(! s.loopEnabled, s.loopStart, s.loopEnd);
     });
     menu.addSeparator();
-    menu.addItem(selection.isEmpty() ? text("Loop an die Abspielposition\tUmschalt+L") : text("Loop auf die ausgewählten Clips\tUmschalt+L"),
+    menu.addItem(keys::localise(selection.isEmpty() ? text("Loop an die Abspielposition\tUmschalt+L") : text("Loop auf die ausgewählten Clips\tUmschalt+L")),
                  idle, false, [this] { loopSelection(); });
     if (! state.chordSections.empty())
     {

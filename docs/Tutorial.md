@@ -157,6 +157,16 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 
 ## Beigaben
 
+- Katalog 4: `hideLibraryLikeExtras` (`hide:libraryLikeExtras`) blendet in beiden Bibliotheken die
+  Einträge aus, deren Inhalt einer Beigabe gleicht (`MainComponent::hideLibraryItemsLikeExtras`,
+  Filter `hiddenLibraryItems`, `LibraryBrowser::hides`). `importModels` zeigt importierte wieder und
+  merkt sie in `tutorial-practice/<id>.revealed`, damit sie beim Fortsetzen sichtbar bleiben.
+  `endTutorialViewFilters` stellt am Ende Namen und Tags wieder her. Dazu
+  `showOnlyAmpsWithConfigurations` (`filter:ampsWithConfigurations`, nur Amps mit mehreren
+  Konfigurationen in der Amp-Auswahl).
+- `ModelFolder::identicalItem` findet beim Import einen Eintrag mit gleichem Inhalt; dann gibt es
+  keine Kopie und keinen neuen Eintrag.
+
 Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/Tutorial-Format.md`, 13a):
 - Modell: `Tutorial::extras` (`Extra`: Datei, Beschriftung), `Goal::extras` (Indizes darauf). Der Loader
   liest `extras` vor `prepare` und den Zielen, damit diese sie nennen können; `showExtras` ohne Beigaben
@@ -169,6 +179,20 @@ Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/
   (kopiert erneut, dann `revealToUser` bzw. den Ordner öffnen; bei `tutorialPreviewRunning` nur kopieren).
 - Die Aktion `show:extras` registriert `MainComponent`; die Knöpfe der Sidebar (`onExtra`) gehen über
   `TutorialHost::showExtra`.
+
+## Aufnahmen der Übung behalten
+
+- `ArrangementController::onRecorded` legt in der Übung die Marke `recorded` an (Audio, Loop, MIDI).
+- `tutorialEnded` fragt bei einem fertigen Tutorial mit Marke und Clips `offerKeepingPractice`
+  („Projekt speichern?“, `saveAs` mit allen Dateien), danach `askLeavingPractice`.
+  `PracticeReturn::keptAs` merkt das gespeicherte Projekt, damit „Zurück“ auch von dort zurückführt.
+
+## Tastennamen je Plattform
+
+- `src/ui/shortcuts/KeyNames.h`: `keys::platform()` (Mac oder PC, einmal erkannt),
+  `keys::localise` für Fließtext (Markup, Tooltips, Menüs), `describeKey` und `KeyCombo::caps`
+  schreiben auf dem Mac Symbole in Apples Reihenfolge (⌃⌥⇧⌘). Tests setzen die Plattform mit
+  `setPlatformForTesting`.
 
 ## Fortsetzen, Neu beginnen, Rücksprung
 
