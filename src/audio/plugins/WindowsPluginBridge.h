@@ -5,7 +5,7 @@
 /** Linux: runs Windows VST3 plugins through yabridge and Wine.
 
     The Linux package carries yabridge (next to the app in "yabridge") and
-    Windows plugins (in "windows-plugins", e.g. Valhalla Supermassive).
+    may carry Windows plugins (in "windows-plugins"; none today).
     bridge() installs yabridge to ~/.local/share/yabridge, registers the
     folders with yabridgectl and syncs; the bridged plugins then appear as
     ordinary Linux VST3 plugins in ~/.vst3/yabridge. Wine (Staging) must be
@@ -19,6 +19,8 @@ void prepareEnvironment();
 [[nodiscard]] juce::String wineVersion();
 /** Windows plugins shipped with the app. */
 [[nodiscard]] juce::File bundledPluginFolder();
+/** Whether that folder holds any VST3 (an empty one needs no Wine). */
+[[nodiscard]] bool hasBundledPlugins();
 /** Where bridged plugins appear (inside ~/.vst3, which the scan covers). */
 [[nodiscard]] juce::File bridgedPluginFolder();
 /** Blocking (worker thread): installs yabridge if needed, registers the bundled

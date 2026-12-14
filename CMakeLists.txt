@@ -194,7 +194,11 @@ target_sources(JamFoundry PRIVATE
     src/ui/plugins/NamPedalPanel.cpp
     src/audio/plugins/PluginCatalog.cpp
     src/audio/plugins/WindowsPluginBridge.cpp
+    src/audio/plugins/RecommendedPlugins.cpp
+    src/audio/plugins/RecommendedPlugins.h
     src/ui/plugins/PluginManagerComponent.cpp
+    src/ui/plugins/PluginOfferBar.cpp
+    src/ui/plugins/PluginOfferBar.h
     src/audio/NamPedalProcessor.cpp
     src/audio/effects/DriveProcessor.cpp
     src/audio/effects/DriveProcessor.h
@@ -433,7 +437,7 @@ if (JAMFOUNDRY_DEV_PLUGINS)
             get_filename_component(bundleName "${bundle}" NAME)
             if (IS_DIRECTORY "${bundle}")
                 list(APPEND devPluginCopies COMMAND ${CMAKE_COMMAND} -E ${copyFolder} "${bundle}" "${devPlugins}/${bundleName}")
-            else() # a single-file VST3 (Supermassive)
+            else() # a single-file VST3
                 list(APPEND devPluginCopies COMMAND ${CMAKE_COMMAND} -E copy_if_different "${bundle}" "${devPlugins}/${bundleName}")
             endif()
         endforeach()
@@ -498,6 +502,7 @@ if (JAMFOUNDRY_BUILD_TESTS)
         src/audio/setup/SetupLogic.cpp
         src/audio/plugins/PluginCatalog.cpp
         src/audio/plugins/WindowsPluginBridge.cpp
+        src/audio/plugins/RecommendedPlugins.cpp
         src/tuner/PitchDetector.cpp
             src/ui/shortcuts/Shortcuts.cpp
         # One window under test (DrumKitTests): the drum machine with its anchors and theme.

@@ -518,6 +518,22 @@ MainComponent::MainComponent()
     diagnosticsPanel.setVisible(false);
     diagnosticsPanel.setReporter(&problemReporter);
     addChildComponent(captureOverlay);
+    addChildComponent(pluginOffer);
+    pluginOffer.onVisibilityChange = [this] { resized(); };
+    pluginOffer.rescan = [this](std::function<void()> done)
+    {
+        if (scanningPlugins) // a search is running already: its result is not waited for
+        {
+            checkRecommendedPlugins();
+            done();
+            return;
+        }
+        scanPlugins({}, [this, done = std::move(done)]
+        {
+            checkRecommendedPlugins();
+            done();
+        });
+    };
     for (auto* c : { &inputGain, &bass, &mid, &treble, &outputGain }) addAndMakeVisible(*c);
     inputMeter.setLabel("IN"); outputMeter.setLabel("OUT"); addAndMakeVisible(inputMeter); addAndMakeVisible(outputMeter);
     levelHistory.setLabels("Eingang", "Ausgang");
@@ -701,7 +717,13 @@ MainComponent::MainComponent()
     }
     setSize(1280, 800);
     if (pluginCatalog.plugins.isEmpty())
-        scanPlugins({}, {});
+        scanPlugins({}, [this] { checkRecommendedPlugins(); });
+    else
+        juce::Timer::callAfterDelay(1200, [self = juce::Component::SafePointer<MainComponent>(this)]
+        {
+            if (self != nullptr)
+                self->checkRecommendedPlugins();
+        });
 
     updater = std::make_unique<update::Updater>(JAMFOUNDRY_VERSION);
     // After an update the new version (or the old one, if it failed) says how it went.
@@ -2657,7 +2679,7 @@ void MainComponent::scanPlugins(const juce::StringArray& only, std::function<voi
         // bridges then turn up in ~/.vst3 like any other plugin.
         juce::String bridgeStatus = catalogCopy.bridgeStatus;
         if (everything && windowsbridge::isSupportedPlatform()
-            && (windowsbridge::bundledPluginFolder().isDirectory() || ! catalogCopy.windowsFolders.isEmpty()))
+            && (windowsbridge::hasBundledPlugins() || ! catalogCopy.windowsFolders.isEmpty()))
         {
             const auto error = windowsbridge::bridge(catalogCopy.windowsFolders);
             bridgeStatus = error.isNotEmpty() ? error : uiText("Windows-Plugins über yabridge eingerichtet (") + windowsbridge::wineVersion() + ").";
@@ -2698,6 +2720,22 @@ void MainComponent::scanPlugins(const juce::StringArray& only, std::function<voi
                 done();
         });
     });
+}
+
+void MainComponent::checkRecommendedPlugins()
+{
+    if (! recommended::offeredOnThisSystem())
+        return;
+    const auto files = pluginCatalog.filesToScan();
+    // Installed since the last search: scanned quietly, no offer.
+    juce::StringArray unscanned;
+    for (const auto& plugin : recommended::all())
+        if (! recommended::isKnown(plugin, pluginCatalog.plugins))
+            if (const auto file = recommended::findFile(plugin, files); file.isNotEmpty())
+                unscanned.add(file);
+    if (! unscanned.isEmpty() && ! scanningPlugins)
+        scanPlugins(unscanned, {});
+    pluginOffer.offer(recommended::missing(pluginCatalog.plugins, files));
 }
 
 void MainComponent::savePluginCatalog()
@@ -3114,6 +3152,8 @@ void MainComponent::resized()
     }
     auto area = getLocalBounds();
     topBar = area.removeFromTop(54);
+    if (pluginOffer.isVisible())
+        pluginOffer.setBounds(area.removeFromTop(nam::ui::PluginOfferBar::height));
     statusBar = area.removeFromBottom(30);
     // The tutorial's sidebar takes the right edge below the top bar (or floats over it on narrow windows).
     if (tutorialHost != nullptr)

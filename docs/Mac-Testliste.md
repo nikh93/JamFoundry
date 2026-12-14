@@ -95,7 +95,10 @@ Kennzeichnung: **P** = Pflicht vor einem Release, **S** = sollte, **K** = kann.
 | # | | Test | Erwartet |
 |---|---|---|---|
 | 6.1 | P | Mitgelieferte Plugins (Ton Tuner, BYOD, Dragonfly Hall/Room/Plate/ER, TONE3000) in die Kette laden, Editor öffnen, Regler bewegen | Editor erscheint, Ton ändert sich, kein Absturz beim Schließen |
-| 6.2 | P | Valhalla Supermassive installieren, „Alle neu suchen“ | Wird gefunden; „Atmo-Hall“ der Begleitung nimmt es statt Dragonfly |
+| 6.2 | P | Ohne Supermassive starten: Leiste „Plugins installieren“ unter der oberen Leiste; Knopf öffnet die Valhalla-Seite im Browser; dort den Mac-Installer laden und installieren; zurück in der App „Neu suchen“ | Leiste erscheint ~1 s nach dem Start; nach „Neu suchen“ ist Supermassive in der Plugin-Liste und die Leiste weg; „Atmo-Hall“ der Begleitung nimmt es statt Dragonfly |
+| 6.2a | P | „Später“ in der Leiste, App beenden und neu starten | Leiste verschwindet sofort und erscheint beim nächsten Start wieder |
+| 6.2b | S | Supermassive bei geschlossener App installieren, dann App starten | Keine Leiste; Supermassive wird beim Start still nachgesucht und steht danach in der Plugin-Liste |
+| 6.2c | S | Supermassive nur nach `~/Library/Audio/Plug-Ins/VST3` installieren (Benutzerordner) | Wird ebenso erkannt |
 | 6.3 | S | Fremdes VST3 aus dem Internet (mit Quarantäne-Attribut) nach `~/Library/Audio/Plug-Ins/VST3` | Scan meldet es klar, falls Gatekeeper blockiert; App stürzt nicht ab |
 | 6.4 | S | „VST3-Plugin importieren“: `.vst3`-Bundle im Dialog auswählen | Bundle-Ordner ist als Ganzes wählbar |
 | 6.5 | S | Ein Plugin, das beim Scan abstürzt (falls verfügbar) | Scan läuft im eigenen Prozess, App bleibt stehen, Plugin als fehlerhaft markiert |
@@ -136,9 +139,10 @@ Kennzeichnung: **P** = Pflicht vor einem Release, **S** = sollte, **K** = kann.
 | 9.5 | S | Hörbeispiel mit `play: asIs` | Datei unverändert hörbar, Rig stumm, danach wieder an |
 | 9.6 | S | Tutorial mit Aufnahme beenden → „Projekt speichern?“ | Projekt mit allen Aufnahmen liegt im gewählten Ordner |
 | 9.7 | S | „Beigaben-Ordner öffnen“ in der Sidebar | Finder öffnet den Ordner |
-| 9.8 | S | `--tutorial-verify="<Ordner>"` (alle 21 Tutorials nacheinander per `--tutorial-file`) und `--tutorial-anchors="<Ordner>"` auf dem Mac | Exit 0; „Signalwege“ läuft über Dragonfly, weil Supermassive fehlt |
-| 9.9 | P | „Signalwege“ ohne Supermassive starten | Die Voraussetzung ist mit Dragonfly Hall erfüllt, die Vorführung nimmt Dragonfly. **Vermutlich Fehler im Text:** Der Hinweis sagt „Beide liegen dem Installer von JamFoundry bei“, auf dem Mac gibt es keinen Installer und kein Supermassive |
-| 9.10 | S | „BYOD und Dragonfly“ mit entferntem BYOD (aus `Contents/PlugIns` verschoben) | Hinweis erscheint; Text „liegt dem Installer bei“ passt auf dem Mac nicht (App-Bundle bzw. DMG) |
+| 9.8 | S | `--tutorial-verify="<Ordner>"` (alle 21 Tutorials nacheinander per `--tutorial-file`) und `--tutorial-anchors="<Ordner>"` auf dem Mac | Exit 0, auch ohne Supermassive |
+| 9.9 | P | „Signalwege“ ohne Supermassive starten | Voraussetzung mit Dragonfly Hall erfüllt; Vorführung und automatischer Durchlauf nehmen Dragonfly; Hinweistexte nennen keinen Installer |
+| 9.10 | S | „BYOD und Dragonfly“ mit entferntem BYOD (aus `Contents/PlugIns` verschoben) | Hinweis erscheint und nennt „Alle neu suchen“ bzw. Neuinstallation, keinen Installer |
+| 9.10a | S | Tutorial „Plugins“, erstes Ziel | Setzt Dragonfly Hall Reverb hinter den Amp; Fenster öffnet sich; Ziel wird erreicht |
 | 9.11 | P | „Schneller arbeiten“, „Projekte verwalten“, „Leistung sparen“: Texte, Sprechblasen der Vorführung und Tastenziele | Überall ⌘D, ⌘S, ⇧⌘F statt Strg; die Ziele gelten mit der Befehlstaste, nicht mit ctrl |
 | 9.12 | P | F1 (Tastenkürzel-Übersicht) auf einer Mac-Tastatur, mit und ohne fn | Übersicht öffnet sich, das Ziel in „Schneller arbeiten“ wird erreicht; sonst braucht der Text einen Hinweis auf fn+F1 |
 | 9.13 | S | „Projekte verwalten“: Speichern unter, „Mit allen Dateien speichern unter …“ in einen neuen leeren Ordner, Projekt wieder öffnen | Native Dialoge; der Pfad „Dokumente → JamFoundry → Projekte“ aus dem Text stimmt im Finder; Wiederöffnen zählt als Ziel |

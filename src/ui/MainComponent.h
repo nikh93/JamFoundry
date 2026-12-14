@@ -20,6 +20,7 @@
 #include "library/ModelFolder.h"
 #include "ui/plugins/NamPedalPanel.h"
 #include "ui/plugins/PluginManagerComponent.h"
+#include "ui/plugins/PluginOfferBar.h"
 #include "audio/plugins/PluginCatalog.h"
 #include "audio/plugins/WindowsPluginBridge.h"
 #include "ui/arrangement/ArrangementView.h"
@@ -323,6 +324,8 @@ private:
     void syncModelFolder();
     /** Scans plugin files (each in a child process) into the catalog; no files: everything. */
     void scanPlugins(const juce::StringArray& files, std::function<void()> done);
+    /** Offers missing recommended plugins (Supermassive) in a bar; scans those that lie unscanned in a folder. */
+    void checkRecommendedPlugins();
     void savePluginCatalog();
     void showPluginManager();
     void openInstrumentEditor(const juce::Uuid& trackId);
@@ -424,6 +427,7 @@ private:
           } },
         this };
     nam::ui::ProblemCaptureOverlay captureOverlay { problemReporter };
+    nam::ui::PluginOfferBar pluginOffer;
     nam::ui::DiagnosticsPanel diagnosticsPanel {
         [this] { return audioEngine.performanceSnapshot(); },
         [this] { return audioEngine.recentLogEntries(); }

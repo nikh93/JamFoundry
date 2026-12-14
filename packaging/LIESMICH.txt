@@ -6,7 +6,7 @@ Installation
 Installer: "JamFoundry-...-setup.exe" ausfuehren. Er installiert nach
 C:\Programme\JamFoundry (oder auf Wunsch nur fuer dich, ohne Adminrechte),
 legt einen Startmenue-Eintrag an, auf Wunsch ein Desktop-Symbol, verknuepft
-.tonproj-Projekte und kann die Supermassive-Presets einrichten.
+.tonproj-Projekte.
 Deinstallieren: Windows-Einstellungen > Apps > JamFoundry. Einstellungen,
 Projekte und der Modellordner unter Dokumente\JamFoundry bleiben erhalten.
 
@@ -114,7 +114,6 @@ Plugins
 -------
 Mitgeliefert und direkt neben der exe (werden automatisch gefunden):
 - BYOD (Drive/Verzerrer)
-- Valhalla Supermassive (Delay/Hall)
 - Dragonfly Reverb: Hall Reverb, Room Reverb, Plate Reverb und Early
   Reflections - natuerliche Raeume, gut fuer die Return-Spuren
 - TONE3000 (offizielles NAM-Plugin): spielt NAM-Aufnahmen der neuen
@@ -122,10 +121,12 @@ Mitgeliefert und direkt neben der exe (werden automatisch gefunden):
   (Internet noetig); aeltere NAM-Dateien (A1) laedt es nicht
 In der Signalkette ueber "+" -> "Effekt / Audio -> MIDI" einfuegen.
 
-Supermassive-Presets: Der Installer richtet sie auf Wunsch ein. Beim ZIP
-den Ordner "Supermassive-Presets\Factory" selbst hierhin kopieren:
-  C:\ProgramData\Valhalla DSP, LLC\ValhallaSupermassive\Presets\Factory
-Alternativ Supermassive kostenlos von valhalladsp.com installieren.
+Empfohlen, aber nicht mitgeliefert (die Lizenz erlaubt keine Weitergabe):
+Valhalla Supermassive (Delay/Hall, kostenlos). Fehlt es, zeigt JamFoundry
+beim Start oben eine Leiste "Plugins installieren": Sie oeffnet die Seite
+des Herstellers; nach der Installation "Neu suchen". "Spaeter" blendet die
+Leiste bis zum naechsten Start aus. Ohne Supermassive nimmt der "Atmo-Hall"
+der Begleitung Dragonfly Hall.
 
 Updates
 -------
@@ -144,4 +145,3 @@ Siehe Ordner "licenses" und resources\defaults\README.md.
 NAM-Modelle aus NAM_models: GPL-3.0. TONE3000-Modelle (Dateien "T3K ..."):
 nur fuer den privaten Gebrauch, nicht weitergeben.
 Rubber Band: GPL. setBfree (Hammond-Orgel): GPL. FFmpeg: LGPL. BYOD: siehe licenses. Dragonfly Reverb: GPL-3. TONE3000-Plugin: MIT.
-Valhalla Supermassive ist Freeware von Valhalla DSP, LLC.

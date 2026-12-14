@@ -43,9 +43,11 @@ Mitgeliefert (in der App unter Contents/PlugIns): Ton Tuner, BYOD,
 Dragonfly Reverb (Hall, Room, Plate, Early Reflections) und TONE3000
 (offizielles NAM-Plugin), jeweils als Mac-Version. Gesucht wird ausserdem in
 /Library/Audio/Plug-Ins/VST3 und ~/Library/Audio/Plug-Ins/VST3.
-Valhalla Supermassive gibt es kostenlos fuer den Mac bei
-https://valhalladsp.com/shop/reverb/valhalla-supermassive/ - nach der
-Installation in der Plugin-Verwaltung "Alle neu suchen". Ohne Supermassive
+Empfohlen, aber nicht mitgeliefert (die Lizenz erlaubt keine Weitergabe):
+Valhalla Supermassive (kostenlos). Fehlt es, zeigt JamFoundry beim Start
+oben eine Leiste "Plugins installieren": Sie oeffnet die Seite des
+Herstellers; nach der Installation "Neu suchen". "Spaeter" blendet die
+Leiste bis zum naechsten Start aus. Ohne Supermassive
 nimmt der "Atmo-Hall" der Begleitung Dragonfly Hall.
 JamFoundry laedt VST3-Plugins; reine Audio-Unit-Plugins (AU) werden nicht
 angezeigt.

@@ -2,6 +2,7 @@
 
 #include "audio/ChainNodes.h"
 #include "audio/plugins/PluginCatalog.h"
+#include "audio/plugins/RecommendedPlugins.h"
 #include "presets/PresetManager.h"
 
 namespace
@@ -238,4 +239,44 @@ public:
 };
 
 ChainLayoutTests chainLayoutTests;
+
+// Recommended plugins that may not be shipped: when the bar offers them.
+class RecommendedPluginTests final : public juce::UnitTest
+{
+public:
+    RecommendedPluginTests() : UnitTest("Recommended plugins", "Presets") {}
+
+    void runTest() override
+    {
+        beginTest("Supermassive is offered until the catalog or a plugin folder has it");
+        expect(! recommended::all().empty());
+        const auto& supermassive = recommended::all().front();
+        expectEquals(supermassive.name, juce::String("ValhallaSupermassive"));
+        expect(supermassive.url.startsWith("https://valhalladsp.com/"), "only the maker's page");
+
+        juce::PluginDescription byod;
+        byod.name = "BYOD";
+        expectEquals(static_cast<int>(recommended::missing({ byod }, { "C:/Program Files/Common Files/VST3/BYOD.vst3" }).size()), 1);
+
+        juce::PluginDescription scanned;
+        scanned.name = "Valhalla Supermassive"; // spaces and case do not matter
+        expect(recommended::isKnown(supermassive, { scanned }));
+        expect(recommended::missing({ byod, scanned }, {}).empty(), "known to the catalog");
+
+        const juce::StringArray onDisk { "/Library/Audio/Plug-Ins/VST3/ValhallaSupermassive.vst3" };
+        expectEquals(recommended::findFile(supermassive, onDisk), onDisk[0]);
+        expect(recommended::missing({ byod }, onDisk).empty(), "installed, not yet scanned");
+        expect(recommended::findFile(supermassive, { "C:\\Program Files\\Common Files\\VST3\\ValhallaSupermassive.vst3\\Contents\\x86_64-win\\ValhallaSupermassive.vst3" }).isNotEmpty(),
+               "Windows path, inside the bundle");
+        expect(recommended::findFile(supermassive, { "/opt/NotSupermassive.vst3" }).isEmpty());
+
+       #if JUCE_WINDOWS || JUCE_MAC
+        expect(recommended::offeredOnThisSystem());
+       #else
+        expect(! recommended::offeredOnThisSystem(), "no Linux build to offer");
+       #endif
+    }
+};
+
+RecommendedPluginTests recommendedPluginTests;
 } // namespace
