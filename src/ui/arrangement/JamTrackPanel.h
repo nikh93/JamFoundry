@@ -72,7 +72,7 @@ private:
     daw::harmony::AutoResult rolled;
     juce::Random random;
 
-    juce::Label heading, intro, styleLabel, tempoLabel, scopeLabel, result;
+    juce::Label heading, intro, styleLabel, tempoLabel, scopeLabel, result, scaleTip;
     juce::ComboBox style;
     juce::Slider tempo { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     juce::TextButton scopes[3];

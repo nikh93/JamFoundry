@@ -761,6 +761,56 @@ public:
         }
         expectGreaterThan(progressions, 80);
 
+        beginTest("Church modes point to the minor pentatonic of the same notes");
+        const auto fretFor = [](int tonic, Mode mode) { const auto hint = minorPentatonicFor({ tonic, mode }); return hint ? hint->fret : -1; };
+        expectEquals(fretFor(2, Mode::dorian), 5);      // D Dorian: A minor pentatonic, 5th fret
+        expectEquals(fretFor(9, Mode::aeolian), 5);     // A minor itself
+        expectEquals(fretFor(0, Mode::ionian), 5);      // C major: relative A minor
+        expectEquals(fretFor(4, Mode::phrygian), 5);    // E Phrygian: notes of C major
+        expectEquals(fretFor(7, Mode::mixolydian), 5);  // G Mixolydian: notes of C major, A minor
+        expectEquals(fretFor(9, Mode::dorian), 12);     // A Dorian: notes of G major, E minor, 12th fret (or open)
+        expectEquals(fretFor(5, Mode::dorian), 8);      // F Dorian: notes of Eb major, C minor
+        expectEquals(fretFor(11, Mode::locrian), 5);    // H Locrian: notes of C major
+        expectEquals(fretFor(5, Mode::lydian), 5);      // F Lydian: notes of C major, A minor
+        expectEquals(fretFor(10, Mode::dorian), 1);     // Bb Dorian: notes of Ab major, F minor, 1st fret
+        expect(! minorPentatonicFor({ 9, Mode::harmonicMinor }) && ! minorPentatonicFor({ 9, Mode::melodicMinor }));
+        expect(pentatonicTip({ 2, Mode::dorian }).contains(text("A-Moll-Pentatonik")));
+        expect(pentatonicTip({ 2, Mode::dorian }).contains(text("5. Bund")));
+        expect(pentatonicTip({ 9, Mode::harmonicMinor }).isEmpty());
+
+        beginTest("The key of the song at a bar, read from its parts");
+        expect(parseKey(text("A Äolisch (Moll)")) == Key { 9, Mode::aeolian });
+        expect(parseKey(text("A Äolisch")) == Key { 9, Mode::aeolian });
+        expect(parseKey(text("Bb Dorisch")) == Key { 10, Mode::dorian });
+        expect(parseKey(text("H Lokrisch")) == Key { 11, Mode::locrian });
+        expect(parseKey(text("F# Harmonisch Moll")) == Key { 6, Mode::harmonicMinor });
+        expect(! parseKey({}) && ! parseKey(text("Strophe")) && ! parseKey(text("X Dorisch")));
+        for (int tonic = 0; tonic < 12; ++tonic)
+            for (int modeIndex = 0; modeIndex < numModes; ++modeIndex)
+            {
+                const Key key { tonic, static_cast<Mode>(modeIndex) };
+                expect(parseKey(keyName(key)) == key, keyName(key));
+            }
+        {
+            std::vector<ChordSection> parts { { "Strophe", 0, 8, "Em", text("E Phrygisch") },
+                                              { "Refrain", 8, 8, "Em", text("E Dorisch") },
+                                              { "Solo", 16, 4, "Em", {} },
+                                              { "Outro", 24, 4, "Em", text("E Phrygisch") } };
+            expect(keyAtBar(parts, 0.0) == Key { 4, Mode::phrygian });
+            expect(keyAtBar(parts, 7.9) == Key { 4, Mode::phrygian });
+            expect(keyAtBar(parts, 8.0) == Key { 4, Mode::dorian });
+            expect(keyAtBar(parts, 17.0) == Key { 4, Mode::dorian });  // a part without a key keeps the one before
+            expect(keyAtBar(parts, 21.0) == Key { 4, Mode::dorian });  // between parts too
+            expect(keyAtBar(parts, 40.0) == Key { 4, Mode::phrygian });
+            expectEquals(keyCount(parts), 2);
+            parts[0].firstBar = 2;
+            expect(keyAtBar(parts, 0.0) == Key { 4, Mode::phrygian }); // before the first part: the first key
+            expect(! keyAtBar({}, 3.0));
+            expectEquals(keyCount({}), 0);
+        }
+        expectEquals(pentatonicShort({ 2, Mode::dorian }), text("A-Moll-Pentatonik im 5. Bund"));
+        expectEquals(pentatonicShort({ 9, Mode::dorian }), text("E-Moll-Pentatonik im 12. Bund (oder leer)"));
+
         beginTest("Sections repeat their progression over the bars");
         ArrangementState state;
         edit::setChord(state, 5.0, 1.0, "E7");

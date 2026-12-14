@@ -22,20 +22,20 @@
     {
       "id": "mitgeliefert",
       "title": "Ein mitgeliefertes Plugin einsetzen",
-      "text": "Ein Plugin ist ein Block wie jeder andere, nur mit eigenem Fenster. JamFoundry bringt einige mit. Setz **Dragonfly Hall Reverb**, einen Hall wie in einem Konzertsaal, hinter den Amp und öffne sein Fenster.",
+      "text": "Ein Plugin ist ein Block wie jeder andere, nur mit eigenem Fenster. JamFoundry bringt einige mit. Setz **Dragonfly Hall Reverb**, einen Hall, hinter den Amp und öffne sein Fenster.",
       "reached": "Hinter dem Amp liegt jetzt ein weiter Hall; im Fenster stellst du ihn ein.",
       "optional": false,
       "baseline": "tutorialStart",
       "requires": [
         {
           "check": { "type": "compare", "query": { "id": "plugins.available", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": true },
-          "reason": "Dragonfly Hall Reverb wurde von der Plugin-Suche nicht gefunden. Es liegt JamFoundry bei; in der Plugin-Verwaltung „Alle neu suchen“."
+          "reason": "Dragonfly Hall Reverb wurde von der Plugin-Suche nicht gefunden. JamFoundry bringt es mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         }
       ],
       "tips": [
         "Neue Blöcke kommen über das **+** rechts am Ende der Kette. Was dort landet, sitzt hinter dem Amp.",
         "Im Menü des **+** stehen die Effekt-Plugins unter **Effekt / Audio → MIDI**. Ein Klick auf den neuen Block öffnet sein Fenster.",
-        "**+** → **Effekt / Audio → MIDI** → **Dragonfly Hall Reverb**, dann auf den neuen Block klicken und im Fenster an **Late Level** oder **Decay** drehen."
+        "**+** → **Effekt / Audio → MIDI** → **Dragonfly Hall Reverb**, dann auf den neuen Block klicken und im Fenster an einem Regler drehen."
       ],
       "listen": [
         { "label": "Lick durch deinen Sound", "file": "media/di-lick.wav", "play": "throughRig" }

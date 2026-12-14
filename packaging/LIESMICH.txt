@@ -121,12 +121,13 @@ Mitgeliefert und direkt neben der exe (werden automatisch gefunden):
   (Internet noetig); aeltere NAM-Dateien (A1) laedt es nicht
 In der Signalkette ueber "+" -> "Effekt / Audio -> MIDI" einfuegen.
 
-Valhalla Supermassive (Delay/Hall) liegt nicht bei, Valhalla erlaubt das
-nicht. Es ist kostenlos beim Hersteller zu haben (mit Werks-Presets):
-  https://valhalladsp.com/shop/reverb/valhalla-supermassive/
-Nach der Installation in der Plugin-Verwaltung "Alle neu suchen". Ist es
-installiert, nimmt der "Atmo-Hall" der Begleitung Supermassive, sonst
-Dragonfly Hall.
+Empfohlen, aber nicht mitgeliefert (die Lizenz erlaubt keine Weitergabe):
+Valhalla Supermassive (Delay/Hall, kostenlos). Fehlt es, zeigt JamFoundry
+beim Start oben eine Leiste "Plugins installieren": Sie oeffnet
+https://valhalladsp.com/demos-downloads/ - Supermassive steht ganz unten
+auf der Seite. Nach der Installation "Neu suchen". "Spaeter" blendet die
+Leiste bis zum naechsten Start aus. Ohne Supermassive nimmt der "Atmo-Hall"
+der Begleitung Dragonfly Hall.
 
 Updates
 -------

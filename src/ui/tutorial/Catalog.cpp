@@ -6,6 +6,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "daw/Harmony.h"
 #include "presets/ChainLayout.h"
 
 namespace tutorial
@@ -469,6 +470,7 @@ Catalog::Catalog()
     addRevision4();
     addRevision5();
     addRevision6();
+    addRevision7();
 }
 
 // Revision 4: view filters (they change what a list offers, never project or sound) --
@@ -1208,5 +1210,40 @@ void Catalog::addRevision6()
 
     // Events --------------------------------------------------------------------
     eventSpecs.push_back({ "project.opened", text("Ein Projekt wurde über „Projekt öffnen …“ geöffnet."), {} });
+}
+} // namespace tutorial
+
+namespace tutorial
+{
+void Catalog::addRevision7()
+{
+    anchorSpecs.push_back({ "arrangement.keyTip", text("Die Tonart an der Abspielposition mit dem Pentatonik-Tipp (Moll-Pentatonik derselben Töne, Bund auf der tiefen E-Saite); "
+                                                       "leuchtet beim Tonartwechsel während der Wiedergabe dreimal auf, Klick öffnet den Akkordfolgen-Editor."),
+                            "ARRANGEMENT", {}, { "view:arrangement" } });
+    static const juce::StringArray modes { "ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian", "harmonicMinor", "melodicMinor", "none" };
+    const auto keyHere = [](const Context& c)
+    {
+        const auto& state = c.arrangement();
+        const auto bar = static_cast<double>(c.transport().position) / juce::jmax(1.0, daw::TimeGrid::of(state).samplesPerBar());
+        return daw::harmony::keyAtBar(state.chordSections, bar);
+    };
+    querySpecs.push_back({ "key.mode", text("Die Tonart (Modus) an der Abspielposition, wie sie über den Spuren steht; none, wenn die Songteile keine nennen."),
+                           ValueType::choice, modes, {},
+                           [keyHere](const Context& c, const Selection&)
+                           {
+                               const auto key = keyHere(c);
+                               return juce::var(key ? modes[static_cast<int>(key->mode)] : juce::String("none"));
+                           } });
+    querySpecs.push_back({ "key.name", text("Die Tonart an der Abspielposition als Text, z. B. „D Dorisch“; leer, wenn die Songteile keine nennen."),
+                           ValueType::text, {}, {},
+                           [keyHere](const Context& c, const Selection&)
+                           {
+                               const auto key = keyHere(c);
+                               return juce::var(key ? daw::harmony::keyName(*key) : juce::String());
+                           } });
+    querySpecs.push_back({ "song.keys", text("Wie viele verschiedene Tonarten die Songteile nennen (2 oder mehr: der Song wechselt die Tonart)."),
+                           ValueType::number, {}, {},
+                           [](const Context& c, const Selection&) { return juce::var(daw::harmony::keyCount(c.arrangement().chordSections)); } });
+    eventSpecs.push_back({ "key.changed", text("Beim Abspielen hat die Tonart gewechselt: Die Anzeige über den Spuren zeigt die neue und leuchtet dreimal auf."), {} });
 }
 } // namespace tutorial

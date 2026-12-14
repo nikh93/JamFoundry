@@ -48,7 +48,7 @@ private:
     bool updating = false;
     bool typing = false; // text typed and not yet in the project
 
-    juce::Label sectionsTitle, libraryTitle, nameLabel, fromLabel, barsLabel, textLabel, hint, keyLabel, modeLabel, lengthLabel, preview;
+    juce::Label sectionsTitle, libraryTitle, nameLabel, fromLabel, barsLabel, textLabel, hint, keyLabel, modeLabel, lengthLabel, preview, scaleTip;
     std::unique_ptr<SectionList> sectionModel;
     std::unique_ptr<LibraryList> libraryModel;
     juce::ListBox sectionBox, libraryBox;

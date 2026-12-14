@@ -124,6 +124,12 @@ ChordProgressionEditor::ChordProgressionEditor(daw::ArrangementController& c, in
     preview.setColour(juce::Label::textColourId, Theme::amber());
     preview.setFont(juce::FontOptions(13.0f));
     addAndMakeVisible(preview);
+    // Church modes: where the minor pentatonic of the same notes lies, for orientation.
+    scaleTip.setColour(juce::Label::textColourId, Theme::amber());
+    scaleTip.setFont(juce::FontOptions(12.5f));
+    scaleTip.setJustificationType(juce::Justification::topLeft);
+    scaleTip.setMinimumHorizontalScale(1.0f);
+    addAndMakeVisible(scaleTip);
 
     sectionBox.setModel(sectionModel.get());
     sectionBox.setRowHeight(26);
@@ -216,6 +222,12 @@ ChordProgressionEditor::ChordProgressionEditor(daw::ArrangementController& c, in
     tonicBox.setSelectedId(10, juce::dontSendNotification);
     modeBox.setSelectedId(static_cast<int>(harmony::Mode::aeolian) + 1, juce::dontSendNotification);
     lengthBox.setSelectedId(1, juce::dontSendNotification);
+    // The library starts in the song's key at the clicked bar, if the parts name one.
+    if (const auto songKey = harmony::keyAtBar(sections, clickedBar))
+    {
+        tonicBox.setSelectedId(songKey->tonic + 1, juce::dontSendNotification);
+        modeBox.setSelectedId(static_cast<int>(songKey->mode) + 1, juce::dontSendNotification);
+    }
     for (auto* box : { &tonicBox, &modeBox, &lengthBox })
     {
         box->onChange = [this] { refreshLibrary(); };
@@ -288,6 +300,9 @@ std::vector<const harmony::Progression*> ChordProgressionEditor::filteredLibrary
 
 void ChordProgressionEditor::refreshLibrary()
 {
+    scaleTip.setText(harmony::pentatonicTip(key()), juce::dontSendNotification);
+    scaleTip.setTooltip(text("Die Kirchentonarten haben die Töne einer Dur-Tonleiter. Deren parallele Moll-Pentatonik passt deshalb immer "
+                             "und dient als bekannter Griff zur Orientierung; die Töne, die die Tonart besonders machen, kommen dazu."));
     libraryModel->entries = filteredLibrary();
     libraryBox.updateContent();
     libraryBox.repaint();
@@ -458,7 +473,9 @@ void ChordProgressionEditor::resized()
     row.removeFromLeft(10);
     lengthLabel.setBounds(row.removeFromLeft(48));
     lengthBox.setBounds(row);
-    right.removeFromTop(8);
+    right.removeFromTop(4);
+    scaleTip.setBounds(right.removeFromTop(34));
+    right.removeFromTop(4);
     takeButton.setBounds(right.removeFromBottom(30).removeFromLeft(220));
     right.removeFromBottom(6);
     libraryBox.setBounds(right);

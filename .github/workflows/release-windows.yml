@@ -59,8 +59,8 @@ jobs:
           # Our own tuner plugin.
           Copy-Item 'build/TonTuner_artefacts/Release/VST3/Ton Tuner.vst3' $pkg -Recurse
 
-          # Plugins kept in the repository (BYOD and any
-          # other VST3 dropped into packaging/plugins/windows) plus licences that are not downloaded.
+          # Plugins kept in the repository (BYOD and any other VST3 dropped into
+          # packaging/plugins/windows; Valhalla Supermassive may not be shipped) plus licences that are not downloaded.
           Copy-Item packaging/plugins/windows/* $pkg -Recurse
           Copy-Item packaging/licenses/* "$pkg/licenses"
           Copy-Item LICENSE "$pkg/licenses/JamFoundry-GPL-3.0.txt"

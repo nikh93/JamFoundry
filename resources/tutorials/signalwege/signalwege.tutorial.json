@@ -14,7 +14,7 @@
   "order": 140,
   "after": [ "jamfoundry.plugins" ],
   "offer": "never",
-  "intro": "Bisher lief dein Ton immer eine Kette entlang, vom Eingang bis zum Ausgang. Ein Block **neben der Kette** bekommt sein Signal über eine Verbindung, von wo du willst, und schickt es, wohin du willst. So baust du einen Hall, der parallel zum trockenen Ton läuft, wie an einem Mischpult.\n\n- Du brauchst: ein Hall-Plugin, das JamFoundry mitbringt (**Dragonfly Hall Reverb**, oder **ValhallaSupermassive**, wenn du es selbst installiert hast).\n- Du arbeitest mit deinem Amp und deiner Box, alle Effekte aus. Dein eigener Sound kommt danach zurück.",
+  "intro": "Bisher lief dein Ton immer eine Kette entlang, vom Eingang bis zum Ausgang. Ein Block **neben der Kette** bekommt sein Signal über eine Verbindung, von wo du willst, und schickt es, wohin du willst. So baust du einen Hall, der parallel zum trockenen Ton läuft, wie an einem Mischpult.\n\n- Du brauchst: ein Hall-Plugin, am besten **Dragonfly Hall Reverb**, das JamFoundry mitbringt, oder **ValhallaSupermassive**.\n- Du arbeitest mit deinem Amp und deiner Box, alle Effekte aus. Dein eigener Sound kommt danach zurück.",
   "outro": "Du hast einen Block neben die Kette gestellt, ihn über eigene Verbindungen gespeist und in den Ausgang geschickt und die Pegel der Wege eingestellt. Ein Rechtsklick auf einen Block zeigt immer, woher er hört und wohin er sendet.\n\nSo geht es weiter:\n- Ein Stimmgerät oder Analyser neben der Kette hört mit, ohne den Klang zu ändern.\n- Ein Instrument (Synth) neben der Kette spielt, was ein MIDI-Werkzeug aus deiner Gitarre macht.\n- Mit **aus** beim Pegel der Kette hörst du nur, was über Verbindungen in den Ausgang geht.",
   "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
   "nudge": { "tipAfterSeconds": 45, "showMeAfterSeconds": 100, "missedClicks": 3 },
@@ -27,7 +27,7 @@
           { "type": "compare", "query": { "id": "plugins.available", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": true }
         ]
       },
-      "reason": "Die Plugin-Suche kennt weder Dragonfly Hall Reverb noch ValhallaSupermassive. Dragonfly liegt JamFoundry bei (in der Plugin-Verwaltung „Alle neu suchen“); ein anderes Hall-Plugin geht genauso, nur die Vorführung kennt es nicht."
+      "reason": "Die Plugin-Suche kennt weder ValhallaSupermassive noch Dragonfly Hall Reverb. Dragonfly bringt JamFoundry mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**. ValhallaSupermassive gibt es kostenlos beim Hersteller. Ein anderes Hall-Plugin geht genauso, nur die Vorführung kennt es nicht."
     }
   ],
   "goals": [
@@ -47,14 +47,14 @@
         { "anchor": { "id": "chain.add" }, "say": "Das + öffnet das Menü für neue Blöcke.", "advance": { "on": "click" } },
         { "anchor": { "id": "menu.chainAdd.beside" }, "say": "Neben die Kette: in die untere Reihe.", "advance": { "on": "click" } },
         {
-          "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" },
-          "say": "Ein Hall mit langen Fahnen.",
-          "advance": { "on": "goalDone" },
-          "skipIf": { "type": "compare", "query": { "id": "plugins.available", "name": "ValhallaSupermassive" }, "op": "eq", "value": false }
-        },
-        {
           "anchor": { "id": "menu.chainAdd.plugin", "name": "Dragonfly Hall Reverb" },
           "say": "Ein Hall wie in einem Konzertsaal.",
+          "advance": { "on": "goalDone" },
+          "skipIf": { "type": "compare", "query": { "id": "plugins.available", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": false }
+        },
+        {
+          "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" },
+          "say": "Ein Hall mit langen Fahnen.",
           "advance": { "on": "goalDone" }
         }
       ],

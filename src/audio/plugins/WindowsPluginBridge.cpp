@@ -81,18 +81,6 @@ juce::File stableBundledPlugins()
     }
     return target;
 }
-
-/** Supermassive reads its factory presets from ProgramData inside the Wine prefix. */
-void installSupermassivePresets()
-{
-    const auto prefix = juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile(".wine");
-    const auto presets = appDirectory().getChildFile("Supermassive-Presets").getChildFile("Factory");
-    if (! prefix.getChildFile("system.reg").existsAsFile() || ! presets.isDirectory())
-        return;
-    const auto target = prefix.getChildFile("drive_c/ProgramData/Valhalla DSP, LLC/ValhallaSupermassive/Presets/Factory");
-    if (! target.isDirectory())
-        presets.copyDirectoryTo(target);
-}
 } // namespace
 
 void prepareEnvironment()
@@ -131,6 +119,11 @@ juce::String wineVersion()
 
 juce::File bundledPluginFolder() { return appDirectory().getChildFile("windows-plugins"); }
 
+bool hasBundledPlugins()
+{
+    return ! bundledPluginFolder().findChildFiles(juce::File::findFilesAndDirectories, false, "*.vst3").isEmpty();
+}
+
 juce::File bridgedPluginFolder()
 {
     return juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile(".vst3/yabridge");
@@ -156,7 +149,7 @@ juce::String bridge(const juce::StringArray& extraFolders)
     if (! isSupportedPlatform())
         return {};
     juce::StringArray folders(extraFolders);
-    const auto hasBundled = bundledPluginFolder().isDirectory();
+    const auto hasBundled = hasBundledPlugins();
     folders.removeEmptyStrings();
     if (folders.isEmpty() && ! hasBundled)
         return {};
@@ -177,7 +170,6 @@ juce::String bridge(const juce::StringArray& extraFolders)
     const auto output = run({ yabridgectl, "sync", "--no-verify" }, 120000, failed);
     if (failed)
         return utf8("yabridgectl sync meldet einen Fehler:\n") + output.trim().getLastCharacters(800);
-    installSupermassivePresets();
     return {};
 }
 } // namespace windowsbridge

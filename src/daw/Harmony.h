@@ -30,6 +30,27 @@ struct Key
 /** Spelled as the key's signature suggests (sharps or flats), B natural as "H". */
 [[nodiscard]] juce::String noteName(int pitchClass, const Key&);
 [[nodiscard]] juce::String keyName(const Key&); // "A Äolisch (Moll)"
+/** For orientation on the guitar: a church mode has the notes of a major scale, so the
+    minor pentatonic of that scale's relative minor fits it (D Dorian: A minor pentatonic).
+    The root of that pentatonic, and its fret on the low E string (1 to 12). Nullopt for
+    harmonic and melodic minor, whose major seventh the minor pentatonic does not have. */
+struct PentatonicHint
+{
+    int root = 9;  // pitch class
+    int fret = 5;  // low E string
+};
+[[nodiscard]] std::optional<PentatonicHint> minorPentatonicFor(const Key&);
+/** The hint as a sentence for the user ("Tipp: … A-Moll-Pentatonik … 5. Bund"), empty without one. */
+[[nodiscard]] juce::String pentatonicTip(const Key&);
+/** The hint in short, for the toolbar: "A-Moll-Pentatonik im 5. Bund", or that there is none. */
+[[nodiscard]] juce::String pentatonicShort(const Key&);
+/** A key as keyName writes it ("A Äolisch (Moll)", "Bb Dorisch"; "B" is B flat, "H" B natural); nullopt otherwise. */
+[[nodiscard]] std::optional<Key> parseKey(const juce::String&);
+/** The key of the song at a bar (0-based, with fraction): that of the part there, else of the
+    last part before it that names one, else of the first part that names one. */
+[[nodiscard]] std::optional<Key> keyAtBar(const std::vector<ChordSection>&, double bar);
+/** How many different keys the parts name. */
+[[nodiscard]] int keyCount(const std::vector<ChordSection>&);
 
 struct DegreeChord
 {
