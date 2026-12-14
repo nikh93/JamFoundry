@@ -245,6 +245,7 @@ def main() -> int:
     parser.add_argument("--keep-profile", action="store_true", help="Keep the profiles and scratch folders of passed scenarios.")
     arguments = parser.parse_args()
 
+    arguments.out = arguments.out.resolve()
     app = arguments.app or default_app()
     if app is None or not Path(app).exists():
         print("No JamFoundry executable: build it or pass --app.", file=sys.stderr)
@@ -258,7 +259,7 @@ def main() -> int:
     results = []
     for file in files:
         print(f"== {file.name}", flush=True)
-        outcome = run_scenario(Path(app), file, arguments.out, arguments.keep_profile)
+        outcome = run_scenario(Path(app).resolve(), file, arguments.out, arguments.keep_profile)
         results.append(outcome)
         if outcome.get("skipped"):
             print(f"   skipped: {outcome['skipped']}")
