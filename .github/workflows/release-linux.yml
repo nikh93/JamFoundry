@@ -98,9 +98,7 @@ jobs:
           tar xzf yabridge.tar.gz -C "$pkg"
           curl -sSfL -o "$pkg/licenses/yabridge-GPL3.txt" "https://raw.githubusercontent.com/robbert-vdh/yabridge/$YABRIDGE/COPYING"
 
-          # Windows plugins from the repository: Supermassive (and its presets) through yabridge.
-          cp -r packaging/plugins/windows/ValhallaSupermassive.vst3 "$pkg/windows-plugins/"
-          cp -r packaging/plugins/windows/Supermassive-Presets "$pkg/"
+          # Valhalla Supermassive is no longer in the repository: users download it from Valhalla.
           cp packaging/licenses/* "$pkg/licenses/"
           cp LICENSE "$pkg/licenses/JamFoundry-GPL-3.0.txt"
           # The source links in QUELLCODE.txt must name the versions bundled here (GPL source offer).

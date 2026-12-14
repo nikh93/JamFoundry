@@ -35,8 +35,6 @@ gibt es kostenlos hier:
   Die Version zeigt "ffmpeg -version".
   Quellcode: https://github.com/FFmpeg/FFmpeg (Tag der Version),
   Build-Skripte: https://github.com/BtbN/FFmpeg-Builds
-- Valhalla Supermassive (nur Windows und Linux): Freeware von
-  Valhalla DSP, LLC, kein Open Source.
 
 Modelle
 -------
