@@ -540,6 +540,76 @@ public:
     void parentHierarchyChanged() override { DocumentWindow::parentHierarchyChanged(); nam::ui::useDarkTitleBar(*this); }
     void closeButtonPressed() override { setVisible(false); }
 };
+
+/** The content of a window that follows a component which sizes itself (the jam-track panel grows when a
+    block's options are opened). Keeps the window on its screen: it moves up when it grows past the bottom,
+    and where the screen is too low for all of it, the content scrolls. */
+class FitOnScreen final : public juce::Component, private juce::ComponentListener
+{
+public:
+    explicit FitOnScreen(std::unique_ptr<juce::Component> owned) : content(std::move(owned))
+    {
+        viewport.setViewedComponent(content.get(), false);
+        viewport.setScrollBarsShown(true, false); // vertical only, and only when needed
+        addAndMakeVisible(viewport);
+        content->addComponentListener(this);
+        fit();
+    }
+    ~FitOnScreen() override { content->removeComponentListener(this); }
+
+    void resized() override { viewport.setBounds(getLocalBounds()); }
+
+    /** Sizes this to the content, at most as high as the screen allows, and moves the window into the screen. */
+    void fit()
+    {
+        auto* window = findParentComponentOfClass<juce::ResizableWindow>();
+        const auto frame = frameOf(window);
+        const auto user = screenArea(window);
+        const auto wanted = content->getBounds();
+        const auto room = std::max(200, user.getHeight() - frame.getTopAndBottom());
+        const auto scrolls = wanted.getHeight() > room;
+        setSize(wanted.getWidth() + (scrolls ? viewport.getScrollBarThickness() : 0), std::min(wanted.getHeight(), room));
+        if (window == nullptr || ! window->isOnDesktop())
+            return;
+        // The window has followed (it sizes itself to its content); now its outer frame goes inside the screen.
+        auto outer = frame.addedTo(window->getBounds());
+        if (outer.getBottom() > user.getBottom())
+            outer.setY(user.getBottom() - outer.getHeight());
+        if (outer.getRight() > user.getRight())
+            outer.setX(user.getRight() - outer.getWidth());
+        outer.setPosition(std::max(outer.getX(), user.getX()), std::max(outer.getY(), user.getY()));
+        const auto topLeft = outer.getPosition() + juce::Point<int>(frame.getLeft(), frame.getTop());
+        if (topLeft != window->getPosition())
+            window->setTopLeftPosition(topLeft);
+    }
+
+private:
+    void componentMovedOrResized(juce::Component&, bool, bool wasResized) override
+    {
+        if (wasResized)
+            fit();
+    }
+
+    static juce::BorderSize<int> frameOf(juce::Component* window)
+    {
+        if (window != nullptr)
+            if (auto* peer = window->getPeer(); peer != nullptr)
+                if (const auto frame = peer->getFrameSizeIfPresent(); frame.has_value())
+                    return *frame;
+        return { 32, 0, 0, 0 }; // not on screen yet: room for a title bar
+    }
+
+    static juce::Rectangle<int> screenArea(juce::Component* window)
+    {
+        const auto& displays = juce::Desktop::getInstance().getDisplays();
+        const auto* display = window != nullptr && window->isOnDesktop() ? displays.getDisplayForRect(window->getScreenBounds())
+                                                                         : displays.getPrimaryDisplay();
+        return display != nullptr ? display->userArea : juce::Rectangle<int>(0, 0, 1280, 800);
+    }
+
+    std::unique_ptr<juce::Component> content;
+    juce::Viewport viewport;
+};
 } // namespace
 
 void ArrangementView::openTrackFx(const juce::Uuid& trackId)
@@ -586,15 +656,18 @@ void ArrangementView::openJamTrack(int onlyBlock, const juce::Uuid& editTrack)
     else if (onlyBlock >= 0)
         panel->showOnly(static_cast<JamTrackPanel::Block>(onlyBlock));
     panel->onDone = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<ArrangementView>(this)] { if (safe != nullptr) safe->accompanimentWindow.reset(); }); };
-    const auto size = panel->getBounds();
-    // The window follows the panel, which grows when a block's options are opened.
-    auto window = std::make_unique<FxWindow>(std::move(panel));
+    // The window follows the panel, which grows when a block's options are opened, and stays on the screen.
+    auto holder = std::make_unique<FitOnScreen>(std::move(panel));
+    auto* fitted = holder.get();
+    const auto size = holder->getBounds();
+    auto window = std::make_unique<FxWindow>(std::move(holder));
     window->setName(daw::text(editing ? "Stil ändern" : "Jam-Track erstellen"));
     window->setResizeLimits(200, 200, 4000, 4000); // not by hand, but free to follow the panel
     window->setResizable(false, false);
     window->centreWithSize(size.getWidth(), size.getHeight());
     window->setTopLeftPosition(window->getX(), std::max(40, window->getY() - 120));
     window->setVisible(true);
+    fitted->fit(); // now that the window's frame is known
     window->toFront(true);
     accompanimentWindow = std::move(window);
 }
