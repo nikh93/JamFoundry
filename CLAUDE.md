@@ -30,7 +30,7 @@ Commits und README englisch.
   Log und Dokumente in diesem Ordner.
 - App bedienen wie ein Mensch (MCP, `docs/Automation.md`): `JamFoundry.exe --mcp --mcp-port-file=<Datei>
   --profile=<Ordner> --simulated-audio` lauscht auf `http://127.0.0.1:<Port>/mcp` (Zustand, Bauteile,
-  Klick, Tasten, Projekt, Sound, Bilder). E2E-Szenarien `tests/e2e/*.e2e.json` laufen mit
+  Klick, Tasten, Projekt, Sound, Bilder; `about` und `help` aus dem Handbuch). E2E-Szenarien `tests/e2e/*.e2e.json` laufen mit
   `python tools/mcp/e2e.py` (Bericht und Bilder in `build/e2e`); CI `.github/workflows/e2e.yml` auf allen
   drei Systemen. Neue Funktion mit Bedienung: ein Szenario dazu.
 

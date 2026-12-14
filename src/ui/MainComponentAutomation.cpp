@@ -4,9 +4,11 @@
 
 #include "MainComponent.h"
 
+#include "automation/HelpIndex.h"
 #include "automation/McpServer.h"
 #include "automation/UiDriver.h"
 #include "audio/setup/SimulatedDevices.h"
+#include "config/AppPaths.h"
 #include "daw/AudioCodecs.h"
 #include "ui/tutorial/Anchors.h"
 #include "ui/tutorial/Catalog.h"
@@ -149,13 +151,15 @@ void MainComponent::addAutomationTools(automation::McpProtocol& mcp)
     const auto add = [&mcp, self](automation::Tool tool)
     {
         auto run = std::move(tool.run);
-        tool.run = [self, run](const juce::var& arguments, Reply reply)
+        tool.run = [self, run, input = ! tool.readOnly](const juce::var& arguments, Reply reply)
         {
             if (self == nullptr)
             {
                 reply(ToolResult::error("The main window is closed."));
                 return;
             }
+            if (input)
+                ui::bringAppToFront();
             // A modal dialog runs its own message loop inside the tool (a question after a click):
             // a timer that fires while run() has not returned can only come from such a loop. Then
             // the call is answered at once with the windows, so that the agent can answer the dialog.
@@ -192,6 +196,138 @@ void MainComponent::addAutomationTools(automation::McpProtocol& mcp)
         tutorial::anchors().forEachComponent([&names](const juce::String& name, juce::Component& component) { names[&component].addIfNotAlreadyThere(name); });
         return names;
     };
+
+    //==========================================================================
+    // About the app
+    auto* protocol = &mcp;
+    add({ "about", "About JamFoundry",
+          "What the app is and offers (views, features), its version and platform, where its files are (program, resources, "
+          "settings, log, documents, handbook, profile), library sizes, audio device, tutorials and this interface. "
+          "Read it to answer questions about the app; help answers from its handbook.",
+          schema::object({}),
+          [self, protocol](const juce::var&, Reply reply)
+          {
+              auto& c = *self;
+              const auto library = c.tutorialProbe->library();
+              int validTutorials = 0;
+              for (const auto& entry : c.tutorialManager->entries())
+                  validTutorials += entry.valid() ? 1 : 0;
+              const auto path = [](const juce::File& file) { return file == juce::File() ? juce::String() : file.getFullPathName(); };
+              juce::Array<juce::var> views;
+              views.add(object({ { "id", "rig" }, { "tab", "RIG" },
+                                 { "what", "The live guitar sound: tuner and input, a signal chain of blocks (noise gate, compressor, wah, drives, "
+                                           "NAM amp, IR cabinet, EQ, modulation, delay, reverb, VST3 plugins), presets and own sounds." } }));
+              views.add(object({ { "id", "arrangement" }, { "tab", "ARRANGEMENT" },
+                                 { "what", "Multitrack recording and editing: audio, drum, MIDI and jam tracks, loops and takes, per-track effects, "
+                                           "sends, freeze, chords and accompaniment, piano roll, drum machine, import and export." } }));
+              views.add(object({ { "id", "library" }, { "tab", "BIBLIOTHEK" },
+                                 { "what", "The NAM models and impulse responses (IRs): import, search, rename, tags." } }));
+              reply(ToolResult::data(object({
+                  { "name", "JamFoundry" },
+                  { "version", JAMFOUNDRY_VERSION },
+                  { "summary", "A guitar app for Windows, macOS and Linux: neural amp models (NAM), impulse responses, effects and VST3 "
+                               "plugins for the live sound, plus a multitrack arrangement with drums, MIDI, jam tracks and accompaniment "
+                               "generated from chords. Guided tutorials teach it inside the app." },
+                  { "interface_language", "de" },
+                  { "views", views },
+                  { "features", strings({ "NAM amps and pedals, IR cabinets, built-in effects, VST3 plugins in the chain",
+                                          "presets and own sounds (Sound speichern)",
+                                          "tuner (also as the Ton Tuner VST3)",
+                                          "multitrack recording with loop takes, re-amping, freeze, send effects",
+                                          "drum tracks with styles and a groove library, MIDI tracks with synth, organ and sampler",
+                                          "chord sheets, jam-track generator, live transposition",
+                                          "import of audio, export of mix and stems (WAV, FLAC ...)",
+                                          "tutorials with goals, tips and demonstrations; problem reports for support" }) },
+                  { "platform", object({ { "os", juce::SystemStats::getOperatingSystemName() },
+                                         { "cpu", juce::SystemStats::getCpuModel() }, { "cores", juce::SystemStats::getNumCpus() },
+                                         { "memory_mb", juce::SystemStats::getMemorySizeInMegabytes() },
+                                         { "juce", juce::SystemStats::getJUCEVersion() } }) },
+                  { "paths", object({ { "program", path(juce::File::getSpecialLocation(juce::File::currentExecutableFile)) },
+                                      { "resources", path(c.defaultAssetsDirectory().getParentDirectory()) },
+                                      { "data", path(apppaths::dataFolder()) },
+                                      { "documents", path(apppaths::documentsFolder()) },
+                                      { "settings", path(c.appSettings().settingsFile()) },
+                                      { "log", path(c.audioEngine.diagnosticLog().file()) },
+                                      { "user_tutorials", path(c.tutorialUserFolder()) },
+                                      { "handbook", path(tutorial::handbook()) },
+                                      { "profile", path(apppaths::profileFolder()) } }) },
+                  { "library", object({ { "nam_models", library.models.count }, { "irs", library.irs.count },
+                                        { "own_sounds", c.tutorialProbe->rigExtras().ownSounds } }) },
+                  { "audio", object({ { "device", c.audioSummary() }, { "simulated", setup::simulation::enabled() } }) },
+                  { "tutorials", object({ { "count", validTutorials }, { "catalog_revision", tutorial::Catalog::revision } }) },
+                  { "interface", object({ { "tools", static_cast<int>(protocol->tools().size()) },
+                                          { "protocol_versions", strings(automation::McpProtocol::protocolVersions()) },
+                                          { "next", "get_state for what is going on now; help for how something works (the handbook); "
+                                                    "tutorial action=list for the guided tutorials." } }) },
+              })));
+          },
+          true });
+
+    add({ "help", "Handbook",
+          "Answers from the app's handbook (German): without arguments its table of contents; search finds the sections about "
+          "something (all words, inflections too, best first, with the matching line); section returns one section in full "
+          "with its subsections (by id or heading, as search or the contents give them).",
+          schema::object({ { "search", schema::string("Words to look for, e.g. \"einfrieren\", \"loop takes\", \"export stems\".") },
+                           { "section", schema::string("A section id or heading, e.g. \"spuren-einfrieren-freeze\" or \"Loop\".") },
+                           { "limit", schema::integer("Search: most hits (default 8).") },
+                           { "max_chars", schema::integer("Section: longest text (default 20000); longer is cut and says so.") } }),
+          [](const juce::var& arguments, Reply reply)
+          {
+              const auto file = tutorial::handbook();
+              if (! file.existsAsFile())
+              {
+                  reply(ToolResult::error("This installation has no handbook (resources/Handbuch.md, in the source tree docs/Arrangement.md)."));
+                  return;
+              }
+              const auto sections = automation::help::parse(file.loadFileAsString());
+              const auto entry = [&sections](int index)
+              {
+                  const auto& section = sections[static_cast<size_t>(index)];
+                  return object({ { "heading", section.heading }, { "id", section.id }, { "level", section.level },
+                                  { "in", section.path.joinIntoString(" > ") } });
+              };
+              if (const auto wanted = arguments.getProperty("section", {}).toString(); wanted.isNotEmpty())
+              {
+                  const auto index = automation::help::find(sections, wanted);
+                  if (index < 0)
+                  {
+                      reply(ToolResult::error("No section \"" + wanted + "\" in the handbook: help without arguments lists them, search finds them."));
+                      return;
+                  }
+                  auto text = automation::help::fullText(sections, index);
+                  const auto limit = juce::jmax(500, static_cast<int>(arguments.getProperty("max_chars", 20000)));
+                  const auto cut = text.length() > limit;
+                  if (cut)
+                      text = text.substring(0, limit);
+                  auto result = entry(index);
+                  result.getDynamicObject()->setProperty("text", text);
+                  result.getDynamicObject()->setProperty("truncated", cut);
+                  reply(ToolResult::data(result));
+                  return;
+              }
+              if (const auto query = arguments.getProperty("search", {}).toString(); query.isNotEmpty())
+              {
+                  bool allWords = true;
+                  juce::Array<juce::var> hits;
+                  for (const auto& hit : automation::help::search(sections, query, juce::jlimit(1, 50, static_cast<int>(arguments.getProperty("limit", 8))), &allWords))
+                  {
+                      auto item = entry(hit.section);
+                      item.getDynamicObject()->setProperty("score", std::round(hit.score * 10.0) / 10.0);
+                      item.getDynamicObject()->setProperty("match", hit.snippet);
+                      hits.add(item);
+                  }
+                  reply(ToolResult::data(object({ { "search", query }, { "all_words", allWords }, { "hits", hits },
+                                                  { "next", hits.isEmpty() ? "Nothing found: try other words (the handbook is German) or help without arguments."
+                                                                           : "help section=<id> reads a hit in full." } })));
+                  return;
+              }
+              juce::Array<juce::var> contents;
+              for (size_t index = 0; index < sections.size(); ++index)
+                  contents.add(entry(static_cast<int>(index)));
+              reply(ToolResult::data(object({ { "file", file.getFullPathName() }, { "language", "de" }, { "sections", contents },
+                                              { "next", "help search=<words> or help section=<id>." } })));
+          },
+          true });
 
     //==========================================================================
     // Reading

@@ -449,6 +449,7 @@ private:
         if (c == nullptr)
             return false;
         automation::ui::setMainWindow(mainWindow.get());
+        automation::ui::bringAppToFront();
         mcp = std::make_unique<automation::McpProtocol>("jamfoundry", JAMFOUNDRY_VERSION, juce::String::fromUTF8(
             "JamFoundry, a guitar app (NAM amps, effects, multitrack arrangement). Its interface is German. "
             "Begin with get_state; get_ui and list_anchors show what is on screen. Operate it like a person with click, drag, "

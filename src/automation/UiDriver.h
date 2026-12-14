@@ -15,6 +15,9 @@ namespace automation::ui
     (dialogs, menus, plugin windows). */
 [[nodiscard]] std::vector<juce::Component*> windows();
 void setMainWindow(juce::Component*);
+/** Makes the app the active one if it is not (macOS closes menus of a background app and gives
+    its fields no keys). Input goes through the windows as a person's would, so it needs that. */
+void bringAppToFront();
 [[nodiscard]] juce::Component* mainWindow();
 
 /** "nam::ui::IconButton", without the compiler's decoration. */

@@ -67,6 +67,12 @@ void collect(juce::Component& component, std::vector<juce::Component*>& into)
 void setMainWindow(juce::Component* window) { mainWindowPointer = window; }
 juce::Component* mainWindow() { return mainWindowPointer.getComponent(); }
 
+void bringAppToFront()
+{
+    if (! juce::Process::isForegroundProcess())
+        juce::Process::makeForegroundProcess();
+}
+
 std::vector<juce::Component*> windows()
 {
     std::vector<juce::Component*> result;
