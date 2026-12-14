@@ -26,7 +26,13 @@ Commits und README englisch.
   Pakete ohne Fenster: `--tutorial-check` nimmt auch `*.tutorial.zip`, `--tutorial-pack="<Datei>"`
   schreibt `<autor>.<id>.tutorial.zip`, `--tutorial-import="<Paket>"` installiert in den echten Tutorial-Ordner.
 - Diese Schalter schreiben die **echten Einstellungen** in `%APPDATA%\JamFoundry` neu: Ordner
-  vorher sichern, danach zurückspielen.
+  vorher sichern, danach zurückspielen. Ausnahme: mit `--profile="<Ordner>"` liegen Einstellungen,
+  Log und Dokumente in diesem Ordner.
+- App bedienen wie ein Mensch (MCP, `docs/Automation.md`): `JamFoundry.exe --mcp --mcp-port-file=<Datei>
+  --profile=<Ordner> --simulated-audio` lauscht auf `http://127.0.0.1:<Port>/mcp` (Zustand, Bauteile,
+  Klick, Tasten, Projekt, Sound, Bilder). E2E-Szenarien `tests/e2e/*.e2e.json` laufen mit
+  `python tools/mcp/e2e.py` (Bericht und Bilder in `build/e2e`); CI `.github/workflows/e2e.yml` auf allen
+  drei Systemen. Neue Funktion mit Bedienung: ein Szenario dazu.
 
 ## macOS
 
@@ -47,7 +53,8 @@ Commits und README englisch.
 | `src/daw` | Arrangement-Modell, -Engine, -Controller; `Harmony`, `Accompaniment` (Jam-Track, Band), `Drums`/`DrumStyles`, `Synth`, `GuitarSampler`, `Organ`, `TimeStretcher` |
 | `src/ui` | `MainComponent`; `arrangement/`, `rig/`, `effects/`, `plugins/`, `components/` (`AmberTheme`, Widgets) |
 | `src/library`, `presets`, `playback`, `config`, `diagnostics`, `tuner` | Bibliotheken, Presets und Kettenlayout, WAV, Einstellungen und Pfade, Log, Ton Tuner (VST3) |
-| `tests/` | ein Programm `JamFoundryTests`; `*Tests.cpp` nach Thema, `*Checks.h` eingebunden |
+| `src/automation` | MCP-Server (`McpServer`), Fenster-Automatisierung (`UiDriver`); die Werkzeuge in `src/ui/MainComponentAutomation.cpp` |
+| `tests/` | ein Programm `JamFoundryTests`; `*Tests.cpp` nach Thema, `*Checks.h` eingebunden; `e2e/` Szenarien für `tools/mcp/e2e.py` |
 | `resources/` | mitgelieferte Modelle, IRs, Drum- und Gitarren-Samples (110 MB) |
 | `third_party/` | Submodule JUCE, NeuralAmpModelerCore, Rubber Band, setBfree – nicht ändern |
 

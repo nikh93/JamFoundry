@@ -300,3 +300,13 @@ Phase 85 abgeschlossen – Tutorials aus Nutzersicht überarbeitet
 - Texte: Rundgang (zurück ins RIG), Pedalboard (A/B mit echter Änderung, Reihenfolge zurückstellen), Plugins (Mac-Ordner und Gatekeeper), Band, Mischen (Solo wieder aus), Üben, MIDI (Orgel-Register).
 - Grenzen: Die Mac-Hinweise zu Installern sind allgemein gehalten; Hinweise zu A1/A2, A6 und A7 sind noch nicht umgesetzt.
 - Geprüft unter Linux: Build, alle Tests, Dateiprüfung aller Tutorials und automatischer Durchlauf der acht geänderten ohne Fehler. Nicht geprüft: Windows-Build, ein echter Mac, der Speicherdialog von Hand.
+
+Phase 86 abgeschlossen – MCP-Schnittstelle für Agenten und E2E-Tests
+- Mit `--mcp` startet in der App ein MCP-Server (nur 127.0.0.1). Agenten wie Claude Code bedienen darüber die laufende App: Zustand und Bauteile lesen, klicken, ziehen, tippen, Tasten und Befehle, Ansichten und Fenster, Projekte öffnen, speichern, importieren und exportieren, Sound ändern, Tutorials, Bilder.
+- Eingaben gehen wie von Maus und Tastatur durch das Fenster des Systems, Menüs und Dialoge eingeschlossen; Ziele über Tutorial-Anker, sichtbaren Text oder Pfad. Ein modaler Dialog blockiert keinen Aufruf, er erscheint in der Fensterliste.
+- `--profile=<Ordner>` hält Einstellungen, Log und Dokumente eines Laufs getrennt von den eigenen; `--simulated-audio` nimmt die simulierten Geräte.
+- E2E-Tests: sechs Szenarien (Ansichten, Rig, Arrangement, Import/Export, Dialoge, Tutorial) starten je eine frische App und prüfen Ergebnisse, Bilder als Nachweis. Ein neuer CI-Lauf macht das auf Windows, macOS und Linux bei jedem Push.
+- Für Clients ohne HTTP gibt es eine stdio-Brücke, die die App selbst startet (tools/mcp).
+- Die erzeugte Katalog-Doku der Tutorials (Revision 5) war veraltet und ist neu erzeugt.
+- Grenzen: Native Dateidialoge lassen sich nicht bedienen (dafür Werkzeuge mit Pfaden); Bauteile in Plugin-Fenstern nur per Koordinate.
+- Geprüft unter Linux (Xvfb): Build, alle Unit-Tests, alle sechs Szenarien, stdio-Brücke. Windows und macOS prüft der neue CI-Lauf; ein Lauf mit Claude Code an der echten App auf dem Desktop ist nicht geprüft.

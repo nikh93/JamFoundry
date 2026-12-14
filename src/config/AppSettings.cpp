@@ -71,6 +71,9 @@ juce::PropertiesFile::Options AppSettings::defaultOptions()
     options.osxLibrarySubFolder = "Application Support";
     options.storageFormat = juce::PropertiesFile::storeAsXML;
     options.millisecondsBeforeSaving = 1000;
+    // A profile (--profile): the settings file in its folder (an absolute folder name wins on every platform).
+    if (apppaths::profileFolder() != juce::File())
+        options.folderName = apppaths::profileFolder().getFullPathName();
     return options;
 }
 

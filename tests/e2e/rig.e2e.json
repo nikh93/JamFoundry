@@ -1,0 +1,129 @@
+{
+  "name": "rig",
+  "description": "Kette bedienen: Block einschalten per Klick, Block-Editor öffnen, Regler setzen, Sound direkt ändern, Rückgängig über den Klang-Zustand.",
+  "steps": [
+    {
+      "tool": "query",
+      "args": {
+        "id": "rig.block.on",
+        "block": "drive"
+      },
+      "expect": {
+        "value": false
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "chain.blockSwitch/drive"
+        }
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "rig.block.on",
+        "block": "drive"
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "chain.block/drive"
+        }
+      }
+    },
+    {
+      "tool": "wait_for",
+      "args": {
+        "anchor": "rig.drive/drive",
+        "timeout_ms": 3000
+      }
+    },
+    {
+      "tool": "set_value",
+      "args": {
+        "target": {
+          "anchor": "rig.drive/drive"
+        },
+        "value": 0.8
+      }
+    },
+    {
+      "tool": "get_sound",
+      "expect": {
+        "properties.driveAmount": {
+          "approx": 0.8,
+          "tolerance": 0.001
+        },
+        "properties.driveBypassed": false
+      }
+    },
+    {
+      "tool": "set_sound",
+      "args": {
+        "properties": {
+          "delayBypassed": false,
+          "delayMix": 0.4
+        }
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "queries": [
+          {
+            "id": "rig.block.on",
+            "block": "delay"
+          },
+          {
+            "id": "rig.block.on",
+            "block": "reverb"
+          }
+        ]
+      },
+      "expect": {
+        "results.0.value": true,
+        "results.1.value": false
+      }
+    },
+    {
+      "tool": "navigate",
+      "args": {
+        "action": "open:block:delay"
+      }
+    },
+    {
+      "screenshot": "delay-editor"
+    },
+    {
+      "tool": "get_state",
+      "expect": {
+        "sound.amp": {
+          "exists": true
+        },
+        "sound.chain": {
+          "len": 13
+        }
+      }
+    },
+    {
+      "tool": "set_sound",
+      "args": {
+        "properties": {
+          "noSuchProperty": 1
+        }
+      },
+      "expect": {
+        "new_properties": [
+          "noSuchProperty"
+        ]
+      }
+    }
+  ]
+}

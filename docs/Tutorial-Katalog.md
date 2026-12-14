@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **4** (Feld `catalog` einer Datei).
+Katalog-Revision: **5** (Feld `catalog` einer Datei).
 
 ## Anker
 
@@ -335,3 +335,4 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `project.saved` | – | Das Projekt wurde gespeichert (auch unter neuem Namen). |
 | `project.savedAs` | – | Das Projekt wurde unter einem neuen Namen gespeichert. |
 | `import.done` | – | Ein Import ist fertig: die Datei liegt als Clip im Projekt. |
+| `rig.pluginParameter` | `name`: Text | Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins. |

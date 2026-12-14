@@ -42,6 +42,8 @@
 #include "ui/tutorial/TutorialHost.h"
 #include "ui/tutorial/TutorialManager.h"
 
+namespace automation { class McpProtocol; }
+
 class MainComponent final : public juce::Component, public juce::FileDragAndDropTarget, public juce::ApplicationCommandTarget,
                             private juce::Timer, private juce::ChangeListener
 {
@@ -109,6 +111,9 @@ public:
         <folder>/<tutorial>/uebung/Abendlicht.tonproj; the guitar recordings are made from the
         dry takes in media. done gets whether all went well and a report. */
     void buildTutorialProjects(const juce::File& folder, const juce::File& media, std::function<void(bool, juce::var)> done);
+
+    /** The tools of the MCP interface for agents (--mcp, docs/Automation.md; MainComponentAutomation.cpp). */
+    void addAutomationTools(automation::McpProtocol&);
 
     // juce::ApplicationCommandTarget: every keyboard shortcut is a command (see ui/shortcuts).
     juce::ApplicationCommandTarget* getNextCommandTarget() override { return nullptr; }

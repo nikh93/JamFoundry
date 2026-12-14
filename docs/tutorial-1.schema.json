@@ -14,7 +14,7 @@
     "catalog": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 4
+      "maximum": 5
     },
     "author": {
       "type": "object",
@@ -5230,6 +5230,25 @@
           },
           "required": [
             "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins.",
+          "properties": {
+            "id": {
+              "const": "rig.pluginParameter"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name des Plugins, genau wie angezeigt."
+            }
+          },
+          "required": [
+            "id",
+            "name"
           ],
           "additionalProperties": false
         }

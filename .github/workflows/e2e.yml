@@ -1,0 +1,92 @@
+name: E2E (MCP)
+
+# End-to-end tests through the app's MCP interface (docs/Automation.md) on Linux, macOS and
+# Windows: the app is built, then tools/mcp/e2e.py starts it once per scenario
+# (tests/e2e/*.e2e.json) with --mcp, its own profile and simulated audio, and operates it
+# with the same tools an agent uses. Report, pictures and logs are kept as artifacts.
+on:
+  push:
+    branches: ['main', 'claude/**', 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-22.04
+            app: build/JamFoundry_artefacts/Release/JamFoundry
+          - name: macOS
+            os: macos-latest
+            app: build/JamFoundry_artefacts/Release/JamFoundry.app/Contents/MacOS/JamFoundry
+          - name: Windows
+            os: windows-2022
+            app: build/JamFoundry_artefacts/Release/JamFoundry.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
+            libgl1-mesa-dev libcurl4-openssl-dev xvfb
+
+      - name: Dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Configure (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJAMFOUNDRY_DEV_PLUGINS=OFF -DJAMFOUNDRY_BUILD_TESTS=OFF
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DJAMFOUNDRY_DEV_PLUGINS=OFF -DJAMFOUNDRY_BUILD_TESTS=OFF
+
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build --config Release --target JamFoundry --parallel 2>&1 | tee build.log || {
+            grep -E 'error' build.log | head -15 | sed 's/^/::error title=Build::/'
+            exit 1
+          }
+
+      - name: End-to-end scenarios
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a -s "-screen 0 1920x1080x24" python tools/mcp/e2e.py --app "${{ matrix.app }}" --out build/e2e
+          else
+            python tools/mcp/e2e.py --app "${{ matrix.app }}" --out build/e2e
+          fi
+
+      - name: Keep report, pictures and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JamFoundry-e2e-${{ matrix.name }}
+          path: build/e2e
+          if-no-files-found: ignore
+          retention-days: 14
