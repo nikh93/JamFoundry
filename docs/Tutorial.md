@@ -118,6 +118,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `sound.savedAs`, `sound.ab`, `rig.parameter` | `MainComponent` (Sound-Leiste, Block-Editor) |
 | `rig.blockParameter:<block>` | `MainComponent`: Karten des Block-Editors (welcher Block, aus dem Vergleich von `tutorial::blockSettings` vorher/nachher), PITCH, GRAPHIC EQ, Regler der Amp-Karte (`amp`, `ampEq`) |
 | `rig.blockMoved` | `MainComponent::applyLayout`: dieselben Blöcke der Kette in anderer Reihenfolge |
+| `rig.pluginParameter:<Name>` | Fenster eines VST3-Blocks der Kette (`chainblocks::openPluginWindow`, Rückruf aus `MainComponent::openPluginEditor`): Parameter, Preset oder eigener Zustand des Plugins geändert, solange das Fenster offen ist; höchstens fünfmal je Sekunde, die ersten 0,6 s nach dem Öffnen zählen nicht |
 | `sound.loaded:<own\|rig>` | Sound-Auswahl: eigener Sound (`onLoad`), Werks-Sound (`loadRig`) |
 | `plugins.added` | `MainComponent::scanPlugins`: nach einer Suche kennt der Katalog ein Plugin mehr (Import, Ordner, Alle neu suchen) |
 | `library.imported:<models\|irs>`, `library.importedFolder` | `MainComponent::importModels` (Dialog, Ordner, Ablegen, Import-Eintrag der Auswahlfelder) |

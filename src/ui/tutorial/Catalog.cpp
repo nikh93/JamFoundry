@@ -463,6 +463,10 @@ Catalog::Catalog()
                            { choiceKey("list", libraryLists, text("Welche Liste.")) } });
 
     addArrangementRevision3();
+
+    // Revision 4 ------------------------------------------------------------------
+    eventSpecs.push_back({ "rig.pluginParameter", text("Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins."),
+                           { textKey("name", text("Name des Plugins, genau wie angezeigt.")) } });
 }
 
 namespace
