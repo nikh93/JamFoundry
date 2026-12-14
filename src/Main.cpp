@@ -3,6 +3,9 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "ui/MainComponent.h"
+#include "automation/McpServer.h"
+#include "automation/UiDriver.h"
+#include "config/AppPaths.h"
 #include "ui/tutorial/TutorialFormat.h"
 #include "ui/tutorial/TutorialManager.h"
 #include "daw/ArrangementController.h"
@@ -25,9 +28,18 @@ public:
 
     void initialise(const juce::String& commandLine) override
     {
-        windowsbridge::prepareEnvironment();
         auto args = juce::StringArray::fromTokens(commandLine, true);
         for (auto& arg : args) arg=arg.unquoted();
+        // A separate profile (--profile=folder): settings, log and documents of this run stay in it.
+        // Before anything else reads a path.
+        for (const auto& arg : args)
+            if (arg.startsWith("--profile="))
+            {
+                const auto folder = juce::File::getCurrentWorkingDirectory().getChildFile(arg.fromFirstOccurrenceOf("=", false, false).unquoted());
+                folder.createDirectory();
+                apppaths::setProfileFolder(folder);
+            }
+        windowsbridge::prepareEnvironment();
         if (args.size()==3 && args[0]=="--rig-audio-test")
         {
             setApplicationReturnValue(runRigAudioChecks(juce::File(args[1]),juce::File(args[2])));
@@ -238,8 +250,11 @@ public:
         // The practice projects of A2-A9, built and saved by the app (--tutorial-build-projects=folder
         // --tutorial-build-media=folder with the dry guitar takes [--tutorial-report=file]); exit 1 on problems.
         const auto buildProjects = argument("--tutorial-build-projects");
+        // Agents operate the app through MCP (--mcp[=port] [--mcp-port-file=file] [--mcp-token=token], docs/Automation.md);
+        // --simulated-audio gives them (and CI machines without sound) the simulated devices.
+        const auto mcpPort = args.contains("--mcp") ? 0 : argument("--mcp").isNotEmpty() ? argument("--mcp").getIntValue() : -1;
         if (setupPreview || introPreview || setupDemo || tutorialPreview || tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty()
-            || buildProjects.isNotEmpty())
+            || buildProjects.isNotEmpty() || args.contains("--simulated-audio"))
             setup::simulation::enable();
         // New projects of a check or preview (the anchor test project, a practice left) go to its
         // output folder, not into the user's documents.
@@ -263,6 +278,12 @@ public:
         if (args.size() == 1 && args[0].endsWithIgnoreCase(".tonproj"))
             if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
                 c->openProject(juce::File::getCurrentWorkingDirectory().getChildFile(args[0]));
+        if (mcpPort >= 0 && ! startMcp(mcpPort, argument("--mcp-token"), argument("--mcp-port-file")))
+        {
+            setApplicationReturnValue(2);
+            quit();
+            return;
+        }
         if (args.size() == 1 && args[0] == "--device-test")
         {
             // Switches through all drivers and buffer sizes (see the log), then quits.
@@ -393,6 +414,8 @@ public:
 
     void shutdown() override
     {
+        // No tool call may reach a window that is being destroyed.
+        mcpServer.reset();
        #if JUCE_MAC
         juce::MenuBarModel::setMacMainMenu(nullptr);
        #endif
@@ -418,6 +441,53 @@ public:
     }
 
 private:
+    /** The MCP server for agents on 127.0.0.1 (port 0: any free one). Its address goes to stdout,
+        the log and, as JSON, to portFile (written last: a launcher may wait for it). */
+    bool startMcp(int port, const juce::String& token, const juce::String& portFile)
+    {
+        auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent());
+        if (c == nullptr)
+            return false;
+        automation::ui::setMainWindow(mainWindow.get());
+        mcp = std::make_unique<automation::McpProtocol>("jamfoundry", JAMFOUNDRY_VERSION, juce::String::fromUTF8(
+            "JamFoundry, a guitar app (NAM amps, effects, multitrack arrangement). Its interface is German. "
+            "Begin with get_state; get_ui and list_anchors show what is on screen. Operate it like a person with click, drag, "
+            "type_text, press_key and set_value (targets: an anchor, a path or the visible text), or directly with navigate, "
+            "run_command, transport, project, set_sound. wait_for waits for a state; screenshot shows it. "
+            "File dialogs of the system cannot be automated: use the project and import_models tools with absolute paths."));
+        c->addAutomationTools(*mcp);
+        automation::McpHttpServer::Options options;
+        options.port = port;
+        options.token = token;
+        options.log = [](const juce::String& line) { juce::Logger::writeToLog(line); };
+        mcpServer = std::make_unique<automation::McpHttpServer>(*mcp, options);
+        if (! mcpServer->start())
+        {
+            std::fprintf(stderr, "MCP: cannot listen on 127.0.0.1:%d\n", port);
+            mcpServer.reset();
+            return false;
+        }
+        const auto url = "http://127.0.0.1:" + juce::String(mcpServer->port()) + "/mcp";
+        std::fprintf(stdout, "MCP: %s\n", url.toRawUTF8());
+        std::fflush(stdout);
+        if (portFile.isNotEmpty())
+        {
+            auto* info = new juce::DynamicObject();
+            info->setProperty("url", url);
+            info->setProperty("port", mcpServer->port());
+            info->setProperty("version", JAMFOUNDRY_VERSION);
+            const auto file = juce::File::getCurrentWorkingDirectory().getChildFile(portFile);
+            file.getParentDirectory().createDirectory();
+            const auto temporary = file.getSiblingFile(file.getFileName() + ".part");
+            temporary.replaceWithText(juce::JSON::toString(juce::var(info)));
+            temporary.moveFileTo(file);
+        }
+        return true;
+    }
+
+    std::unique_ptr<automation::McpProtocol> mcp;
+    std::unique_ptr<automation::McpHttpServer> mcpServer;
+
     class MainWindow final : public juce::DocumentWindow
     {
     public:

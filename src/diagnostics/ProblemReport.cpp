@@ -1,5 +1,7 @@
 #include "ProblemReport.h"
 
+#include "config/AppPaths.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -445,7 +447,7 @@ juce::Result write(const Input& input, const juce::File& zip)
 
 juce::File defaultTarget()
 {
-    const auto folder = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("JamFoundry").getChildFile("Problemberichte");
+    const auto folder = apppaths::documentsFolder().getChildFile("Problemberichte");
     return folder.getNonexistentChildFile("JamFoundry-Problem " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"), ".zip", false);
 }
 } // namespace problemreport

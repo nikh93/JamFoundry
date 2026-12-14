@@ -13,10 +13,23 @@ inline juce::File folderIn(const juce::File& parent)
     return parent.getChildFile(appName);
 }
 
+/** A separate profile (--profile=<folder>, set once at start before anything reads a path):
+    settings, log, caches and the documents folder all live in it, so automated runs never
+    touch the user's own. Empty: the usual places. */
+inline juce::File& profileFolderStorage()
+{
+    static juce::File folder;
+    return folder;
+}
+inline void setProfileFolder(const juce::File& folder) { profileFolderStorage() = folder; }
+[[nodiscard]] inline juce::File profileFolder() { return profileFolderStorage(); }
+
 /** Settings, log and caches: %APPDATA%\JamFoundry on Windows, ~/.config/JamFoundry on Linux,
-    ~/Library/Application Support/JamFoundry on macOS. */
+    ~/Library/Application Support/JamFoundry on macOS (with a profile: the profile folder). */
 inline juce::File dataFolder()
 {
+    if (profileFolder() != juce::File())
+        return profileFolder();
     const auto base = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory);
    #if JUCE_MAC
     return folderIn(base.getChildFile("Application Support")); // userApplicationDataDirectory is ~/Library there
@@ -61,9 +74,11 @@ inline juce::Array<juce::File> bundledPluginFolders()
     return { programFolder(), programFolder().getChildFile("plugins") };
 }
 
-/** Documents/JamFoundry: the model folder and new projects. */
+/** Documents/JamFoundry: the model folder and new projects (with a profile: its "Documents"). */
 inline juce::File documentsFolder()
 {
+    if (profileFolder() != juce::File())
+        return profileFolder().getChildFile("Documents");
     return folderIn(juce::File::getSpecialLocation(juce::File::userDocumentsDirectory));
 }
 

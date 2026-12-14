@@ -1,0 +1,63 @@
+{
+  "name": "tutorial",
+  "description": "Tutorials: Liste, Rundgang starten (Übungsprojekt), Ziel per Klick erreichen, beenden.",
+  "steps": [
+    {
+      "tool": "tutorial",
+      "args": {
+        "action": "list"
+      },
+      "expect": {
+        "tutorials.0.id": "jamfoundry.rundgang",
+        "tutorials.0.valid": true
+      }
+    },
+    {
+      "tool": "tutorial",
+      "args": {
+        "action": "start",
+        "id": "jamfoundry.rundgang"
+      },
+      "expect": {
+        "running": true,
+        "id": "jamfoundry.rundgang"
+      }
+    },
+    {
+      "tool": "get_state",
+      "expect": {
+        "tutorial.running": "jamfoundry.rundgang",
+        "project.file": {
+          "contains": "tutorial-practice"
+        }
+      }
+    },
+    {
+      "screenshot": "rundgang",
+      "window": "all"
+    },
+    {
+      "tool": "tutorial",
+      "args": {
+        "action": "stop"
+      },
+      "expect": {
+        "running": false
+      }
+    },
+    {
+      "tool": "dismiss",
+      "args": {
+        "windows": true
+      }
+    },
+    {
+      "tool": "tutorial",
+      "args": {
+        "action": "start",
+        "id": "nobody.nothing"
+      },
+      "error": "Not started"
+    }
+  ]
+}

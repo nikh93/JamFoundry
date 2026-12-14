@@ -144,6 +144,8 @@ On first start a setup assistant picks your audio interface, tries the available
 - [NAM pedals](docs/NAM-Pedals.md) · [Signal chain, VST3 and routing](docs/VST3-Rack.md) · [Complete rigs](docs/CompleteRigs.md) · [Drive voicing](docs/Drive-Voicing.md)
 - [Real-time rules of the rig path](docs/architecture.md) · [UI design](docs/UI-Design.md) · [Tests](tests/README.md)
 - [Problem reports (German)](docs/Problembericht.md)
+- [MCP interface for agents and end-to-end tests (German)](docs/Automation.md): `JamFoundry --mcp` lets agents
+  operate the running app; `tools/mcp/e2e.py` runs the scenarios in `tests/e2e` on Windows, macOS and Linux
 - Bundled models and IRs: [resources/defaults/README.md](resources/defaults/README.md),
   [resources/DEFAULT_ASSETS.md](resources/DEFAULT_ASSETS.md)
 - Development log (German): [PhasenDoku.txt](PhasenDoku.txt)

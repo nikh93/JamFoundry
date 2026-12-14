@@ -1,0 +1,122 @@
+{
+  "name": "import-export",
+  "description": "Eine WAV-Datei auf Spur 1 importieren, warten bis sie liegt, Mix und Stems exportieren, Rückgängig und Wiederholen.",
+  "steps": [
+    {
+      "make_wav": "${tmp}/tone.wav",
+      "seconds": 2,
+      "frequency": 220
+    },
+    {
+      "tool": "navigate",
+      "args": {
+        "action": "view:arrangement"
+      }
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "import_audio",
+        "files": [
+          "${tmp}/tone.wav"
+        ],
+        "track": 1,
+        "bar": 2
+      }
+    },
+    {
+      "tool": "wait_for",
+      "args": {
+        "idle": true,
+        "query": {
+          "id": "track.clips",
+          "track": 1,
+          "equals": 1
+        },
+        "timeout_ms": 30000
+      }
+    },
+    {
+      "tool": "get_state",
+      "args": {
+        "clips": true
+      },
+      "expect": {
+        "tracks.0.clip_list.0.start_bar": {
+          "approx": 2,
+          "tolerance": 0.001
+        }
+      }
+    },
+    {
+      "screenshot": "imported"
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "export",
+        "path": "${tmp}/mix.wav",
+        "format": "wav16",
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "expect_file": "${tmp}/mix.wav",
+      "min_bytes": 100000
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "export",
+        "path": "${tmp}/stems",
+        "stems": true,
+        "format": "flac24",
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "undo"
+      },
+      "expect": {
+        "done": true
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "track.clips",
+        "track": 1
+      },
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "tool": "press_key",
+      "args": {
+        "keys": "mod+shift+z"
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "track.clips",
+        "track": 1
+      },
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "export",
+        "path": "${tmp}/mix.xyz",
+        "format": "nope"
+      },
+      "error": "Unknown format"
+    }
+  ]
+}

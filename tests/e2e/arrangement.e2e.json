@@ -1,0 +1,272 @@
+{
+  "name": "arrangement",
+  "description": "Arrangement wie ein Mensch: Spur über das Menü anlegen, scharf schalten, stumm, Tempo eintippen, Wiedergabe mit der Leertaste, Kontextmenü, Lautstärke ziehen, Speichern unter, Neu und wieder Öffnen.",
+  "steps": [
+    {
+      "tool": "navigate",
+      "args": {
+        "action": "view:arrangement"
+      }
+    },
+    {
+      "tool": "get_state",
+      "expect": {
+        "tracks": {
+          "len": 2
+        }
+      },
+      "save": {
+        "first": "tracks.0.id"
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "arrangement.addTrack"
+        }
+      },
+      "expect": {
+        "windows": {
+          "len": 2
+        }
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "text": "Drum-Spur",
+          "role": "menuItem"
+        }
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "tracks.count",
+        "kind": "drum"
+      },
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "tool": "dismiss",
+      "args": {
+        "windows": true
+      },
+      "note": "Drumcomputer-Fenster schließen"
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "track.arm/${first}"
+        }
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "track.armed",
+        "track": 1
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "track.mute/${first}"
+        }
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "track.muted",
+        "track": 1
+      },
+      "expect": {
+        "value": true
+      }
+    },
+    {
+      "tool": "type_text",
+      "args": {
+        "target": {
+          "anchor": "arrangement.tempo"
+        },
+        "text": "96",
+        "replace": true,
+        "submit": true
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "transport.tempo"
+      },
+      "expect": {
+        "value": 96
+      }
+    },
+    {
+      "tool": "press_key",
+      "args": {
+        "keys": "space"
+      }
+    },
+    {
+      "tool": "wait_for",
+      "args": {
+        "query": {
+          "id": "transport.playing",
+          "equals": true
+        },
+        "timeout_ms": 3000
+      }
+    },
+    {
+      "tool": "wait_for",
+      "args": {
+        "query": {
+          "id": "transport.bar",
+          "not_equals": 1
+        },
+        "timeout_ms": 5000
+      },
+      "note": "die Wiedergabe läuft wirklich"
+    },
+    {
+      "tool": "press_key",
+      "args": {
+        "keys": "space"
+      }
+    },
+    {
+      "tool": "wait_for",
+      "args": {
+        "query": {
+          "id": "transport.playing",
+          "equals": false
+        },
+        "timeout_ms": 3000
+      }
+    },
+    {
+      "tool": "transport",
+      "args": {
+        "action": "locate",
+        "bar": 3
+      },
+      "expect": {
+        "bar": {
+          "approx": 3,
+          "tolerance": 0.001
+        }
+      }
+    },
+    {
+      "tool": "drag",
+      "args": {
+        "from": {
+          "anchor": "track.volume/${first}"
+        },
+        "dx": -60
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "track.volume",
+        "track": 1
+      },
+      "expect": {
+        "value": {
+          "lt": -1
+        }
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "arrangement.timeline"
+        },
+        "button": "right"
+      },
+      "expect": {
+        "windows": {
+          "len": 2
+        }
+      }
+    },
+    {
+      "tool": "dismiss"
+    },
+    {
+      "screenshot": "arranged"
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "save_as",
+        "path": "${tmp}/Song/Song.tonproj"
+      },
+      "expect": {
+        "unsaved": false
+      }
+    },
+    {
+      "expect_file": "${tmp}/Song/Song.tonproj",
+      "min_bytes": 100
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "new"
+      }
+    },
+    {
+      "tool": "get_state",
+      "expect": {
+        "tracks": {
+          "len": 2
+        },
+        "project.unsaved": false
+      },
+      "note": "ein neues Projekt hat die zwei Standardspuren"
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "open",
+        "path": "${tmp}/Song/Song.tonproj"
+      }
+    },
+    {
+      "tool": "get_state",
+      "expect": {
+        "tracks": {
+          "len": 3
+        },
+        "tracks.2.kind": "drum",
+        "tracks.0.armed": true,
+        "transport.tempo": 96,
+        "view": "arrangement"
+      }
+    },
+    {
+      "tool": "project",
+      "args": {
+        "action": "open",
+        "path": "${tmp}/missing.tonproj"
+      },
+      "error": true
+    }
+  ]
+}
