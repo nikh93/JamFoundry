@@ -28,22 +28,28 @@ Mitgeliefert als Linux-Plugins: BYOD, Dragonfly Reverb (Hall, Room,
 Plate, Early Reflections) und TONE3000 (offizielles NAM-Plugin). Gesucht wird ausserdem in ~/.vst3, /usr/lib/vst3
 und /usr/local/lib/vst3 (z. B. Vital, Surge XT).
 
-Windows-Plugins (Valhalla Supermassive und eigene)
--------------------------------------------------
+Windows-Plugins (z. B. Valhalla Supermassive)
+--------------------------------------------
 Laufen ueber yabridge und Wine. yabridge liegt dem Programm bei, Wine muss
 installiert sein - am besten Wine Staging:
   Ubuntu/Debian/Mint: Wine Staging aus den WineHQ-Paketquellen
                       (https://wiki.winehq.org/Download)
   Arch/Fedora:        Paket "wine-staging"
 Danach in der Plugin-Verwaltung ("+" -> "Plugins verwalten") auf "Alle neu
-suchen" klicken: yabridge wird nach ~/.local/share/yabridge kopiert, das
-mitgelieferte Supermassive eingerichtet und unter ~/.vst3/yabridge als
-normales Plugin gefunden. Der erste Start eines Windows-Plugins dauert
-etwas, weil Wine seinen Ordner ~/.wine anlegt.
+suchen" klicken: yabridge wird nach ~/.local/share/yabridge kopiert, und
+Windows-Plugins erscheinen unter ~/.vst3/yabridge als normale Plugins. Der
+erste Start eines Windows-Plugins dauert etwas, weil Wine seinen Ordner
+~/.wine anlegt.
 
-Eigene Windows-Plugins: mit Wine installieren (wine Installer.exe), dann in
+Windows-Plugins mit Wine installieren (wine Installer.exe), dann in
 der Plugin-Verwaltung "Windows-Plugins ..." und den Ordner waehlen,
 meist ~/.wine/drive_c/Program Files/Common Files/VST3.
+
+Valhalla Supermassive liegt nicht bei, Valhalla erlaubt das nicht. Die
+Windows-Fassung gibt es kostenlos beim Hersteller:
+  https://valhalladsp.com/shop/reverb/valhalla-supermassive/
+Mit Wine installieren wie oben. Ist es installiert, nimmt der "Atmo-Hall"
+der Begleitung Supermassive, sonst Dragonfly Hall.
 
 Windows-Plugins laufen nicht immer so stabil wie unter Windows; Plugin-
 Fenster koennen anders skaliert sein. Hilfe: https://github.com/robbert-vdh/yabridge
@@ -64,6 +70,5 @@ Lizenzen
 --------
 JamFoundry und Ton Tuner: GPL-3.0 oder spaeter, Quellcode unter
 https://github.com/nikh93/JamFoundry. Mitgeliefert: BYOD, Dragonfly Reverb
-und yabridge (GPL-3.0), TONE3000-Plugin (MIT), FFmpeg (LGPL), Valhalla
-Supermassive (Freeware von Valhalla DSP, LLC). Alle Lizenztexte und wo es
-den Quellcode gibt: Ordner "licenses", Datei QUELLCODE.txt.
+und yabridge (GPL-3.0), TONE3000-Plugin (MIT) und FFmpeg (LGPL). Alle
+Lizenztexte und wo es den Quellcode gibt: Ordner "licenses", Datei QUELLCODE.txt.

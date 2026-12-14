@@ -130,7 +130,7 @@ void PluginManagerComponent::refresh()
     {
         const auto& bridge = catalog.bridgeStatus;
         bridgeInfo.setText(bridge.isNotEmpty() ? bridge
-                           : text("Windows-Plugins (z. B. das mitgelieferte Supermassive) laufen über yabridge und Wine. "
+                           : text("Windows-Plugins (z. B. Valhalla Supermassive, mit Wine installiert) laufen über yabridge und Wine. "
                                   "Sie werden bei „Alle neu suchen“ eingerichtet."),
                            juce::dontSendNotification);
         const auto problem = bridge.isNotEmpty() && ! bridge.startsWith(text("Windows-Plugins über yabridge eingerichtet"));

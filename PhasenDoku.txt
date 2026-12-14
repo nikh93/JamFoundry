@@ -333,3 +333,10 @@ Phase 89 abgeschlossen – Lizenz und Quellcode-Hinweise
 - Die Liesmich-Dateien für Linux und Mac haben jetzt einen Abschnitt „Lizenzen“, die Windows-Liesmich nennt die Lizenzen vollständig.
 - Der Linux-Release-Lauf bricht ab, wenn QUELLCODE.txt nicht die mitgelieferten Plugin-Versionen nennt.
 - Geprüft: Lizenztexte der festgelegten Versionen gegen die Quellen, Skript- und Workflow-Syntax. Nicht geprüft: ein Release-Lauf mit den neuen Dateien. Keine Rechtsberatung eingeholt.
+
+Phase 90 abgeschlossen – Valhalla Supermassive nicht mehr mitgeliefert
+- Supermassive und seine Werks-Presets liegen nicht mehr bei, weil Valhalla den Einbau nicht erlaubt. README, die drei Liesmich-Dateien und das Handbuch sagen das und verweisen auf die kostenlose Seite des Herstellers; ist es installiert, nutzt die App es wie bisher.
+- Der Windows-Installer bietet die Supermassive-Presets nicht mehr an.
+- Tutorial „Plugins“ setzt jetzt Dragonfly Hall Reverb ein, „Signalwege“ nimmt im Lösungsweg Dragonfly; beide neue Version, Fortschritt bleibt.
+- Die Plugin-Verwaltung unter Linux nennt Supermassive nur noch als Beispiel für ein selbst installiertes Windows-Plugin.
+- Geprüft: beide Tutorials gegen das Schema. Nicht geprüft: Build, `--tutorial-verify` und Installer-Bau, das übernehmen die CI-Läufe.

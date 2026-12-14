@@ -43,7 +43,8 @@ Mitgeliefert (in der App unter Contents/PlugIns): Ton Tuner, BYOD,
 Dragonfly Reverb (Hall, Room, Plate, Early Reflections) und TONE3000
 (offizielles NAM-Plugin), jeweils als Mac-Version. Gesucht wird ausserdem in
 /Library/Audio/Plug-Ins/VST3 und ~/Library/Audio/Plug-Ins/VST3.
-Valhalla Supermassive gibt es kostenlos fuer den Mac bei
+Valhalla Supermassive liegt nicht bei (Valhalla erlaubt das nicht), ist
+aber kostenlos fuer den Mac zu haben bei
 https://valhalladsp.com/shop/reverb/valhalla-supermassive/ - nach der
 Installation in der Plugin-Verwaltung "Alle neu suchen". Ohne Supermassive
 nimmt der "Atmo-Hall" der Begleitung Dragonfly Hall.
