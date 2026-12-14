@@ -6,7 +6,7 @@
   "description": "Aus Akkorden wird Begleitung: Eine Band spielt, was in der AKKORDE-Zeile steht, mit Dynamik je Songteil, und folgt jeder Änderung.",
   "minutes": 12,
   "difficulty": "beginner",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Deine Band",
@@ -51,7 +51,7 @@
           "advance": { "on": "goalDone" }
         }
       ],
-      "reached": "Die Band steht: Jede neue Spur trägt das Schild AKKORDE oder SONGTEILE und hängt an deinem Lied.",
+      "reached": "Die Band steht. Jede neue Spur trägt im Spurkopf ein Schild: **AKKORDE** heißt, sie spielt, was in der AKKORDE-Zeile steht; **SONGTEILE** heißt, sie folgt den Songteilen, wie das Schlagzeug. Änderst du dort etwas, spielt die Spur es sofort mit.",
       "manual": { "section": "jam-track-erstellen" },
       "solution": [
         { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },

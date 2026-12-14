@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "catalog": 3,
+  "catalog": 4,
   "author": { "id": "jamfoundry", "name": "JamFoundry" },
   "id": "amp",
   "description": "Die Signalkette lesen und den Grundklang aus Amp, Konfiguration und Box bauen; dazu Stimmgerät und Klangregelung.",
   "minutes": 10,
   "difficulty": "beginner",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Dein Amp, dein Ton",
@@ -18,6 +18,7 @@
   "outro": "Du hast einen Grundklang gebaut: einen Amp gewählt, seine Konfiguration und die Box dazu, und ihn mit BASS, MID und TREBLE abgestimmt. Damit findest du dich im ganzen RIG zurecht.\n\nIm nächsten Tutorial, **Dein Pedalboard**, kommen Effekte dazu, und du speicherst daraus deinen eigenen Sound.",
   "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
   "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "prepare": [ { "id": "showOnlyAmpsWithConfigurations" } ],
   "goals": [
     {
       "id": "tuner",
@@ -79,7 +80,7 @@
     {
       "id": "amp",
       "title": "Einen anderen Amp wählen",
-      "text": "Der Amp gibt deinem Sound den Charakter: sauber und glockig, warm angezerrt oder hart. Wähl einen anderen Amp und spiel ein paar Töne.",
+      "text": "Der Amp gibt deinem Sound den Charakter: sauber und glockig, warm angezerrt oder hart. Wähl einen anderen Amp und spiel ein paar Töne. In diesem Tutorial zeigt die Auswahl nur Amps mit mehreren Konfigurationen, damit du im nächsten Ziel eine andere wählen kannst.",
       "reached": "Neuer Amp, neuer Charakter: Die Amp-Karte zeigt, was du jetzt spielst.",
       "optional": false,
       "baseline": "tutorialStart",
@@ -89,9 +90,9 @@
         "Klick auf das Feld mit dem Amp-Namen (**AMP**) und wähl einen anderen, zum Beispiel **Vox AC15**."
       ],
       "listen": [
-        { "label": "Derselbe Riff, Amp 1", "file": "media/r1-same-riff-amp-a.wav", "play": "asIs" },
-        { "label": "Derselbe Riff, Amp 2", "file": "media/r1-same-riff-amp-b.wav", "play": "asIs" },
-        { "label": "Derselbe Riff, Amp 3", "file": "media/r1-same-riff-amp-c.wav", "play": "asIs" }
+        { "label": "Fender Twin Reverb, Normal Bright: sauber", "file": "media/r1-same-riff-amp-a.wav", "play": "asIs" },
+        { "label": "Marshall JCM2000, Crunch: warm angezerrt", "file": "media/r1-same-riff-amp-b.wav", "play": "asIs" },
+        { "label": "Peavey 6505+, Red Channel Rock: hart", "file": "media/r1-same-riff-amp-c.wav", "play": "asIs" }
       ],
       "done": { "type": "changed", "query": { "id": "rig.amp" } },
       "steps": [
@@ -148,8 +149,8 @@
         "Klick auf das Feld **BOX / IR** und wähl einen anderen Eintrag."
       ],
       "listen": [
-        { "label": "Derselbe Amp, Box 1", "file": "media/r1-same-amp-box-a.wav", "play": "asIs" },
-        { "label": "Derselbe Amp, Box 2", "file": "media/r1-same-amp-box-b.wav", "play": "asIs" }
+        { "label": "JCM2000 Crunch mit Box Jester Brutal (Cookie Monster)", "file": "media/r1-same-amp-box-a.wav", "play": "asIs" },
+        { "label": "JCM2000 Crunch mit Box Marshall 1960 4x12 (SM57)", "file": "media/r1-same-amp-box-b.wav", "play": "asIs" }
       ],
       "done": { "type": "changed", "query": { "id": "rig.ir" } },
       "steps": [

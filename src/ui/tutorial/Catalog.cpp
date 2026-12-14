@@ -24,7 +24,7 @@ const juce::StringArray switchable { "pitch", "compressor", "wah", "drive", "ped
 const std::vector<std::pair<juce::String, juce::StringArray>>& effectControls()
 {
     static const std::vector<std::pair<juce::String, juce::StringArray>> controls {
-        // "preset" (the card's list of presets) since revision 4.
+        // "preset" (the card's list of presets) since revision 6.
         { "drive", { "type", "drive", "tone", "level", "mix", "preset" } },
         { "compressor", { "threshold", "ratio", "attack", "release", "knee", "makeup", "mix", "beforeAmp", "preset" } },
         { "wah", { "position", "heel", "toe", "q", "mix", "mouse", "preset" } },
@@ -436,7 +436,7 @@ Catalog::Catalog()
                             { choiceKey("block", blocks(), text("Welcher Block.")) }, "open", "block:" });
     actionSpecs.push_back({ "openMenu", text("Menü öffnen, wenn noch keines offen ist (trackHeader: Kontextmenü der ausgewählten Spur, sonst der ersten; "
                                              "eine Spur wählt man mit einem Klick auf ihren Spurkopf)."),
-                            { choiceKey("menu", { "addTrack", "export", "project", "trackHeader", "clip" }, text("Welches Menü (clip: Kontextmenü des ausgewählten Clips, seit Revision 4).")) }, "menu", {} });
+                            { choiceKey("menu", { "addTrack", "export", "project", "trackHeader", "clip" }, text("Welches Menü (clip: Kontextmenü des ausgewählten Clips, seit Revision 6).")) }, "menu", {} });
     actionSpecs.push_back({ "openPluginManager", text("Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins)."), {}, "open", "pluginManager" });
     actionSpecs.push_back({ "showExtras", text("Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. "
                                                "Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt."), {}, "show", "extras" });
@@ -448,7 +448,7 @@ Catalog::Catalog()
     eventSpecs.push_back({ "freeLoop", text("Die freie Aufnahme hat ihren Loop geschlossen."), {} });
     eventSpecs.push_back({ "window.opened", text("Ein Fenster wurde geöffnet."),
                            { choiceKey("window", { "trackFx", "pianoRoll", "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "organ", "shortcuts" },
-                                       text("Welches Fenster (shortcuts: die Übersicht der Tastenkürzel, seit Revision 4).")) } });
+                                       text("Welches Fenster (shortcuts: die Übersicht der Tastenkürzel, seit Revision 6).")) } });
     eventSpecs.push_back({ "export.done", text("Ein Export ist fertig geschrieben."),
                            { choiceKey("export", { "mix", "stems", "track", "midi" }, text("Was exportiert wurde.")) } });
     eventSpecs.push_back({ "rig.blockParameter", text("Ein Regler eines eingebauten Blocks wurde mit der Maus verändert (Block-Editor oder Amp-Karte)."),
@@ -467,6 +467,29 @@ Catalog::Catalog()
 
     addArrangementRevision3();
     addRevision4();
+    addRevision5();
+    addRevision6();
+}
+
+// Revision 4: view filters (they change what a list offers, never project or sound) --
+void Catalog::addRevision4()
+{
+    actionSpecs.push_back({ "showOnlyAmpsWithConfigurations",
+                            text("Die Amp-Auswahl im RIG bietet nur Amps mit mehreren Konfigurationen an (und den gewählten), "
+                                 "damit ein Ziel „andere Konfiguration“ mit jedem Amp lösbar ist. Gilt bis zum Ende des Tutorials."),
+                            {}, "filter", "ampsWithConfigurations" });
+    actionSpecs.push_back({ "hideLibraryLikeExtras",
+                            text("Blendet Einträge der Bibliothek (Listen und Auswahlfelder im RIG) aus, deren Datei einer Beigabe des Tutorials "
+                                 "gleicht, bis der Nutzer diese Datei importiert: Dann kommt der Eintrag wieder, statt dass ein zweiter entsteht. "
+                                 "Gilt bis zum Ende des Tutorials; nur in einer Datei mit Beigaben."),
+                            {}, "hide", "libraryLikeExtras" });
+}
+
+// Revision 5: edits in the window of a VST3 block ----------------------------------
+void Catalog::addRevision5()
+{
+    eventSpecs.push_back({ "rig.pluginParameter", text("Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins."),
+                           { textKey("name", text("Name des Plugins, genau wie angezeigt.")) } });
 }
 
 namespace
@@ -1063,7 +1086,7 @@ void Catalog::addArrangementRevision3()
     eventSpecs.push_back({ "import.done", text("Ein Import ist fertig: die Datei liegt als Clip im Projekt."), {} });
 }
 
-// Revision 4: the further tutorials (signal paths, effects, jam track, editing, projects, freezing) --
+// Revision 6: the further tutorials (signal paths, effects, jam track, editing, projects, freezing) --
 juce::String chainEndpoint(const chain::Layout& layout, const juce::String& name)
 {
     if (name == chain::input || name == chain::output || name == chain::keys || chain::isBuiltin(name))
@@ -1086,7 +1109,7 @@ KeySpec endpointKey(const juce::String& name, const juce::String& description)
 }
 } // namespace
 
-void Catalog::addRevision4()
+void Catalog::addRevision6()
 {
     const auto add = [this](juce::String id, juce::String place, juce::String description, std::vector<juce::String> route,
                             std::vector<KeySpec> keys = {}, juce::String shownWhen = {})

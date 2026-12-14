@@ -1,4 +1,5 @@
 #include "PianoRollComponent.h"
+#include "ui/shortcuts/KeyNames.h"
 
 #include <cmath>
 
@@ -62,13 +63,13 @@ PianoRollComponent::PianoRollComponent(daw::ArrangementController& c, const juce
     title.setColour(juce::Label::textColourId, Theme::text());
     hint.setFont(juce::FontOptions(12.5f));
     hint.setColour(juce::Label::textColourId, Theme::subduedText());
-    hint.setText(text("Klick: Note · Ziehen: Länge/Verschieben · Rand: Länge · Doppelklick: löschen · Shift+Ziehen: Auswahl · "
-                      "↑↓ Halbton (Shift: Oktave) · ←→ Raster · Strg+D duplizieren · Q quantisieren"),
+    hint.setText(keys::localise(text("Klick: Note · Ziehen: Länge/Verschieben · Rand: Länge · Doppelklick: löschen · Shift+Ziehen: Auswahl · "
+                      "↑↓ Halbton (Shift: Oktave) · ←→ Raster · Strg+D duplizieren · Q quantisieren")),
                  juce::dontSendNotification);
     for (size_t index = 0; index < std::size(gridNames); ++index)
         gridChoice.addItem(gridNames[index], static_cast<int>(index) + 1);
     gridChoice.setSelectedId(3, juce::dontSendNotification); // 1/16
-    gridChoice.setTooltip(text("Raster für Zeichnen, Verschieben und Quantisieren (Alt: frei)"));
+    gridChoice.setTooltip(keys::localise(text("Raster für Zeichnen, Verschieben und Quantisieren (Alt: frei)")));
     gridChoice.onChange = [this] { lastLength = std::max(lastLength, gridBeats()); repaint(); };
     instrumentButton.setTooltip(text("Instrument der Spur wählen"));
     instrumentButton.onClick = [this] { if (host.showInstrumentMenu) host.showInstrumentMenu(trackId, instrumentButton); };
@@ -781,10 +782,10 @@ bool PianoRollComponent::keyPressed(const juce::KeyPress& key)
 void PianoRollComponent::showMenu(juce::Point<float>)
 {
     juce::PopupMenu menu;
-    menu.addItem(text("Alles auswählen\tStrg+A"), [this] { selectAll(); });
+    menu.addItem(keys::localise(text("Alles auswählen\tStrg+A")), [this] { selectAll(); });
     menu.addItem(text("Quantisieren\tQ"), [this] { quantizeSelected(); });
-    menu.addItem(text("Duplizieren\tStrg+D"), ! selection.empty(), false, [this] { duplicateSelected(); });
-    menu.addItem(text("Löschen\tEntf"), ! selection.empty(), false, [this] { deleteSelected(); });
+    menu.addItem(keys::localise(text("Duplizieren\tStrg+D")), ! selection.empty(), false, [this] { duplicateSelected(); });
+    menu.addItem(keys::localise(text("Löschen\tEntf")), ! selection.empty(), false, [this] { deleteSelected(); });
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition());
 }
 } // namespace nam::ui

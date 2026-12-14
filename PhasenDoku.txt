@@ -292,10 +292,19 @@ Phase 84 abgeschlossen – Aggregat-Geräte im Einrichtungsassistenten (Mac)
 - Geprüft unter Linux: Build und Tests (Gruppierung, Ausgangspaar); Bild der Anleitung über --setup-preview.
 - Nicht geprüft: auf einem echten Mac mit Aggregat-Gerät (Kanalreihenfolge, Menünamen in Audio-MIDI-Setup je macOS-Version), Windows-Build.
 
-Phase 85 abgeschlossen – Weiterführende Tutorials
+Phase 85 abgeschlossen – Tutorials aus Nutzersicht überarbeitet
+- Aufnahmen gehen nicht mehr verloren: Wurde in einer Tutorial-Übung aufgenommen (Audio, Loop, MIDI), fragt die App am Ende „Projekt speichern?“ und legt die Übung mit allen Aufnahmen als eigenes Projekt ab.
+- Tastenkürzel je Plattform: Auf dem Mac zeigen Tutorials, Kürzelübersicht, Tooltips und Menüs ⌘, ⌥ und ⇧ in Apples Schreibweise (z. B. ⇧⌘Z) statt Strg, Alt, Umschalt.
+- Bibliothek: Ein Import erkennt Dateien am Inhalt; dieselbe Datei ergibt keinen zweiten Eintrag. Im Tutorial „Neue Amps und Boxen“ sind die gleichen mitgelieferten Einträge ausgeblendet, bis man sie importiert; am Ende erhalten sie ihre Namen und Tags zurück.
+- „Amp und Box“: Die Amp-Auswahl zeigt im Tutorial nur Amps mit mehreren Konfigurationen; die Hörbeispiele nennen Amp, Kanal und Box. Ohne Ton Tuner wird das Stimmziel übersprungen (wie bisher).
+- Texte: Rundgang (zurück ins RIG), Pedalboard (A/B mit echter Änderung, Reihenfolge zurückstellen), Plugins (Mac-Ordner und Gatekeeper), Band, Mischen (Solo wieder aus), Üben, MIDI (Orgel-Register).
+- Grenzen: Die Mac-Hinweise zu Installern sind allgemein gehalten; Hinweise zu A1/A2, A6 und A7 sind noch nicht umgesetzt.
+- Geprüft unter Linux: Build, alle Tests, Dateiprüfung aller Tutorials und automatischer Durchlauf der acht geänderten ohne Fehler. Nicht geprüft: Windows-Build, ein echter Mac, der Speicherdialog von Hand.
+
+Phase 86 abgeschlossen – Weiterführende Tutorials
 - Neues Kapitel „Weiterführend“ am Ende der Tutorial-Liste mit sechs Tutorials: Signalwege neben der Kette, Feinschliff (Kompressor, Graphic EQ, NAM-Pedal, Modulation), Jam-Tracks nach Maß, Schneller arbeiten, Projekte verwalten, Leistung sparen (Einfrieren, In Audio umwandeln).
 - Jedes hat fünf Ziele und ein Extra, mit Tipps, Vorführung und Handbuch-Abschnitt; drei spielen in einer Kopie von „Abendlicht“, eines im leeren Projekt, zwei im eigenen Projekt mit schlichtem Sound.
-- Für die Vorführungen kennt der Katalog (Revision 4) neue Stellen: OUT der Kette, Verbindungen, Vorgaben der Effekte, Graphic EQ, Pedal-Fenster, Bausteine des Jam-Track-Dialogs, Clip-Menü, Spurname, Tastenkürzel-Übersicht.
+- Für die Vorführungen kennt der Katalog (Revision 6) neue Stellen: OUT der Kette, Verbindungen, Vorgaben der Effekte, Graphic EQ, Pedal-Fenster, Bausteine des Jam-Track-Dialogs, Clip-Menü, Spurname, Tastenkürzel-Übersicht.
 - Behoben: Ein- und Ausschalten von Auto-Wah, Chorus, Delay oder Hall über die Leuchte in der Kette ging beim Speichern von Sound und Projekt verloren und machte das Projekt nicht ungesichert.
 - Grenze: „Signalwege“ braucht ValhallaSupermassive oder Dragonfly Hall Reverb; ein Instrumentwechsel lässt sich nicht rückgängig machen, deshalb übt „Leistung sparen“ das Auftauen an einem Clip.
 - Geprüft unter Linux: Build, alle Tests, jedes neue Tutorial mit --tutorial-verify (Signalwege mit Dragonfly statt Valhalla), Pedalboard, Mischen und alle Katalog-Anker erneut.

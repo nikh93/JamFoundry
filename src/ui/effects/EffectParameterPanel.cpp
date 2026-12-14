@@ -569,7 +569,7 @@ juce::Component* EffectParameterPanel::control(const juce::String& block, const 
                           { "beforeAmp", &compressorPreAmp } } },
         { "wah", { { "position", &wahPosition }, { "heel", &wahHeel }, { "toe", &wahToe }, { "q", &wahPedalQ }, { "mix", &wahPedalMix },
                    { "mouse", &wahMouse } } } };
-    // The card's list of presets (catalog revision 4), in card order.
+    // The card's list of presets (catalog revision 6), in card order.
     const std::map<juce::String, int> cards { { "drive", 0 }, { "autoWah", 1 }, { "chorus", 2 }, { "delay", 3 },
                                               { "reverb", 4 }, { "compressor", 5 }, { "wah", 6 } };
     if (name == "preset")

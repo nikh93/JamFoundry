@@ -14,7 +14,7 @@
     "catalog": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 4
+      "maximum": 6
     },
     "author": {
       "type": "object",
@@ -5098,7 +5098,7 @@
                 "trackHeader",
                 "clip"
               ],
-              "description": "Welches Menü (clip: Kontextmenü des ausgewählten Clips, seit Revision 4)."
+              "description": "Welches Menü (clip: Kontextmenü des ausgewählten Clips, seit Revision 6)."
             }
           },
           "required": [
@@ -5139,6 +5139,32 @@
           "properties": {
             "id": {
               "const": "showWholeSong"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Die Amp-Auswahl im RIG bietet nur Amps mit mehreren Konfigurationen an (und den gewählten), damit ein Ziel „andere Konfiguration“ mit jedem Amp lösbar ist. Gilt bis zum Ende des Tutorials.",
+          "properties": {
+            "id": {
+              "const": "showOnlyAmpsWithConfigurations"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Blendet Einträge der Bibliothek (Listen und Auswahlfelder im RIG) aus, deren Datei einer Beigabe des Tutorials gleicht, bis der Nutzer diese Datei importiert: Dann kommt der Eintrag wieder, statt dass ein zweiter entsteht. Gilt bis zum Ende des Tutorials; nur in einer Datei mit Beigaben.",
+          "properties": {
+            "id": {
+              "const": "hideLibraryLikeExtras"
             }
           },
           "required": [
@@ -5239,7 +5265,7 @@
                 "organ",
                 "shortcuts"
               ],
-              "description": "Welches Fenster (shortcuts: die Übersicht der Tastenkürzel, seit Revision 4)."
+              "description": "Welches Fenster (shortcuts: die Übersicht der Tastenkürzel, seit Revision 6)."
             }
           },
           "required": [
@@ -5550,6 +5576,25 @@
           },
           "required": [
             "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins.",
+          "properties": {
+            "id": {
+              "const": "rig.pluginParameter"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name des Plugins, genau wie angezeigt."
+            }
+          },
+          "required": [
+            "id",
+            "name"
           ],
           "additionalProperties": false
         },

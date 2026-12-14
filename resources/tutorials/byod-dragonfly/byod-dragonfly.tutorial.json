@@ -1,0 +1,1116 @@
+{
+  "format": 1,
+  "catalog": 5,
+  "author": {
+    "id": "jamfoundry",
+    "name": "JamFoundry"
+  },
+  "id": "byod-dragonfly",
+  "description": "Mit den mitgelieferten Plugins BYOD und Dragonfly Reverb arbeiten: ein Verzerrerbrett wählen und vor den Amp stellen, einen Raum hinter den Amp setzen und einstellen und alles als eigenen Sound speichern.",
+  "minutes": 12,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Zerre und Raum: BYOD und Dragonfly",
+  "chapter": "Dein Sound",
+  "order": 25,
+  "after": [
+    "jamfoundry.pedalboard"
+  ],
+  "offer": "never",
+  "intro": "Zwei Plugins, die JamFoundry mitbringt, machen aus deinem Amp ein ganzes Rig: **BYOD** ist ein Brett voller Verzerrer, **Dragonfly** liefert vier Räume vom kleinen Zimmer bis zum Konzertsaal. Hier setzt du beide an die richtige Stelle, stellst sie ein und speicherst das Ergebnis.\n\n- Du brauchst: nur die App; eine Gitarre ist schön, die Hörbeispiele gehen auch ohne.\n- Nichts wird heruntergeladen: Beide Plugins liegen JamFoundry bei.\n- Du übst mit ausgeschalteten Effekten; dein Sound kommt am Ende zurück.",
+  "outro": "Du hast ein Verzerrerbrett gewählt und vor den Amp gestellt, einen Raum dahinter gesetzt und eingestellt und beides als eigenen Sound gespeichert. Die Faustregel gilt für jedes Plugin: Zerre vor den Amp, Raum ans Ende.\n\nIn BYOD kannst du eigene Bretter bauen: Rechtsklick auf die freie Fläche fügt Module hinzu, Ziehen zwischen den Anschlüssen verbindet sie. Weitere Geräte holst du dir in **Plugins: mehr Geräte für die Kette**.",
+  "practice": {
+    "project": {
+      "from": "current"
+    },
+    "sound": {
+      "from": "cleanEffects"
+    }
+  },
+  "nudge": {
+    "tipAfterSeconds": 40,
+    "showMeAfterSeconds": 90,
+    "missedClicks": 3
+  },
+  "goals": [
+    {
+      "id": "byod",
+      "title": "BYOD in die Kette setzen",
+      "text": "**BYOD** heißt „Build Your Own Distortion“: ein Pedalbrett im Plugin, auf dem du Verzerrer, Amps, Boxen und Effekte frei zusammensteckst. Es liegt JamFoundry bei. Setz es in die Kette und öffne sein Fenster.",
+      "reached": "BYOD sitzt in der Kette; sein Fenster zeigt das Brett mit den Modulen.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "requires": [
+        {
+          "check": {
+            "type": "compare",
+            "query": {
+              "id": "plugins.available",
+              "name": "BYOD"
+            },
+            "op": "eq",
+            "value": true
+          },
+          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+        }
+      ],
+      "tips": [
+        "Plugins kommen über das **+** rechts am Ende der Kette, wie in **Dein Pedalboard** die eingebauten Blöcke. Ein Klick auf den neuen Block öffnet sein Fenster.",
+        "Im Menü des **+** stehen die Effekt-Plugins unter **Effekt / Audio → MIDI**.",
+        "**+** → **Effekt / Audio → MIDI** → **BYOD**, dann auf den neuen Block **BYOD** klicken."
+      ],
+      "manual": {
+        "section": "vst3-plugins"
+      },
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "BYOD"
+                },
+                "op": "eq",
+                "value": "beforeAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "BYOD"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              }
+            ]
+          },
+          {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.open",
+              "name": "BYOD"
+            },
+            "op": "eq",
+            "value": true
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": {
+            "id": "chain.add"
+          },
+          "say": "Das + fügt einen Block hinter dem Amp ein.",
+          "advance": {
+            "on": "click"
+          },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "BYOD"
+                },
+                "op": "eq",
+                "value": "beforeAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "BYOD"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              }
+            ]
+          }
+        },
+        {
+          "anchor": {
+            "id": "menu.chainAdd.effect"
+          },
+          "say": "Hier stehen die Effekt-Plugins.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "showing",
+              "anchor": {
+                "id": "menu.chainAdd.plugin",
+                "name": "BYOD"
+              }
+            }
+          },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "BYOD"
+                },
+                "op": "eq",
+                "value": "beforeAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "BYOD"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              }
+            ]
+          }
+        },
+        {
+          "anchor": {
+            "id": "menu.chainAdd.plugin",
+            "name": "BYOD"
+          },
+          "say": "Wähl BYOD.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "compare",
+                  "query": {
+                    "id": "rig.plugin.position",
+                    "name": "BYOD"
+                  },
+                  "op": "eq",
+                  "value": "beforeAmp"
+                },
+                {
+                  "type": "compare",
+                  "query": {
+                    "id": "rig.plugin.position",
+                    "name": "BYOD"
+                  },
+                  "op": "eq",
+                  "value": "afterAmp"
+                }
+              ]
+            }
+          },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "BYOD"
+                },
+                "op": "eq",
+                "value": "beforeAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "BYOD"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              }
+            ]
+          }
+        },
+        {
+          "anchor": {
+            "id": "chain.plugin",
+            "name": "BYOD"
+          },
+          "say": "Ein Klick auf den Block öffnet das Fenster von BYOD.",
+          "advance": {
+            "on": "goalDone"
+          }
+        }
+      ],
+      "solution": [
+        {
+          "do": "click",
+          "anchor": {
+            "id": "chain.add"
+          }
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "menu.chainAdd.effect"
+          }
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "menu.chainAdd.plugin",
+            "name": "BYOD"
+          }
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "chain.plugin",
+            "name": "BYOD"
+          }
+        }
+      ]
+    },
+    {
+      "id": "byod-preset",
+      "title": "Ein Pedal in BYOD wählen",
+      "text": "Ein leeres Brett klingt nach nichts. Fertige Bretter heißen Presets und stehen oben im Fenster von BYOD. Wähl eines aus der Gruppe **Pedals**, etwa **Tube Screamer**, und hör, wie es deinen Amp anfährt.",
+      "reached": "BYOD formt jetzt deinen Klang. Jeder Knopf auf dem Brett lässt sich drehen; probier ruhig weiter.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "requires": [
+        {
+          "check": {
+            "type": "compare",
+            "query": {
+              "id": "plugins.available",
+              "name": "BYOD"
+            },
+            "op": "eq",
+            "value": true
+          },
+          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+        }
+      ],
+      "tips": [
+        "Die Presets stehen in der Leiste oben im Fenster von BYOD: ein Klick auf den Namen öffnet die Liste, die Pfeile daneben blättern. Die mitgelieferten stehen unter **CHOW**.",
+        "**Pedals** sind einzelne Verzerrer wie **Tube Screamer**, **RAT** oder **Big Muff**. **Players** und **Amps** bauen ganze Ketten mit eigenem Amp und eigener Box; dazu schaltest du den Amp von JamFoundry besser aus.",
+        "Oben im Fenster von BYOD auf den Preset-Namen klicken → **CHOW** → **Pedals** → **Tube Screamer**. Am Brett selbst zählt auch jeder gedrehte Regler."
+      ],
+      "listen": [
+        {
+          "label": "Riff durch deinen Sound",
+          "file": "media/di-riff-rock.wav",
+          "play": "throughRig"
+        }
+      ],
+      "done": {
+        "type": "event",
+        "event": {
+          "id": "rig.pluginParameter",
+          "name": "BYOD"
+        },
+        "count": 1
+      },
+      "steps": [
+        {
+          "anchor": {
+            "id": "chain.plugin",
+            "name": "BYOD"
+          },
+          "say": "Öffne das Fenster von BYOD, falls es zu ist.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "compare",
+              "query": {
+                "id": "rig.plugin.open",
+                "name": "BYOD"
+              },
+              "op": "eq",
+              "value": true
+            }
+          },
+          "skipIf": {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.open",
+              "name": "BYOD"
+            },
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "say": "Oben im Fenster von BYOD stehen die Presets. Wähl eines aus Pedals, etwa Tube Screamer.",
+          "advance": {
+            "on": "goalDone"
+          }
+        }
+      ],
+      "solution": [
+        {
+          "do": "post",
+          "event": {
+            "id": "rig.pluginParameter",
+            "name": "BYOD"
+          }
+        }
+      ]
+    },
+    {
+      "id": "byod-vor-amp",
+      "title": "BYOD vor den Amp ziehen",
+      "text": "Ein Verzerrerpedal steht vor dem Verstärker und fährt ihn an. Hinter dem Amp klingt dasselbe Pedal kratzig und dünn. Zieh **BYOD** links vor den **AMP** und hör den Unterschied.",
+      "reached": "BYOD fährt jetzt den Amp an, wie ein Pedal vor dem Verstärker.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "requires": [
+        {
+          "check": {
+            "type": "compare",
+            "query": {
+              "id": "plugins.available",
+              "name": "BYOD"
+            },
+            "op": "eq",
+            "value": true
+          },
+          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+        }
+      ],
+      "tips": [
+        "Plugin-Blöcke lassen sich ziehen wie die eingebauten: am Namen anfassen, Maustaste halten, an der neuen Stelle loslassen.",
+        "Zum Vergleich hör das Riff einmal hinter und einmal vor dem Amp. Vor dem Amp wird der Klang voller, weil der Amp die Zerre mitformt.",
+        "Fass den Block **BYOD** an und lass ihn zwischen **IN** und **AMP** los."
+      ],
+      "listen": [
+        {
+          "label": "Riff durch deinen Sound",
+          "file": "media/di-riff-rock.wav",
+          "play": "throughRig"
+        }
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "BYOD"
+            },
+            "op": "eq",
+            "value": "beforeAmp"
+          },
+          {
+            "type": "event",
+            "event": {
+              "id": "rig.blockMoved"
+            },
+            "count": 1
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": {
+            "id": "chain.plugin",
+            "name": "BYOD"
+          },
+          "say": "Zieh BYOD nach links vor den AMP.",
+          "advance": {
+            "on": "goalDone"
+          }
+        }
+      ],
+      "solution": [
+        {
+          "do": "post",
+          "event": {
+            "id": "rig.blockMoved"
+          }
+        }
+      ]
+    },
+    {
+      "id": "raum",
+      "title": "Einen Raum hinter den Amp setzen",
+      "text": "Hall ist der Raum, in dem du spielst. JamFoundry bringt vier Räume von **Dragonfly** mit:\n\n- **Hall Reverb:** Konzertsaal, lange weiche Fahne\n- **Room Reverb:** Zimmer bis Studio, kurz und natürlich\n- **Plate Reverb:** Hallplatte, hell und dicht, ein Klassiker auf Gitarre\n- **Early Reflections:** nur die ersten Rückwürfe, Raumgefühl ohne Fahne\n\nSetz einen davon hinter den Amp.",
+      "reached": "Hinter dem Amp liegt jetzt ein Raum. Hall gehört fast immer ans Ende der Kette.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "requires": [
+        {
+          "check": {
+            "type": "compare",
+            "query": {
+              "id": "plugins.available",
+              "name": "Dragonfly Hall Reverb"
+            },
+            "op": "eq",
+            "value": true
+          },
+          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. Sie liegen dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+        }
+      ],
+      "tips": [
+        "Wie bei BYOD: über das **+** am Ende der Kette. Was dort landet, sitzt hinter dem Amp.",
+        "Hall vor dem Amp wird mit verzerrt und verschwimmt; hinter dem Amp bleibt er klar.",
+        "**+** → **Effekt / Audio → MIDI** → **Dragonfly Hall Reverb** (oder Room, Plate, Early Reflections)."
+      ],
+      "listen": [
+        {
+          "label": "Lick durch deinen Sound",
+          "file": "media/di-lick.wav",
+          "play": "throughRig"
+        }
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "Dragonfly Hall Reverb"
+            },
+            "op": "eq",
+            "value": "afterAmp"
+          },
+          {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "Dragonfly Room Reverb"
+            },
+            "op": "eq",
+            "value": "afterAmp"
+          },
+          {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "Dragonfly Plate Reverb"
+            },
+            "op": "eq",
+            "value": "afterAmp"
+          },
+          {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "Dragonfly Early Reflections"
+            },
+            "op": "eq",
+            "value": "afterAmp"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": {
+            "id": "chain.add"
+          },
+          "say": "Das + fügt einen Block hinter dem Amp ein.",
+          "advance": {
+            "on": "click"
+          },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Hall Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Room Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Plate Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Early Reflections"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              }
+            ]
+          }
+        },
+        {
+          "anchor": {
+            "id": "menu.chainAdd.effect"
+          },
+          "say": "Hier stehen die Effekt-Plugins.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "showing",
+              "anchor": {
+                "id": "menu.chainAdd.plugin",
+                "name": "Dragonfly Hall Reverb"
+              }
+            }
+          },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Hall Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Room Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Plate Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Early Reflections"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              }
+            ]
+          }
+        },
+        {
+          "anchor": {
+            "id": "menu.chainAdd.plugin",
+            "name": "Dragonfly Hall Reverb"
+          },
+          "say": "Wähl Dragonfly Hall Reverb, oder einen der anderen drei Räume.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "compare",
+                  "query": {
+                    "id": "rig.plugin.position",
+                    "name": "Dragonfly Hall Reverb"
+                  },
+                  "op": "eq",
+                  "value": "afterAmp"
+                },
+                {
+                  "type": "compare",
+                  "query": {
+                    "id": "rig.plugin.position",
+                    "name": "Dragonfly Room Reverb"
+                  },
+                  "op": "eq",
+                  "value": "afterAmp"
+                },
+                {
+                  "type": "compare",
+                  "query": {
+                    "id": "rig.plugin.position",
+                    "name": "Dragonfly Plate Reverb"
+                  },
+                  "op": "eq",
+                  "value": "afterAmp"
+                },
+                {
+                  "type": "compare",
+                  "query": {
+                    "id": "rig.plugin.position",
+                    "name": "Dragonfly Early Reflections"
+                  },
+                  "op": "eq",
+                  "value": "afterAmp"
+                }
+              ]
+            }
+          },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Hall Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Room Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Plate Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Early Reflections"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": [
+        {
+          "do": "click",
+          "anchor": {
+            "id": "chain.add"
+          }
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "menu.chainAdd.effect"
+          }
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "menu.chainAdd.plugin",
+            "name": "Dragonfly Hall Reverb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "raum-einstellen",
+      "title": "Den Raum einstellen",
+      "text": "Ein Hall soll tragen, nicht zudecken. Öffne das Fenster deines Dragonfly-Raums und stell ihn ein: ein anderes Preset oder weniger Hall.",
+      "reached": "Dein Raum ist eingestellt. Zum Vergleich schaltest du ihn mit der Leuchte am Block kurz aus und wieder ein.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "requires": [
+        {
+          "check": {
+            "type": "compare",
+            "query": {
+              "id": "plugins.available",
+              "name": "Dragonfly Hall Reverb"
+            },
+            "op": "eq",
+            "value": true
+          },
+          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. Sie liegen dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+        }
+      ],
+      "tips": [
+        "Ein Klick auf den Block öffnet sein Fenster. Bei Hall und Room stehen oben die Gruppen (beim Hall etwa **Rooms**, **Studios**, **Small Halls**) und rechts daneben ihre Presets. Bei Plate stehen die Presets oben, bei Early Reflections die Raumarten in der Mitte.",
+        "Dragonfly hat keinen Mix-Regler: **Dry Level** ist dein Originalklang, **Late Level** (bei Plate und Early Reflections **Wet Level**) der Hall. **Decay** bestimmt, wie lange er nachklingt, **Size** die Größe des Raums.",
+        "Für Gitarre ist meist weniger mehr: **Late Level** bzw. **Wet Level** auf 10 bis 20 %, **Decay** unter 2 s. Oder ein Preset aus **Rooms** oder **Studios**."
+      ],
+      "listen": [
+        {
+          "label": "Akkorde durch deinen Sound",
+          "file": "media/di-chords-clean.wav",
+          "play": "throughRig"
+        }
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          {
+            "type": "event",
+            "event": {
+              "id": "rig.pluginParameter",
+              "name": "Dragonfly Hall Reverb"
+            },
+            "count": 1
+          },
+          {
+            "type": "event",
+            "event": {
+              "id": "rig.pluginParameter",
+              "name": "Dragonfly Room Reverb"
+            },
+            "count": 1
+          },
+          {
+            "type": "event",
+            "event": {
+              "id": "rig.pluginParameter",
+              "name": "Dragonfly Plate Reverb"
+            },
+            "count": 1
+          },
+          {
+            "type": "event",
+            "event": {
+              "id": "rig.pluginParameter",
+              "name": "Dragonfly Early Reflections"
+            },
+            "count": 1
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": {
+            "id": "chain.plugin",
+            "name": "Dragonfly Hall Reverb"
+          },
+          "say": "Ein Klick öffnet das Fenster des Raums.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "compare",
+              "query": {
+                "id": "rig.plugin.open",
+                "name": "Dragonfly Hall Reverb"
+              },
+              "op": "eq",
+              "value": true
+            }
+          },
+          "skipIf": {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.open",
+              "name": "Dragonfly Hall Reverb"
+            },
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "say": "Wähl oben ein Preset oder dreh Late Level und Decay.",
+          "advance": {
+            "on": "goalDone"
+          }
+        }
+      ],
+      "solution": [
+        {
+          "do": "post",
+          "event": {
+            "id": "rig.pluginParameter",
+            "name": "Dragonfly Hall Reverb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "speichern",
+      "title": "Board und Raum als Sound speichern",
+      "text": "Ein gespeicherter Sound merkt sich auch die Plugins mit allen ihren Einstellungen, also dein Brett in BYOD und deinen Raum. Speichere ihn unter einem neuen Namen.",
+      "reached": "Dein Sound mit BYOD und Dragonfly steht jetzt in der Sound-Auswahl.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Speichern geht über die Sound-Leiste ganz oben im RIG.",
+        "Der Knopf **…** neben **Speichern** hat **Speichern unter …** für einen neuen Namen.",
+        "Klick auf **…**, dann **Speichern unter …**, gib einen Namen ein und bestätige mit **OK**."
+      ],
+      "done": {
+        "type": "event",
+        "event": {
+          "id": "sound.savedAs"
+        },
+        "count": 1
+      },
+      "steps": [
+        {
+          "anchor": {
+            "id": "rig.soundMenu"
+          },
+          "say": "Hier steht Speichern unter.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "showing",
+              "anchor": {
+                "id": "menu.sound.saveAs"
+              }
+            }
+          }
+        },
+        {
+          "anchor": {
+            "id": "menu.sound.saveAs"
+          },
+          "say": "Speichern unter: neuer Name, neuer Sound.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "showing",
+              "anchor": {
+                "id": "dialog.text"
+              }
+            }
+          }
+        },
+        {
+          "anchor": {
+            "id": "dialog.text"
+          },
+          "say": "Gib deinem Sound einen Namen und bestätige mit OK.",
+          "advance": {
+            "on": "goalDone"
+          }
+        }
+      ],
+      "solution": [
+        {
+          "do": "click",
+          "anchor": {
+            "id": "rig.soundMenu"
+          }
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "menu.sound.saveAs"
+          }
+        },
+        {
+          "do": "type",
+          "anchor": {
+            "id": "dialog.text"
+          },
+          "text": "Zerre mit Raum",
+          "enter": false
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "dialog.ok"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fruehe-reflexionen",
+      "title": "Extra: Raum und Fahne getrennt",
+      "text": "Extra: Im Studio baut man den Raum oft aus zwei Teilen. **Dragonfly Early Reflections** gibt nur die ersten Rückwürfe, die Nähe und Größe verraten; ein Hall dahinter liefert die Fahne. Setz Early Reflections zu deinem Raum hinter den Amp.",
+      "reached": "Zwei Räume hintereinander: vorn die Wände, hinten die Fahne. Dreh die Fahne ruhig leiser, der Raum bleibt.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "requires": [
+        {
+          "check": {
+            "type": "compare",
+            "query": {
+              "id": "plugins.available",
+              "name": "Dragonfly Hall Reverb"
+            },
+            "op": "eq",
+            "value": true
+          },
+          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. Sie liegen dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+        },
+        {
+          "check": {
+            "type": "compare",
+            "query": {
+              "id": "plugins.available",
+              "name": "Dragonfly Early Reflections"
+            },
+            "op": "eq",
+            "value": true
+          },
+          "reason": "Dragonfly Early Reflections wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei."
+        }
+      ],
+      "tips": [
+        "Wieder über das **+** am Ende der Kette. Ziehen ordnet die beiden Blöcke.",
+        "Early Reflections vor den Hall: erst die Wände, dann die Fahne. Bei Early Reflections ist **Wet Level** der Raumanteil.",
+        "**+** → **Effekt / Audio → MIDI** → **Dragonfly Early Reflections**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "Dragonfly Early Reflections"
+            },
+            "op": "eq",
+            "value": "afterAmp"
+          },
+          {
+            "type": "any",
+            "of": [
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Hall Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Room Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              },
+              {
+                "type": "compare",
+                "query": {
+                  "id": "rig.plugin.position",
+                  "name": "Dragonfly Plate Reverb"
+                },
+                "op": "eq",
+                "value": "afterAmp"
+              }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": {
+            "id": "chain.add"
+          },
+          "say": "Das + fügt einen Block hinter dem Amp ein.",
+          "advance": {
+            "on": "click"
+          },
+          "skipIf": {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "Dragonfly Early Reflections"
+            },
+            "op": "eq",
+            "value": "afterAmp"
+          }
+        },
+        {
+          "anchor": {
+            "id": "menu.chainAdd.effect"
+          },
+          "say": "Hier stehen die Effekt-Plugins.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "showing",
+              "anchor": {
+                "id": "menu.chainAdd.plugin",
+                "name": "Dragonfly Early Reflections"
+              }
+            }
+          },
+          "skipIf": {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "Dragonfly Early Reflections"
+            },
+            "op": "eq",
+            "value": "afterAmp"
+          }
+        },
+        {
+          "anchor": {
+            "id": "menu.chainAdd.plugin",
+            "name": "Dragonfly Early Reflections"
+          },
+          "say": "Wähl Dragonfly Early Reflections.",
+          "advance": {
+            "on": "condition",
+            "until": {
+              "type": "compare",
+              "query": {
+                "id": "rig.plugin.position",
+                "name": "Dragonfly Early Reflections"
+              },
+              "op": "eq",
+              "value": "afterAmp"
+            }
+          },
+          "skipIf": {
+            "type": "compare",
+            "query": {
+              "id": "rig.plugin.position",
+              "name": "Dragonfly Early Reflections"
+            },
+            "op": "eq",
+            "value": "afterAmp"
+          }
+        }
+      ],
+      "solution": [
+        {
+          "do": "click",
+          "anchor": {
+            "id": "chain.add"
+          }
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "menu.chainAdd.effect"
+          }
+        },
+        {
+          "do": "click",
+          "anchor": {
+            "id": "menu.chainAdd.plugin",
+            "name": "Dragonfly Early Reflections"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **4** (Feld `catalog` einer Datei).
+Katalog-Revision: **6** (Feld `catalog` einer Datei).
 
 ## Anker
 
@@ -323,6 +323,8 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `openPluginManager` | – | Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins). |
 | `showExtras` | – | Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt. |
 | `showWholeSong` | – | Das ganze Projekt in die Spurfläche einpassen (wie die Lupe „Alles zeigen“; ändert nur die Ansicht). |
+| `showOnlyAmpsWithConfigurations` | – | Die Amp-Auswahl im RIG bietet nur Amps mit mehreren Konfigurationen an (und den gewählten), damit ein Ziel „andere Konfiguration“ mit jedem Amp lösbar ist. Gilt bis zum Ende des Tutorials. |
+| `hideLibraryLikeExtras` | – | Blendet Einträge der Bibliothek (Listen und Auswahlfelder im RIG) aus, deren Datei einer Beigabe des Tutorials gleicht, bis der Nutzer diese Datei importiert: Dann kommt der Eintrag wieder, statt dass ein zweiter entsteht. Gilt bis zum Ende des Tutorials; nur in einer Datei mit Beigaben. |
 | `openChainMenu` | `block`: Text | Das Kontextmenü eines Blocks der Signalkette öffnen, wie ein Rechtsklick (wechselt ins RIG). |
 
 ## Ereignisse
@@ -352,4 +354,5 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `project.saved` | – | Das Projekt wurde gespeichert (auch unter neuem Namen). |
 | `project.savedAs` | – | Das Projekt wurde unter einem neuen Namen gespeichert. |
 | `import.done` | – | Ein Import ist fertig: die Datei liegt als Clip im Projekt. |
+| `rig.pluginParameter` | `name`: Text | Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins. |
 | `project.opened` | – | Ein Projekt wurde über „Projekt öffnen …“ geöffnet. |

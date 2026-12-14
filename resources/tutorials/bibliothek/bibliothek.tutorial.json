@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "catalog": 3,
+  "catalog": 4,
   "author": { "id": "jamfoundry", "name": "JamFoundry" },
   "id": "bibliothek",
   "description": "Was NAM-Modelle und IRs sind, wie sie im Netz heißen, und wie du sie importierst, benennst, wiederfindest und im RIG spielst.",
   "minutes": 10,
   "difficulty": "beginner",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Neue Amps und Boxen",
@@ -14,10 +14,11 @@
   "order": 130,
   "after": [ "jamfoundry.pedalboard" ],
   "offer": "never",
-  "intro": "JamFoundry ist nicht auf die mitgelieferten Amps beschränkt: Im Netz gibt es tausende freie Amp-Modelle und Boxen. Hier lernst du, wie sie heißen, wie sie in die Bibliothek kommen und wie du sie im RIG spielst.\n\n- Du brauchst: nur die App. Ein Modell und eine Box zum Üben liegen bei, Internet ist nicht nötig.\n- Du übst mit ausgeschalteten Effekten; dein Sound kommt am Ende zurück. Was du importierst, bleibt in deiner Bibliothek.",
-  "outro": "Du hast ein Amp-Modell und eine Box importiert, ihnen Namen und Tags gegeben, sie über die Suche wiedergefunden und im RIG gespielt. Beide bleiben in deiner Bibliothek; im RIG findest du das Modell jederzeit unter **Eigene Modelle**.\n\nSuchbegriffe für deine nächsten Funde:\n- Amps: [NAM capture](https://duckduckgo.com/?q=NAM+capture), „NAM model“, „NAM profile“, dazu der Amp, etwa [5150 NAM](https://duckduckgo.com/?q=5150+NAM)\n- Pedale für den Block **NAM-PEDAL**: [Tube Screamer NAM](https://duckduckgo.com/?q=Tube+Screamer+NAM), „overdrive NAM“, „boost capture“\n- Amp mit Box: [NAM full rig](https://duckduckgo.com/?q=NAM+full+rig), „amp + cab capture“; im RIG dann die Box ausschalten\n- Boxen: [free cab IR](https://duckduckgo.com/?q=free+cab+IR), „guitar cab impulse response“, [best free guitar IRs](https://duckduckgo.com/?q=best+free+guitar+IRs)\n- Die große Sammlung: [TONE3000](https://www.tone3000.com), früher „ToneHunt“; zum Herunterladen brauchst du ggf. ein kostenloses Konto\n\nDateien von Kemper, ToneX, Quad Cortex oder AIDA-X passen nicht. Die Lizenz steht auf der Seite jeder Datei: Benutzen und Aufnahmen veröffentlichen ist meist frei, die Datei weitergeben meist nicht.\n\nDie Übungsdateien: das Amp-Modell von Helga B aus der Sammlung [pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models) (Lizenz GPL-3.0), die Box aus dem Brutal-Paket von Jester Dyne Productions (gemeinfrei, CC0).\n\nAls Nächstes bringt **Plugins: mehr Geräte für die Kette** VST3-Effekte in deinen Sound.",
+  "intro": "JamFoundry ist nicht auf die mitgelieferten Amps beschränkt: Im Netz gibt es tausende freie Amp-Modelle und Boxen. Hier lernst du, wie sie heißen, wie sie in die Bibliothek kommen und wie du sie im RIG spielst.\n\n- Du brauchst: nur die App. Ein Modell und eine Box zum Üben liegen bei, Internet ist nicht nötig.\n- Du übst mit ausgeschalteten Effekten; dein Sound kommt am Ende zurück.\n- Die Übungsdateien gleichen einem mitgelieferten Amp und einer mitgelieferten Box. Damit nichts doppelt in der Bibliothek steht, sind die beiden während der Übung ausgeblendet; dein Import holt sie zurück. Namen und Tags aus der Übung setzt die App am Ende zurück.",
+  "outro": "Du hast ein Amp-Modell und eine Box importiert, ihnen Namen und Tags gegeben, sie über die Suche wiedergefunden und im RIG gespielt. Was du künftig aus dem Netz importierst, bleibt in deiner Bibliothek; im RIG steht es unter **Eigene Modelle**. Die Übungseinträge haben ihre alten Namen und Tags zurück.\n\nSuchbegriffe für deine nächsten Funde:\n- Amps: [NAM capture](https://duckduckgo.com/?q=NAM+capture), „NAM model“, „NAM profile“, dazu der Amp, etwa [5150 NAM](https://duckduckgo.com/?q=5150+NAM)\n- Pedale für den Block **NAM-PEDAL**: [Tube Screamer NAM](https://duckduckgo.com/?q=Tube+Screamer+NAM), „overdrive NAM“, „boost capture“\n- Amp mit Box: [NAM full rig](https://duckduckgo.com/?q=NAM+full+rig), „amp + cab capture“; im RIG dann die Box ausschalten\n- Boxen: [free cab IR](https://duckduckgo.com/?q=free+cab+IR), „guitar cab impulse response“, [best free guitar IRs](https://duckduckgo.com/?q=best+free+guitar+IRs)\n- Die große Sammlung: [TONE3000](https://www.tone3000.com), früher „ToneHunt“; zum Herunterladen brauchst du ggf. ein kostenloses Konto\n\nDateien von Kemper, ToneX, Quad Cortex oder AIDA-X passen nicht. Die Lizenz steht auf der Seite jeder Datei: Benutzen und Aufnahmen veröffentlichen ist meist frei, die Datei weitergeben meist nicht.\n\nDie Übungsdateien: das Amp-Modell von Helga B aus der Sammlung [pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models) (Lizenz GPL-3.0), die Box aus dem Brutal-Paket von Jester Dyne Productions (gemeinfrei, CC0).\n\nAls Nächstes bringt **Plugins: mehr Geräte für die Kette** VST3-Effekte in deinen Sound.",
   "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
   "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "prepare": [ { "id": "hideLibraryLikeExtras" } ],
   "extras": [
     { "file": "beigaben/Helga_B_6505+_Red_Ch_NoBoost_rock.nam", "label": "Amp-Modell zum Üben" },
     { "file": "beigaben/JDP_Brutal_CookieMonster_48k.wav", "label": "Box (IR) zum Üben" }
@@ -49,8 +50,8 @@
     {
       "id": "modell-import",
       "title": "Ein Amp-Modell importieren",
-      "text": "Neue Amps kommen als Datei in die **BIBLIOTHEK**: links die Amp-Modelle (NAM), rechts die Boxen (IR). Importier das beiliegende Modell; die App kopiert es in deinen Modellordner.\n\nIm Netz heißen solche Dateien „NAM model“, „NAM capture“ oder „NAM profile“, gern mit dem Amp davor: [JCM800 NAM capture](https://duckduckgo.com/?q=JCM800+NAM+capture). Die größte freie Sammlung ist [TONE3000](https://www.tone3000.com); dort heißt der Amp allein „Amp Head“, mit Box „Amp + Cab“.",
-      "reached": "Das Modell steht in der Liste und ist im RIG schon geladen.",
+      "text": "Neue Amps kommen als Datei in die **BIBLIOTHEK**: links die Amp-Modelle (NAM), rechts die Boxen (IR). Importier das beiliegende Modell. Neue Funde kopiert die App in deinen Modellordner; ist dieselbe Datei schon in der Bibliothek, entsteht kein zweiter Eintrag.\n\nIm Netz heißen solche Dateien „NAM model“, „NAM capture“ oder „NAM profile“, gern mit dem Amp davor: [JCM800 NAM capture](https://duckduckgo.com/?q=JCM800+NAM+capture). Die größte freie Sammlung ist [TONE3000](https://www.tone3000.com); dort heißt der Amp allein „Amp Head“, mit Box „Amp + Cab“.",
+      "reached": "Das Modell steht wieder in der Liste und ist im RIG schon geladen.",
       "optional": false,
       "baseline": "tutorialStart",
       "extras": [ "beigaben/Helga_B_6505+_Red_Ch_NoBoost_rock.nam" ],
@@ -84,7 +85,7 @@
       "id": "box-import",
       "title": "Eine Box importieren",
       "text": "Das Modell ist nur der Amp, ohne Box; dazu gehört eine IR. Importier die beiliegende Box auf demselben Weg, diesmal in die rechte Liste.\n\nIm Netz: [cabinet IR](https://duckduckgo.com/?q=cabinet+IR), [free cab IR](https://duckduckgo.com/?q=free+cab+IR) oder „guitar cab impulse response“; auf TONE3000 die Art „Cabinet“. IRs heißen nach Bauart, Lautsprecher, Mikrofon und Position, etwa „4x12 V30 SM57 cap“.",
-      "reached": "Die Box steht in der rechten Liste und klingt schon hinter dem neuen Amp.",
+      "reached": "Die Box steht wieder in der rechten Liste und klingt schon hinter dem neuen Amp.",
       "optional": false,
       "baseline": "tutorialStart",
       "extras": [ "beigaben/JDP_Brutal_CookieMonster_48k.wav" ],
@@ -214,14 +215,14 @@
     {
       "id": "spielen",
       "title": "Das Neue im RIG spielen",
-      "text": "Was in der Bibliothek steht, steht auch im RIG zur Wahl. Wähl dort dein neues Modell als Amp und die neue Box, und spiel ein paar Töne.",
-      "reached": "Dein importierter Amp spielt jetzt durch die importierte Box.",
+      "text": "Was in der Bibliothek steht, steht auch im RIG zur Wahl. Das Übungsmodell gehört zu den mitgelieferten Amps und steht deshalb an seinem Platz: **Peavey 6505+**, Konfiguration **Red Channel Rock**. Wähl es dort und dazu die neue Box, und spiel ein paar Töne.",
+      "reached": "Der importierte Amp spielt jetzt durch die importierte Box.",
       "optional": false,
       "baseline": "tutorialStart",
       "tips": [
         "Amp und Box wählst du im **RIG** in der Amp-Karte unter der Kette.",
-        "Importierte Modelle stehen in der Amp-Auswahl unten unter **Eigene Modelle**, Boxen im Feld **BOX / IR**. Nach dem Import sind beide oft schon geladen.",
-        "Klick auf **RIG**, wähl in der Amp-Auswahl unter **Eigene Modelle** dein Modell und im Feld **BOX / IR** deine Box."
+        "Eigene Funde aus dem Netz stehen in der Amp-Auswahl unten unter **Eigene Modelle**; das Übungsmodell steht bei **Peavey 6505+**. Boxen wählst du im Feld **BOX / IR**. Nach dem Import sind beide oft schon geladen.",
+        "Klick auf **RIG**, wähl in der Amp-Auswahl **Peavey 6505+**, als Konfiguration **Red Channel Rock** und im Feld **BOX / IR** deine Box."
       ],
       "listen": [
         { "label": "Riff durch deinen Sound", "file": "media/di-riff-rock.wav", "play": "throughRig" }
@@ -230,7 +231,8 @@
         "type": "all",
         "of": [
           { "type": "compare", "query": { "id": "view" }, "op": "eq", "value": "rig" },
-          { "type": "compare", "query": { "id": "rig.amp" }, "op": "eq", "value": "user-models" },
+          { "type": "compare", "query": { "id": "rig.amp" }, "op": "eq", "value": "peavey-6505" },
+          { "type": "compare", "query": { "id": "rig.configuration" }, "op": "eq", "value": "red-rock" },
           { "type": "changed", "query": { "id": "rig.ir" } }
         ]
       },
@@ -243,9 +245,9 @@
         },
         {
           "anchor": { "id": "rig.amp" },
-          "say": "Unter Eigene Modelle steht dein neues Modell.",
-          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.amp" }, "op": "eq", "value": "user-models" } },
-          "skipIf": { "type": "compare", "query": { "id": "rig.amp" }, "op": "eq", "value": "user-models" }
+          "say": "Das Übungsmodell: Peavey 6505+, Red Channel Rock.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.configuration" }, "op": "eq", "value": "red-rock" } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.configuration" }, "op": "eq", "value": "red-rock" }
         },
         {
           "anchor": { "id": "rig.ir" },
@@ -255,7 +257,8 @@
       ],
       "solution": [
         { "do": "click", "anchor": { "id": "tabs.tab", "tab": "rig" } },
-        { "do": "select", "anchor": { "id": "rig.amp" }, "item": "Helga_B_6505+_Red_Ch_NoBoost_rock" },
+        { "do": "select", "anchor": { "id": "rig.amp" }, "item": "Peavey 6505+" },
+        { "do": "select", "anchor": { "id": "rig.configuration" }, "item": "Red Channel Rock" },
         { "do": "select", "anchor": { "id": "rig.ir" }, "item": "Brutal 4x12" }
       ]
     },

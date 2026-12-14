@@ -1,4 +1,5 @@
 #include "ArrangementView.h"
+#include "ui/shortcuts/KeyNames.h"
 #include "DrumMachineComponent.h"
 
 #include "daw/DawText.h"
@@ -76,7 +77,7 @@ class ArrangementView::HeaderColumn final : public juce::Component
 public:
     explicit HeaderColumn(ArrangementView& v) : view(v)
     {
-        addTrackButton.setTooltip(text("Spur hinzufügen: Audio, Drums, Eingang oder Return (Strg+T = Audiospur)"));
+        addTrackButton.setTooltip(keys::localise(text("Spur hinzufügen: Audio, Drums, Eingang oder Return (Strg+T = Audiospur)")));
         addTrackButton.onClick = [this] { view.showAddTrackMenu(addTrackButton); };
         addAndMakeVisible(addTrackButton);
         tutorial::anchors().add("arrangement.addTrack", addTrackButton);
@@ -153,24 +154,24 @@ ArrangementView::ArrangementView(daw::ArrangementController& c) : controller(c)
     record.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
     play.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff6fbf73));
     play.setIconColour(juce::Colour(0xff8fd694));
-    toStart.setTooltip("Zum Anfang (Pos1)");
+    toStart.setTooltip(keys::localise("Zum Anfang (Pos1)"));
     play.setTooltip("Abspielen / Stoppen (Leertaste)");
     stopButton.setTooltip(text("Stopp – zweimal: zurück zum Anfang"));
     record.setTooltip(text("Aufnahme auf allen scharfen Spuren (F9). Ohne scharfe Spur wird die ausgewählte Spur verwendet. "
                            "Leeres Projekt ohne Klick: Tempo und Takte richten sich nach dem ersten Loop."));
-    loop.setTooltip(text("Loop an/aus (Strg+L). Der Bereich liegt in der Loop-Spur über dem Taktlineal: dort ziehen, verschieben, Enden ändern. "
-                         "Umschalt+L legt ihn auf die ausgewählten Clips."));
+    loop.setTooltip(keys::localise(text("Loop an/aus (Strg+L). Der Bereich liegt in der Loop-Spur über dem Taktlineal: dort ziehen, verschieben, Enden ändern. "
+                         "Umschalt+L legt ihn auf die ausgewählten Clips.")));
     metronome.setTooltip(text("Metronom (Klick). Aus und noch nichts aufgenommen: Das Tempo ergibt sich aus der ersten Aufnahme."));
     countIn.setTooltip(text("Ein Takt Vorzähler vor der Aufnahme (entfällt, solange das Tempo frei ist)"));
-    undo.setTooltip(text("Rückgängig (Strg+Z)"));
-    redo.setTooltip("Wiederholen (Strg+Y / Strg+Umschalt+Z)");
-    pointerTool.setTooltip(text("Zeiger (V): verschieben, Kanten ziehen = kürzen, Strg+Kante = Time-Stretch, Strg+Ziehen = kopieren, Ecken oben = Fades, Alt = ohne Raster"));
+    undo.setTooltip(keys::localise(text("Rückgängig (Strg+Z)")));
+    redo.setTooltip(keys::localise("Wiederholen (Strg+Y / Strg+Umschalt+Z)"));
+    pointerTool.setTooltip(keys::localise(text("Zeiger (V): verschieben, Kanten ziehen = kürzen, Strg+Kante = Time-Stretch, Strg+Ziehen = kopieren, Ecken oben = Fades, Alt = ohne Raster")));
     splitTool.setTooltip(text("Schere (C): Klick teilt den Clip"));
     stretchTool.setTooltip(text("Stretch (T): Kanten ziehen = Time-Stretch mit Rubber Band"));
-    zoomIn.setTooltip("Hineinzoomen (Strg+Mausrad / Strg++)");
-    zoomOut.setTooltip("Herauszoomen (Strg+Mausrad / Strg+-)");
+    zoomIn.setTooltip(keys::localise("Hineinzoomen (Strg+Mausrad / Strg++)"));
+    zoomOut.setTooltip(keys::localise("Herauszoomen (Strg+Mausrad / Strg+-)"));
     zoomFit.setTooltip(text("Ganzes Projekt zeigen"));
-    importButton.setTooltip(text("Audio oder Video importieren (Strg+I) – auch per Drag & Drop auf die Timeline"));
+    importButton.setTooltip(keys::localise(text("Audio oder Video importieren (Strg+I) – auch per Drag & Drop auf die Timeline")));
     exportButton.setTooltip(text("Mix, Stems, einzelne Spuren oder MIDI exportieren – im Bereich des Export-Balkens unten"));
     projectButton.setTooltip(text("Projekt: Neu, Öffnen, Speichern, Speichern unter …"));
 
@@ -328,7 +329,7 @@ ArrangementView::ArrangementView(daw::ArrangementController& c) : controller(c)
     for (size_t index = 0; index < std::size(snapChoices); ++index)
         snap.addItem(snapChoices[index].name, static_cast<int>(index) + 1);
     snap.setSelectedItemIndex(3, juce::dontSendNotification);
-    snap.setTooltip(text("Raster zum Einrasten (Alt beim Ziehen = frei)"));
+    snap.setTooltip(keys::localise(text("Raster zum Einrasten (Alt beim Ziehen = frei)")));
     snap.onChange = [this] { timeline.setSnapDivision(snapChoices[std::max(0, snap.getSelectedItemIndex())].bars); timeline.repaint(); };
     addAndMakeVisible(snap);
 
@@ -756,7 +757,7 @@ void ArrangementView::stateChanged()
         master.setValue(controller.engine().masterGainDb(), juce::dontSendNotification);
     undo.setEnabled(controller.canUndo());
     redo.setEnabled(controller.canRedo());
-    undo.setTooltip(controller.canUndo() ? text("Rückgängig: ") + controller.undoDescription() + " (Strg+Z)" : text("Rückgängig (Strg+Z)"));
+    undo.setTooltip(keys::localise(controller.canUndo() ? text("Rückgängig: ") + controller.undoDescription() + " (Strg+Z)" : text("Rückgängig (Strg+Z)")));
     updateProjectName();
     updateTransportButtons();
     updateScrollBars();
@@ -1294,9 +1295,9 @@ void ArrangementView::showProjectMenu()
         controller.newProject();
         status(text("Neues Projekt – wird beim ersten Speichern bzw. bei der ersten Aufnahme angelegt."));
     });
-    menu.addItem(text("Projekt öffnen …\tStrg+O"), [this] { openProject(); });
-    menu.addItem("Speichern\tStrg+S", [this] { saveProject(false); });
-    menu.addItem(text("Speichern unter …\tStrg+Umschalt+S"), [this] { saveProject(true); });
+    menu.addItem(keys::localise(text("Projekt öffnen …\tStrg+O")), [this] { openProject(); });
+    menu.addItem(keys::localise("Speichern\tStrg+S"), [this] { saveProject(false); });
+    menu.addItem(keys::localise(text("Speichern unter …\tStrg+Umschalt+S")), [this] { saveProject(true); });
     menu.addItem(text("Projekt mit allen Dateien speichern unter …"), [this] { saveProject(true, true); });
     menu.addSeparator();
     menu.addItem(text("Projektordner öffnen"), [this] { controller.projectFile().getParentDirectory().startAsProcess(); });
@@ -1315,7 +1316,7 @@ void ArrangementView::showAddTrackMenu(juce::Component& target)
 
 void ArrangementView::addNewTrackItems(juce::PopupMenu& menu)
 {
-    menu.addItem(text("Audiospur mit Live-Rig (bearbeitet)\tStrg+T"), [this] { controller.addTrack({}, -1); });
+    menu.addItem(keys::localise(text("Audiospur mit Live-Rig (bearbeitet)\tStrg+T")), [this] { controller.addTrack({}, -1); });
     for (const auto& input : controller.availableInputs())
         if (input.channel >= 0)
             menu.addItem(text("Audiospur mit ") + input.name + text(" (trocken)"), [this, channel = input.channel] { controller.addTrack({}, channel); });

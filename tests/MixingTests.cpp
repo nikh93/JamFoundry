@@ -8,6 +8,7 @@
 #include "../src/presets/PresetManager.h"
 #include "../src/daw/Arrangement.h"
 #include "../src/daw/ArrangementEngine.h"
+#include "../src/ui/shortcuts/KeyNames.h"
 #include "../src/ui/shortcuts/Shortcuts.h"
 
 namespace
@@ -467,11 +468,24 @@ public:
         expect(nam::ui::findCommand(nam::ui::commands::freezeTrack) != nullptr);
 
         beginTest("German key names");
+        nam::ui::keys::setPlatformForTesting(nam::ui::keys::Platform::pc);
         expectEquals(nam::ui::describeKey(juce::KeyPress('z', juce::ModifierKeys::commandModifier | juce::ModifierKeys::shiftModifier, 0)),
                      juce::String("Strg + Umschalt + Z"));
         expectEquals(nam::ui::describeKey(juce::KeyPress(juce::KeyPress::spaceKey)), juce::String("Leertaste"));
         expectEquals(nam::ui::describeKey(juce::KeyPress(juce::KeyPress::F9Key)), juce::String("F9"));
         expectEquals(nam::ui::describeKey(juce::KeyPress(juce::KeyPress::homeKey)), juce::String("Pos1"));
+        expectEquals(nam::ui::keys::localise("Strg+Z, Alt beim Ziehen"), juce::String("Strg+Z, Alt beim Ziehen"));
+
+        beginTest("Mac key names");
+        nam::ui::keys::setPlatformForTesting(nam::ui::keys::Platform::mac);
+        expectEquals(nam::ui::describeKey(juce::KeyPress('z', juce::ModifierKeys::commandModifier | juce::ModifierKeys::shiftModifier, 0)),
+                     juce::String(juce::CharPointer_UTF8("\xe2\x87\xa7\xe2\x8c\x98Z")));
+        expectEquals(nam::ui::keys::localise("Strg+Z"), juce::String(juce::CharPointer_UTF8("\xe2\x8c\x98Z")));
+        expectEquals(nam::ui::keys::localise("Strg+Umschalt+S"), juce::String(juce::CharPointer_UTF8("\xe2\x87\xa7\xe2\x8c\x98S")));
+        expectEquals(nam::ui::keys::localise("Strg + Mausrad"), juce::String(juce::CharPointer_UTF8("\xe2\x8c\x98 + Mausrad")));
+        expectEquals(nam::ui::keys::localise("Alt beim Ziehen"), juce::String(juce::CharPointer_UTF8("\xe2\x8c\xa5 beim Ziehen")));
+        expectEquals(nam::ui::keys::localise("Halt die Taste"), juce::String("Halt die Taste"));
+        nam::ui::keys::setPlatformForTesting(std::nullopt);
     }
 };
 

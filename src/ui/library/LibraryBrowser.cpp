@@ -88,6 +88,8 @@ void LibraryBrowser::applyFilter()
     for (int index = 0; index < manager.items().size(); ++index)
     {
         const auto& item = manager.items().getReference(index);
+        if (hides && hides(item))
+            continue;
         const auto haystack = item.displayName + " " + item.tags.joinIntoString(" ") + " " + item.linkedFile.getFileName();
         auto matches = true;
         for (const auto& needle : needles)

@@ -29,6 +29,9 @@ bool toggleBuiltin(SoundState&, const juce::String& kind);
 void togglePluginBlock(SoundState&, RigChain&, const juce::String& id);
 
 /** A window with the plugin's own editor, or null (error says why). Close it
-    before the block is removed: editors must go before their plugin. */
-[[nodiscard]] std::unique_ptr<juce::DocumentWindow> openPluginWindow(RigChain&, const juce::String& id, juce::String& error);
+    before the block is removed: editors must go before their plugin. onEdited
+    (message thread) follows a change of the plugin's parameters, preset or
+    state while the window is shown, at most five times a second. */
+[[nodiscard]] std::unique_ptr<juce::DocumentWindow> openPluginWindow(RigChain&, const juce::String& id, juce::String& error,
+                                                                     std::function<void()> onEdited = {});
 } // namespace nam::ui::chainblocks

@@ -15,6 +15,7 @@ Lernabsicht fest, keine Klicks, Texte oder Bedingungen.
 | 0 | Einstieg | Rundgang (vorhanden) | Wie Tutorials funktionieren | 3 min | nein |
 | R1 | Dein Sound | Dein Amp, dein Ton | Kette lesen, Amp, Konfiguration, Box, Klangregelung, Stimmgerät | 10 min | hilfreich |
 | R2 | Dein Sound | Dein Pedalboard | Effekte schalten, einstellen, umsortieren, Sound speichern, A/B | 12 min | hilfreich |
+| R2b | Dein Sound | Zerre und Raum: BYOD und Dragonfly | Mitgelieferte Plugins: Verzerrerbrett vor dem Amp, Raum dahinter, als Sound speichern | 12 min | hilfreich |
 | R3 | Dein Sound | Plugins: mehr Geräte für die Kette | Was VST3 ist, Plugins finden, herunterladen, importieren, einsetzen | 15 min | hilfreich |
 | A1 | Aufnehmen | Der erste Loop | Freie Aufnahme, Transport, Loop, Tempo | 8 min | ja |
 | A2 | Song und Band | Dein Song in Akkorden | AKKORDE-Zeile, Akkordfolgen-Editor, Songteile | 10 min | nein |
@@ -55,6 +56,7 @@ Autor `jamfoundry`). Die Pflichtangaben des Formats stehen damit fest:
 |---|---|---|---|---|---|
 | R1 | `amp` | Dein Sound | 10 | beginner | `jamfoundry.rundgang` |
 | R2 | `pedalboard` | Dein Sound | 20 | beginner | `jamfoundry.amp` |
+| R2b | `byod-dragonfly` | Dein Sound | 25 | intermediate | `jamfoundry.pedalboard` |
 | R3 | `plugins` | Dein Sound | 30 | intermediate | `jamfoundry.pedalboard`, `jamfoundry.bibliothek` |
 | A1 | `erster-loop` | Aufnehmen | 40 | beginner | `jamfoundry.pedalboard` |
 | A2 | `akkorde` | Song und Band | 50 | beginner | `jamfoundry.erster-loop` |
@@ -193,6 +195,25 @@ Laden, A/B).
 
 **Hinweise:** Hörbeispiel „Delay vor und hinter dem Amp“. Ergebnis: der erste eigene Sound in der
 Liste. Das Outro verweist auf A1 (damit aufnehmen) sowie B1 und R3 (mehr Amps, Boxen und Effekte holen).
+
+### R2b – Zerre und Raum: BYOD und Dragonfly
+
+**Idee:** Die beiden mitgelieferten Plugin-Familien als Arbeitsgang: Zerre vor den Amp, Raum ans
+Ende, beides im eigenen Fenster einstellen und als Sound behalten. Kein Download; nachgereicht
+nach Phase 82.
+
+| Zwischenziel | Was man dabei lernt |
+|---|---|
+| BYOD in die Kette setzen und öffnen | Ein Plugin ist ein Block mit eigenem Fenster; BYOD ist ein Brett aus Modulen |
+| Ein Preset in BYOD wählen (z. B. Tube Screamer) | Presets im Plugin; Pedals gegen ganze Ketten (Players, Amps) |
+| BYOD vor den Amp ziehen | Zerre fährt den Amp an; Reihenfolge wie in R2 |
+| Einen Dragonfly-Raum hinter den Amp setzen | Hall, Room, Plate, Early Reflections und wofür jeder taugt |
+| Den Raum einstellen | Dry Level und Late/Wet Level statt Mix, Decay, Presets |
+| Board und Raum als eigenen Sound speichern | Der Sound merkt sich die Plugins mit ihren Einstellungen |
+| Extra: Early Reflections und Hall hintereinander | Raum und Fahne getrennt bauen |
+
+**Hinweise:** Erkannt wird das Einstellen im Plugin-Fenster über das Ereignis
+`rig.pluginParameter` (Katalog 5). Fehlt BYOD oder Dragonfly, entfallen die Ziele dazu.
 
 ### R3 – Plugins: mehr Geräte für die Kette
 
@@ -495,7 +516,7 @@ aktuellen Seiten (TONE3000, Neural Amp Modeler), nennt keine Preise und verlinkt
 ## Kapitel „Weiterführend“
 
 Sechs Tutorials für das, was nach dem Hauptweg noch unerklärt war. Sie stehen im Menü hinter allen
-anderen (`order` 140–190), bieten sich nie von selbst an und brauchen Katalog-Revision 4. Jedes hat
+anderen (`order` 140–190), bieten sich nie von selbst an und brauchen Katalog-Revision 6. Jedes hat
 fünf Ziele und ein Extra und wurde mit `--tutorial-verify` durchgespielt.
 
 ### W1 – Signalwege: neben der Kette (`signalwege`)

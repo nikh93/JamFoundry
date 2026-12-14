@@ -391,7 +391,10 @@ Ist etwas anderes als `current` gewählt:
 - Die Übung liegt im Einstellungsordner unter `tutorial-practice/<autor>.<id>/`. Ein begonnenes Tutorial
   setzt in seiner Übung fort, mit dem Sound, der darin gespeichert ist; ein neu begonnenes fängt
   mit einer frischen an.
-- Endet das Tutorial, fragt die App „Zurück zu meinem Projekt“ oder „Später“ (dann im Tutorial-Menü).
+- Endet das Tutorial fertig und wurde in der Übung aufgenommen (Audio, Loop oder MIDI), fragt die
+  App zuerst „Projekt speichern?“: **Speichern …** legt die Übung mit allen Aufnahmen als eigenes
+  Projekt ab (Vorschlag `Dokumente/JamFoundry/Projekte/<Titel>/`), **Nicht speichern** verwirft sie.
+- Danach fragt die App „Zurück zu meinem Projekt“ oder „Später“ (dann im Tutorial-Menü).
   Beim Beenden der App kommen Projekt und Sound des Nutzers beim nächsten Start in jedem Fall zurück.
   Die Übung eines fertigen Tutorials wird gelöscht.
 
@@ -413,7 +416,9 @@ sichtbar.
 alle vier Felder Pflicht. `key` ist `A` … `Z`, `0` … `9` oder einer dieser Namen: `space`, `tab`,
 `enter`, `escape`, `delete`, `backspace`, `left`, `right`, `up`, `down`, `home`, `end`, `F1` …
 `F12`, `+`, `-`, `[`, `]` (sonst `invalidValue`). `ctrl` ist unter macOS die Befehlstaste. Die
-Sidebar zeigt sie deutsch („Strg + Umschalt + R“).
+Sidebar zeigt sie deutsch („Strg + Umschalt + R“), auf dem Mac mit Mac-Symbolen („⇧⌘R“).
+Auch im Fließtext schreibt man die PC-Namen (Strg, Alt, Umschalt, Entf, Pos1): Auf dem Mac setzt
+die App dafür ⌘, ⌥, ⇧, ⌫ und fn+← ein, „Strg+Z“ wird „⌘Z“.
 
 **Bilder, Animationen, Videos.** `image` (am Ziel und am Schritt) zeigt `.png`, `.jpg`, `.jpeg` oder `.gif`
 in der Breite der Sidebar (höchstens 170 Punkte hoch); `alt` ist Pflicht. Ein GIF liest die App
@@ -468,6 +473,11 @@ Wurzelobjekt unter `extras` (ab Katalog 3, sonst `invalidValue`), das Ziel nennt
   Knopfdruck und jeder Aktion wieder). Den Ordner löscht die App nie: Projekte des Nutzers können
   auf die Dateien verweisen. Schlägt das Kopieren fehl, sagt es die Sidebar (und das Log); das
   Tutorial läuft weiter.
+- **Kein Doppel.** Ein Import erkennt eine Datei am Inhalt: Liegt dieselbe Datei (gleich groß,
+  gleicher Inhalt) schon in der Bibliothek, entsteht kein zweiter Eintrag, der vorhandene zählt als
+  importiert. Soll der Nutzer eine Beigabe üben, die es schon gibt, blendet die Aktion
+  `hideLibraryLikeExtras` (Katalog 4) die gleichen Einträge für die Dauer des Tutorials aus; der
+  Import zeigt sie wieder, am Ende erhalten sie ihre Namen und Tags zurück.
 - **Am Ziel** nennt `extras` Beigaben über ihren `file`-Pfad, genau wie in der Wurzel geschrieben
   (sonst `unknownExtra`; zweimal dieselbe: `duplicateId`). Die Sidebar zeigt je Beigabe einen Knopf
   mit ihrem `label`. Ein Klick öffnet den Ordner im Dateimanager und markiert die Datei; von dort
@@ -729,7 +739,10 @@ Katalog-Revisionen:
 - **3:** Beigaben (13a): die Felder `extras` im Wurzelobjekt und am Ziel, die Aktion `showExtras`.
   Dazu der Lösungsschritt `drop` (14), damit `--tutorial-verify` Import-Ziele ohne Dateidialog
   gehen kann, und neue Anker, Abfragen und Ereignisse für RIG, Plugin-Verwaltung und Bibliothek.
-- **4:** nur neue Katalogeinträge für die weiterführenden Tutorials: Signalwege (`chain.end`,
+- **4:** Ansichtsfilter für die Tutorials zu RIG und Bibliothek (Aktionen `showOnlyAmpsWithConfigurations`,
+  `hideLibraryLikeExtras`).
+- **5:** das Ereignis `rig.pluginParameter` (Änderung im Fenster eines VST3-Blocks).
+- **6:** nur neue Katalogeinträge für die weiterführenden Tutorials: Signalwege (`chain.end`,
   `connections.level`, `rig.side`, `rig.link`, `rig.chainLevel`, `rig.routing`, Aktion `openChainMenu`),
   Vorgaben der Effekt-Editoren (`preset`), `rig.geq`, `pedal.model`, `pedal.on`, Jam-Track
   (`jamtrack.scopeChoice`, `jamtrack.block`, `jamtrack.more`), Clips (`clips.selected`,

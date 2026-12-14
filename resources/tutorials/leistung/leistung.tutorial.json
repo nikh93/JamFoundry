@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "catalog": 4,
+  "catalog": 6,
   "author": { "id": "jamfoundry", "name": "JamFoundry" },
   "id": "leistung",
   "description": "Rechenleistung sparen, wenn ein Projekt wächst: Spuren einfrieren und auftauen, verstehen, wann Bearbeiten auftaut, und eine Spur endgültig in Audio umwandeln.",

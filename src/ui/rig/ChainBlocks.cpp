@@ -95,23 +95,59 @@ bool toggleBuiltin(SoundState& sound, const juce::String& kind)
 
 namespace
 {
-class PluginWindow final : public juce::DocumentWindow
+class PluginWindow final : public juce::DocumentWindow,
+                           private juce::AudioProcessorListener,
+                           private juce::Timer
 {
 public:
-    PluginWindow(const juce::String& name, juce::AudioProcessorEditor* editor)
-        : DocumentWindow(name, AmberTheme::surface(), closeButton)
+    PluginWindow(const juce::String& name, juce::AudioProcessorEditor* editor, juce::AudioProcessor& plugin, std::function<void()> onEdited)
+        : DocumentWindow(name, AmberTheme::surface(), closeButton), processor(plugin), edited(std::move(onEdited))
     {
         setUsingNativeTitleBar(true);
         setContentOwned(editor, true); // deleting the editor detaches it from the plugin
         setResizable(editor->isResizable(), false);
         centreWithSize(getWidth(), getHeight());
+        if (edited)
+        {
+            processor.addListener(this);
+            startTimer(200);
+        }
+    }
+    ~PluginWindow() override
+    {
+        if (edited)
+            processor.removeListener(this);
     }
     void parentHierarchyChanged() override { DocumentWindow::parentHierarchyChanged(); nam::ui::useDarkTitleBar(*this); }
     void closeButtonPressed() override { setVisible(false); }
+
+private:
+    // Called on any thread (the audio thread too): only a flag here.
+    void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override { changed = true; }
+    void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails& details) override
+    {
+        // A preset or the plugin's own state (BYOD's board); a new latency alone is no edit.
+        if (details.programChanged || details.parameterInfoChanged || details.nonParameterStateChanged)
+            changed = true;
+    }
+    void timerCallback() override
+    {
+        const auto wasChanged = changed.exchange(false);
+        // Some plugins report their parameters while their editor opens: not an edit.
+        if (wasChanged && isVisible() && juce::Time::getMillisecondCounter() - opened > settleMs)
+            edited();
+    }
+
+    static constexpr juce::uint32 settleMs = 600;
+    juce::AudioProcessor& processor;
+    std::function<void()> edited;
+    std::atomic<bool> changed { false };
+    const juce::uint32 opened = juce::Time::getMillisecondCounter();
 };
 } // namespace
 
-std::unique_ptr<juce::DocumentWindow> openPluginWindow(RigChain& rig, const juce::String& id, juce::String& error)
+std::unique_ptr<juce::DocumentWindow> openPluginWindow(RigChain& rig, const juce::String& id, juce::String& error,
+                                                       std::function<void()> onEdited)
 {
     auto* slot = rig.plugin(id);
     auto* instance = slot != nullptr ? slot->instance() : nullptr;
@@ -126,7 +162,7 @@ std::unique_ptr<juce::DocumentWindow> openPluginWindow(RigChain& rig, const juce
         error = slot->name() + text(" hat keine eigene Oberfläche.");
         return {};
     }
-    auto window = std::make_unique<PluginWindow>(slot->name(), editor);
+    auto window = std::make_unique<PluginWindow>(slot->name(), editor, *instance, std::move(onEdited));
     window->setVisible(true);
     return window;
 }

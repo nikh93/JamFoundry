@@ -6,7 +6,7 @@
   "description": "Effekte in der Kette schalten und einstellen, ihre Reihenfolge ändern, einen eigenen Sound speichern und mit A/B vergleichen.",
   "minutes": 12,
   "difficulty": "beginner",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Dein Pedalboard",
@@ -139,7 +139,7 @@
       "tips": [
         "Blöcke lassen sich mit der Maus an eine andere Stelle der Kette ziehen.",
         "Fass einen Block an seinem Namen an, halte die Maustaste und lass ihn zwischen zwei anderen Blöcken los.",
-        "Zieh zum Beispiel **DELAY** nach links vor den **AMP** und hör den Unterschied."
+        "Zieh zum Beispiel **DELAY** nach links vor den **AMP** und hör den Unterschied. Danach ziehst du es wieder hinter den Amp: So speicherst du im nächsten Ziel keinen verwaschenen Sound."
       ],
       "listen": [
         { "label": "Delay vor dem Amp", "file": "media/r2-delay-before-amp.wav", "play": "asIs" },
@@ -203,16 +203,28 @@
     {
       "id": "ab",
       "title": "Mit A/B vergleichen",
-      "text": "**A** und **B** sind zwei Plätze für den Sound. Wechsle hin und zurück: So hörst du sofort, ob eine Änderung besser klingt.",
+      "text": "**A** und **B** sind zwei Plätze für den Sound; B beginnt als Kopie von A. Wechsle auf **B**, ändere dort einen Regler, zum Beispiel **MIX** am Delay, und wechsle zurück auf **A**: So hörst du direkt hintereinander, welche Fassung besser klingt.",
       "reached": "Ab jetzt vergleichst du jede Änderung, bevor du sie behältst.",
       "optional": false,
       "baseline": "goalCurrent",
       "tips": [
         "A und B stehen ganz rechts in der Sound-Leiste.",
-        "Ein Klick auf **B** wechselt den Platz, ein Klick auf **A** wieder zurück.",
-        "Klick auf **B** und dann auf **A**."
+        "Ein Klick auf **B** wechselt den Platz, ein Klick auf **A** wieder zurück. Was du auf B änderst, bleibt dort, A behält den alten Stand.",
+        "Klick auf **B**, dann auf den Block **DELAY** und dreh an **MIX**. Dann klick auf **A** und wieder auf **B**, bis du dich entschieden hast."
       ],
-      "done": { "type": "event", "event": { "id": "sound.ab" }, "count": 2 },
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "event", "event": { "id": "sound.ab" }, "count": 2 },
+          {
+            "type": "any",
+            "of": [
+              { "type": "event", "event": { "id": "rig.parameter" }, "count": 1 },
+              { "type": "event", "event": { "id": "rig.blockParameter", "block": "ampEq" }, "count": 1 }
+            ]
+          }
+        ]
+      },
       "steps": [
         {
           "anchor": { "id": "rig.soundAB", "side": "B" },
@@ -220,13 +232,25 @@
           "advance": { "on": "click" }
         },
         {
+          "anchor": { "id": "chain.block", "block": "delay" },
+          "say": "… öffne das Delay …",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "rig.delay", "control": "mix" },
+          "say": "… dreh an MIX …",
+          "advance": { "on": "condition", "until": { "type": "event", "event": { "id": "rig.parameter" }, "count": 1 } }
+        },
+        {
           "anchor": { "id": "rig.soundAB", "side": "A" },
-          "say": "… und zurück auf A.",
+          "say": "… und zurück auf A: Hörst du den Unterschied?",
           "advance": { "on": "goalDone" }
         }
       ],
       "solution": [
         { "do": "click", "anchor": { "id": "rig.soundAB", "side": "B" } },
+        { "do": "click", "anchor": { "id": "chain.block", "block": "delay" } },
+        { "do": "set", "anchor": { "id": "rig.delay", "control": "mix" }, "value": 0.5 },
         { "do": "click", "anchor": { "id": "rig.soundAB", "side": "A" } }
       ]
     },

@@ -100,7 +100,7 @@ public:
     /** A MIDI input device (a keyboard) is connected. */
     [[nodiscard]] virtual bool midiInput() const { return false; }
 
-    // Catalog revision 4 ---------------------------------------------------------
+    // Catalog revision 6 ---------------------------------------------------------
     /** How many clips are selected in the arrangement. */
     [[nodiscard]] virtual int selectedClips() const { return 0; }
 };

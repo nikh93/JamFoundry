@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "catalog": 4,
+  "catalog": 6,
   "author": { "id": "jamfoundry", "name": "JamFoundry" },
   "id": "feinschliff",
   "description": "Die Blöcke, die im Pedalboard nicht vorkamen: Kompressor vor oder hinter dem Amp, Graphic EQ, ein NAM-Pedal und Modulation, jeweils schnell über die Vorgaben.",

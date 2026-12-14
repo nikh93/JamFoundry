@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "catalog": 4,
+  "catalog": 6,
   "author": { "id": "jamfoundry", "name": "JamFoundry" },
   "id": "jamtrack",
   "description": "Den Jam-Track-Dialog ganz ausnutzen: Akkorde in einer gewählten Tonart würfeln, den sphärischen Stil, die Einstellungen der Bausteine, die Dynamik und eine Spur von den Akkorden lösen.",

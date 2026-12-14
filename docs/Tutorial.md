@@ -5,7 +5,7 @@ Diese Seite beschreibt die Seite der App: wie Dateien geladen und ausgeführt we
 der Datei neue Anker, Abfragen, Aktionen und Ereignisse zur Verfügung stellt.
 
 - Mitgelieferte Tutorials: `resources/tutorials/rundgang.tutorial.json` und `resources/tutorials/<id>/<id>.tutorial.json`
-  (die 19 Tutorials des Quest-Plans, davon 6 im Kapitel „Weiterführend“, mit Medien, Beigaben und
+  (die 20 Tutorials des Quest-Plans, davon 6 im Kapitel „Weiterführend“, mit Medien, Beigaben und
   Übungsprojekten im selben Ordner).
 - Vertrag für Autoren: `docs/Tutorial-Format.md`, dazu erzeugt `docs/tutorial-1.schema.json` und
   `docs/Tutorial-Katalog.md`.
@@ -119,6 +119,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `sound.savedAs`, `sound.ab`, `rig.parameter` | `MainComponent` (Sound-Leiste, Block-Editor) |
 | `rig.blockParameter:<block>` | `MainComponent`: Karten des Block-Editors (welcher Block, aus dem Vergleich von `tutorial::blockSettings` vorher/nachher), PITCH, GRAPHIC EQ, Regler der Amp-Karte (`amp`, `ampEq`) |
 | `rig.blockMoved` | `MainComponent::applyLayout`: dieselben Blöcke der Kette in anderer Reihenfolge |
+| `rig.pluginParameter:<Name>` | Fenster eines VST3-Blocks der Kette (`chainblocks::openPluginWindow`, Rückruf aus `MainComponent::openPluginEditor`): Parameter, Preset oder eigener Zustand des Plugins geändert, solange das Fenster offen ist; höchstens fünfmal je Sekunde, die ersten 0,6 s nach dem Öffnen zählen nicht |
 | `sound.loaded:<own\|rig>` | Sound-Auswahl: eigener Sound (`onLoad`), Werks-Sound (`loadRig`) |
 | `plugins.added` | `MainComponent::scanPlugins`: nach einer Suche kennt der Katalog ein Plugin mehr (Import, Ordner, Alle neu suchen) |
 | `library.imported:<models\|irs>`, `library.importedFolder` | `MainComponent::importModels` (Dialog, Ordner, Ablegen, Import-Eintrag der Auswahlfelder) |
@@ -159,6 +160,16 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 
 ## Beigaben
 
+- Katalog 4: `hideLibraryLikeExtras` (`hide:libraryLikeExtras`) blendet in beiden Bibliotheken die
+  Einträge aus, deren Inhalt einer Beigabe gleicht (`MainComponent::hideLibraryItemsLikeExtras`,
+  Filter `hiddenLibraryItems`, `LibraryBrowser::hides`). `importModels` zeigt importierte wieder und
+  merkt sie in `tutorial-practice/<id>.revealed`, damit sie beim Fortsetzen sichtbar bleiben.
+  `endTutorialViewFilters` stellt am Ende Namen und Tags wieder her. Dazu
+  `showOnlyAmpsWithConfigurations` (`filter:ampsWithConfigurations`, nur Amps mit mehreren
+  Konfigurationen in der Amp-Auswahl).
+- `ModelFolder::identicalItem` findet beim Import einen Eintrag mit gleichem Inhalt; dann gibt es
+  keine Kopie und keinen neuen Eintrag.
+
 Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/Tutorial-Format.md`, 13a):
 - Modell: `Tutorial::extras` (`Extra`: Datei, Beschriftung), `Goal::extras` (Indizes darauf). Der Loader
   liest `extras` vor `prepare` und den Zielen, damit diese sie nennen können; `showExtras` ohne Beigaben
@@ -171,6 +182,20 @@ Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/
   (kopiert erneut, dann `revealToUser` bzw. den Ordner öffnen; bei `tutorialPreviewRunning` nur kopieren).
 - Die Aktion `show:extras` registriert `MainComponent`; die Knöpfe der Sidebar (`onExtra`) gehen über
   `TutorialHost::showExtra`.
+
+## Aufnahmen der Übung behalten
+
+- `ArrangementController::onRecorded` legt in der Übung die Marke `recorded` an (Audio, Loop, MIDI).
+- `tutorialEnded` fragt bei einem fertigen Tutorial mit Marke und Clips `offerKeepingPractice`
+  („Projekt speichern?“, `saveAs` mit allen Dateien), danach `askLeavingPractice`.
+  `PracticeReturn::keptAs` merkt das gespeicherte Projekt, damit „Zurück“ auch von dort zurückführt.
+
+## Tastennamen je Plattform
+
+- `src/ui/shortcuts/KeyNames.h`: `keys::platform()` (Mac oder PC, einmal erkannt),
+  `keys::localise` für Fließtext (Markup, Tooltips, Menüs), `describeKey` und `KeyCombo::caps`
+  schreiben auf dem Mac Symbole in Apples Reihenfolge (⌃⌥⇧⌘). Tests setzen die Plattform mit
+  `setPlatformForTesting`.
 
 ## Fortsetzen, Neu beginnen, Rücksprung
 
