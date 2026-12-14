@@ -9,7 +9,7 @@
   "description": "Mit den mitgelieferten Plugins BYOD und Dragonfly Reverb arbeiten: ein Verzerrerbrett wählen und vor den Amp stellen, einen Raum hinter den Amp setzen und einstellen und alles als eigenen Sound speichern.",
   "minutes": 12,
   "difficulty": "intermediate",
-  "version": 1,
+  "version": 2,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Zerre und Raum: BYOD und Dragonfly",
@@ -53,7 +53,7 @@
             "op": "eq",
             "value": true
           },
-          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. JamFoundry bringt es mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         }
       ],
       "tips": [
@@ -287,7 +287,7 @@
             "op": "eq",
             "value": true
           },
-          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. JamFoundry bringt es mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         }
       ],
       "tips": [
@@ -374,7 +374,7 @@
             "op": "eq",
             "value": true
           },
-          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+          "reason": "BYOD wurde von der Plugin-Suche nicht gefunden. JamFoundry bringt es mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         }
       ],
       "tips": [
@@ -449,7 +449,7 @@
             "op": "eq",
             "value": true
           },
-          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. Sie liegen dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. JamFoundry bringt sie mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         }
       ],
       "tips": [
@@ -746,7 +746,7 @@
             "op": "eq",
             "value": true
           },
-          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. Sie liegen dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. JamFoundry bringt sie mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         }
       ],
       "tips": [
@@ -951,7 +951,7 @@
             "op": "eq",
             "value": true
           },
-          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. Sie liegen dem Installer von JamFoundry bei; in der Plugin-Verwaltung hilft **Alle neu suchen**."
+          "reason": "Die Dragonfly-Hallgeräte wurden von der Plugin-Suche nicht gefunden. JamFoundry bringt sie mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         },
         {
           "check": {
@@ -963,7 +963,7 @@
             "op": "eq",
             "value": true
           },
-          "reason": "Dragonfly Early Reflections wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei."
+          "reason": "Dragonfly Early Reflections wurde von der Plugin-Suche nicht gefunden. JamFoundry bringt es mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         }
       ],
       "tips": [

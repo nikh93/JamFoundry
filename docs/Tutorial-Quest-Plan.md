@@ -227,7 +227,7 @@ suchen), Plugin in der Kette oder daneben, Plugins im gespeicherten Sound.
 
 | Zwischenziel | Was man dabei lernt |
 |---|---|
-| Ein mitgeliefertes Plugin (z. B. Valhalla Supermassive) hinter den Amp setzen und öffnen | Schneller Erfolg ohne Download: ein Plugin ist ein Block wie jeder andere, nur mit eigenem Fenster |
+| Ein mitgeliefertes Plugin (Dragonfly Hall Reverb) hinter den Amp setzen und öffnen | Schneller Erfolg ohne Download: ein Plugin ist ein Block wie jeder andere, nur mit eigenem Fenster |
 | Die Plugin-Verwaltung öffnen und ansehen, was schon da ist | Hersteller, Art (Effekt oder Instrument), Datei; hier kommt Neues herein |
 | Das erste Plugin herunterladen und als Datei importieren | Suchen, beim Hersteller laden, entpacken, `.vst3` importieren; die App prüft es sofort |
 | Das zweite Plugin mit seinem Installer einrichten und mit „Alle neu suchen“ finden | Der andere Weg: Installer legen in den Standardordner; dort sucht die App von selbst |
@@ -521,11 +521,11 @@ fünf Ziele und ein Extra und wurde mit `--tutorial-verify` durchgespielt.
 
 ### W1 – Signalwege: neben der Kette (`signalwege`)
 
-- **Übung:** eigenes Projekt, `cleanEffects`. **Voraussetzung:** ValhallaSupermassive oder Dragonfly Hall Reverb.
+- **Übung:** eigenes Projekt, `cleanEffects`. **Voraussetzung:** Dragonfly Hall Reverb (mitgeliefert) oder ValhallaSupermassive.
 - **Ziele:** Hall neben die Kette (`rig.side`); in den Ausgang schicken (`rig.link` lastSide → output);
   statt der trockenen Gitarre die BOX hören lassen; Pegel der Kette auf „aus“ (`rig.chainLevel`); wieder
   0 dB; Extra: Pegel einer Verbindung im Fenster „Verbindungen und Pegel“ (`rig.routing`).
-- Der Lösungsweg nennt ValhallaSupermassive (Windows, Linux); die Vorführung zeigt sonst Dragonfly.
+- Lösungsweg und Vorführung nehmen Dragonfly Hall Reverb; nur wenn es fehlt, zeigt die Vorführung ValhallaSupermassive (wird nicht mehr mitgeliefert).
 
 ### W2 – Feinschliff: Kompressor, EQ und Pedal (`feinschliff`)
 

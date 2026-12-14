@@ -326,3 +326,12 @@ Phase 88 abgeschlossen – MCP: Auskunft über die App, Mac-Läufe
 - Behoben: Das Mac-Paket enthielt das Handbuch nicht, „Im Handbuch“ der Tutorials blieb dort leer.
 - Neues E2E-Szenario für Steckbrief und Handbuch.
 - Geprüft unter Linux: Build, alle Tests (der Socket-Test fängt den alten Abbruch), alle sieben Szenarien. Mac und Windows prüft die CI nach dem Push.
+
+Phase 89 abgeschlossen – Valhalla Supermassive nicht mehr mitgeliefert
+- Supermassive und seine Werks-Presets liegen keinem Paket mehr bei (Windows, Linux, Mac), weil die Lizenz die Weitergabe verbietet; der Installer fragt nicht mehr nach den Presets.
+- Fehlt Supermassive unter Windows oder macOS, erscheint beim Start unter der oberen Leiste „Plugins installieren“: Der Knopf öffnet die Download-Seite von Valhalla (die Leiste sagt, dass Supermassive ganz unten steht), danach findet „Neu suchen“ das Plugin und die Leiste verschwindet; „Später“ blendet sie bis zum nächsten Start aus. Liegt es schon in einem Suchordner, wird es still nachgesucht.
+- Unter Linux keine Leiste (es gibt nur die Windows-Version); LIESMICH-Linux erklärt den Weg über Wine und yabridge.
+- Tutorials: „Plugins“ setzt als mitgeliefertes Plugin Dragonfly Hall Reverb ein, „Signalwege“ nimmt Dragonfly vor Supermassive; Hinweise nennen keinen „Installer“ mehr, sondern „Alle neu suchen“ oder Neuinstallation.
+- Wer eine ältere Version installiert hatte, behält dort das alte Supermassive; es wird weiter gefunden.
+- Geprüft unter Linux: Build und alle Tests (neuer Test für die Erkennung), Dateiprüfung der geänderten Tutorials.
+- Nicht geprüft: die Leiste unter Windows und auf einem echten Mac (Browser, Installation, „Neu suchen“), Windows-Installer und Release-Pakete ohne Supermassive.

@@ -53,10 +53,6 @@ de.AssocTask=Projektdateien (.tonproj) mit JamFoundry öffnen
 en.AssocTask=Open project files (.tonproj) with JamFoundry
 de.AssocGroup=Dateizuordnung:
 en.AssocGroup=File association:
-de.PresetTask=Werks-Presets für Valhalla Supermassive installieren
-en.PresetTask=Install the factory presets for Valhalla Supermassive
-de.PluginGroup=Plugins:
-en.PluginGroup=Plugins:
 de.ProjectType=JamFoundry Projekt
 en.ProjectType=JamFoundry project
 de.ReadMe=JamFoundry – Liesmich
@@ -65,14 +61,10 @@ en.ReadMe=JamFoundry – Read me
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "tonproj"; Description: "{cm:AssocTask}"; GroupDescription: "{cm:AssocGroup}"
-Name: "presets"; Description: "{cm:PresetTask}"; GroupDescription: "{cm:PluginGroup}"
 
 [Files]
 ; The app finds its resources, FFmpeg and the bundled VST3 plugins next to the exe.
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "Supermassive-Presets"; Flags: recursesubdirs createallsubdirs ignoreversion
-; Supermassive looks for its factory presets here; they stay when JamFoundry is uninstalled.
-Source: "{#SourceDir}\Supermassive-Presets\Factory\*"; DestDir: "{commonappdata}\Valhalla DSP, LLC\ValhallaSupermassive\Presets\Factory"; \
-    Tasks: presets; Flags: recursesubdirs createallsubdirs onlyifdoesntexist uninsneveruninstall skipifsourcedoesntexist
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
 Name: "{autoprograms}\JamFoundry"; Filename: "{app}\{#AppExe}"
