@@ -14,7 +14,7 @@
     "catalog": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 5
+      "maximum": 6
     },
     "author": {
       "type": "object",
@@ -1824,6 +1824,113 @@
       ],
       "additionalProperties": false
     },
+    "query:rig.side": {
+      "type": "object",
+      "description": "Anzahl der Blöcke neben der Kette (untere Reihe: Plugins, Instrumente, MIDI-Werkzeuge).",
+      "properties": {
+        "id": {
+          "const": "rig.side"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.link": {
+      "type": "object",
+      "description": "Es gibt eine zusätzliche Audio-Verbindung (Kurve) von einem Block zu einem anderen; nichts, wenn es einen der beiden nicht gibt.",
+      "properties": {
+        "id": {
+          "const": "rig.link"
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Woher die Verbindung kommt. Ein eingebauter Block (amp, ir, reverb …), input (die trockene Gitarre), output (der Ausgang), keys (die MIDI-Keyboards), lastSide (der zuletzt neben die Kette gestellte Block) oder der Name eines Plugins."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Wohin sie geht. Ein eingebauter Block (amp, ir, reverb …), input (die trockene Gitarre), output (der Ausgang), keys (die MIDI-Keyboards), lastSide (der zuletzt neben die Kette gestellte Block) oder der Name eines Plugins."
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.chainLevel": {
+      "type": "object",
+      "description": "Pegel der Kette in den Ausgang in dB (0 = normal, −60 = aus: nur die Verbindungen sind zu hören).",
+      "properties": {
+        "id": {
+          "const": "rig.chainLevel"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:rig.routing": {
+      "type": "object",
+      "description": "Kennzeichen der Signalwege: Blöcke neben der Kette, alle Verbindungen mit ihrem Pegel, Pegel der Kette. Ändert sich mit jeder Verbindung und jedem Pegel.",
+      "properties": {
+        "id": {
+          "const": "rig.routing"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:clips.selected": {
+      "type": "object",
+      "description": "Anzahl der ausgewählten Clips im Arrangement.",
+      "properties": {
+        "id": {
+          "const": "clips.selected"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "query:track.clipProps": {
+      "type": "object",
+      "description": "Kennzeichen der Clip-Eigenschaften der Spur (Gain, Transponieren, Time-Stretch jedes Clips): ändert sich mit jeder Änderung in den Clip-Eigenschaften.",
+      "properties": {
+        "id": {
+          "const": "track.clipProps"
+        },
+        "track": {
+          "$ref": "#/$defs/trackSelection"
+        }
+      },
+      "required": [
+        "id",
+        "track"
+      ],
+      "additionalProperties": false
+    },
+    "query:tracks.frozen": {
+      "type": "object",
+      "description": "Anzahl der eingefrorenen Spuren (spielen eine fertige Datei statt Instrument und Effekten).",
+      "properties": {
+        "id": {
+          "const": "tracks.frozen"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
     "anchor": {
       "oneOf": [
         {
@@ -2773,7 +2880,8 @@
                 "drive",
                 "tone",
                 "level",
-                "mix"
+                "mix",
+                "preset"
               ],
               "description": "Welcher Regler."
             }
@@ -2800,7 +2908,8 @@
                 "knee",
                 "makeup",
                 "mix",
-                "beforeAmp"
+                "beforeAmp",
+                "preset"
               ],
               "description": "Welcher Regler."
             }
@@ -2825,7 +2934,8 @@
                 "toe",
                 "q",
                 "mix",
-                "mouse"
+                "mouse",
+                "preset"
               ],
               "description": "Welcher Regler."
             }
@@ -2851,7 +2961,8 @@
                 "min",
                 "max",
                 "q",
-                "mix"
+                "mix",
+                "preset"
               ],
               "description": "Welcher Regler."
             }
@@ -2875,7 +2986,8 @@
                 "depth",
                 "delay",
                 "feedback",
-                "mix"
+                "mix",
+                "preset"
               ],
               "description": "Welcher Regler."
             }
@@ -2899,7 +3011,8 @@
                 "feedback",
                 "mix",
                 "lowCut",
-                "highCut"
+                "highCut",
+                "preset"
               ],
               "description": "Welcher Regler."
             }
@@ -2925,7 +3038,8 @@
                 "preDelay",
                 "mix",
                 "lowCut",
-                "highCut"
+                "highCut",
+                "preset"
               ],
               "description": "Welcher Regler."
             }
@@ -4646,6 +4760,217 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "IN oder OUT der Signalkette: Klick öffnet sein Menü (OUT: Pegel der Kette in den Ausgang, Verbindungen).",
+          "properties": {
+            "id": {
+              "const": "chain.end"
+            },
+            "end": {
+              "enum": [
+                "input",
+                "output"
+              ],
+              "description": "input = IN (die Gitarre), output = OUT (der Ausgang)."
+            }
+          },
+          "required": [
+            "id",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Pegel der ersten Audio-Verbindung im Fenster „Verbindungen und Pegel“ (dB, −60 = aus; „set“ mit dB-Wert).",
+          "properties": {
+            "id": {
+              "const": "connections.level"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Im Editor des GRAPHIC EQ: die Vorgaben (preset) oder der Schieber eines Bandes (dB, „set“ mit dB-Wert).",
+          "properties": {
+            "id": {
+              "const": "rig.geq"
+            },
+            "control": {
+              "enum": [
+                "preset",
+                "31",
+                "63",
+                "125",
+                "250",
+                "500",
+                "1k",
+                "2k",
+                "4k",
+                "8k",
+                "16k"
+              ],
+              "description": "Vorgaben oder welches Band (Hz)."
+            }
+          },
+          "required": [
+            "id",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Auswahl des Pedal-Modells (mitgelieferte und importierte Captures).",
+          "properties": {
+            "id": {
+              "const": "pedal.model"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Schalter ON des NAM-Pedals.",
+          "properties": {
+            "id": {
+              "const": "pedal.on"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Eintrag „Projekt mit allen Dateien speichern unter …“.",
+          "properties": {
+            "id": {
+              "const": "menu.project.saveAll"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Name der Spur im Spurkopf: Klick wählt die Spur (für ihr Kontextmenü und Tastenkürzel), Doppelklick benennt um.",
+          "properties": {
+            "id": {
+              "const": "track.name"
+            },
+            "track": {
+              "$ref": "#/$defs/trackSelection"
+            }
+          },
+          "required": [
+            "id",
+            "track"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf Tastenkürzel (Übersicht aller Befehle, frei belegbar; auch F1).",
+          "properties": {
+            "id": {
+              "const": "app.shortcuts"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Knopf des Umfangs: Nur Akkorde, Akkorde + Schlagzeug, Ganze Band bzw. Alle Flächen.",
+          "properties": {
+            "id": {
+              "const": "jamtrack.scopeChoice"
+            },
+            "scope": {
+              "enum": [
+                "chords",
+                "chordsDrums",
+                "all"
+              ],
+              "description": "Welcher Umfang (all = Ganze Band oder Alle Flächen)."
+            }
+          },
+          "required": [
+            "id",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Der Schalter eines Bausteins (Akkordfolge würfeln, Schlagzeug, E-Bass, Rhythmusgitarren, Orgel, Pad, Sub-Bass, Shimmer, Raum).",
+          "properties": {
+            "id": {
+              "const": "jamtrack.block"
+            },
+            "block": {
+              "enum": [
+                "chords",
+                "drums",
+                "bass",
+                "guitars",
+                "organ",
+                "pad",
+                "subBass",
+                "shimmer",
+                "space"
+              ],
+              "description": "Welcher Baustein."
+            }
+          },
+          "required": [
+            "id",
+            "block"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Knopf „Anpassen“ eines Bausteins: klappt seine Einstellungen auf (jamtrack.option).",
+          "properties": {
+            "id": {
+              "const": "jamtrack.more"
+            },
+            "block": {
+              "enum": [
+                "chords",
+                "drums",
+                "bass",
+                "guitars",
+                "organ",
+                "pad",
+                "subBass",
+                "shimmer",
+                "space"
+              ],
+              "description": "Welcher Baustein."
+            }
+          },
+          "required": [
+            "id",
+            "block"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -4770,9 +5095,10 @@
                 "addTrack",
                 "export",
                 "project",
-                "trackHeader"
+                "trackHeader",
+                "clip"
               ],
-              "description": "Welches Menü."
+              "description": "Welches Menü (clip: Kontextmenü des ausgewählten Clips, seit Revision 6)."
             }
           },
           "required": [
@@ -4843,6 +5169,25 @@
           },
           "required": [
             "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Das Kontextmenü eines Blocks der Signalkette öffnen, wie ein Rechtsklick (wechselt ins RIG).",
+          "properties": {
+            "id": {
+              "const": "openChainMenu"
+            },
+            "block": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Welcher Block. Ein eingebauter Block (amp, ir, reverb …), input (die trockene Gitarre), output (der Ausgang), keys (die MIDI-Keyboards), lastSide (der zuletzt neben die Kette gestellte Block) oder der Name eines Plugins."
+            }
+          },
+          "required": [
+            "id",
+            "block"
           ],
           "additionalProperties": false
         }
@@ -4917,9 +5262,10 @@
                 "progressionEditor",
                 "drumArrangement",
                 "drumMachine",
-                "organ"
+                "organ",
+                "shortcuts"
               ],
-              "description": "Welches Fenster."
+              "description": "Welches Fenster (shortcuts: die Übersicht der Tastenkürzel, seit Revision 6)."
             }
           },
           "required": [
@@ -5251,6 +5597,19 @@
             "name"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Ein Projekt wurde über „Projekt öffnen …“ geöffnet.",
+          "properties": {
+            "id": {
+              "const": "project.opened"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -5537,6 +5896,27 @@
         },
         {
           "$ref": "#/$defs/query:track.humanise"
+        },
+        {
+          "$ref": "#/$defs/query:rig.side"
+        },
+        {
+          "$ref": "#/$defs/query:rig.link"
+        },
+        {
+          "$ref": "#/$defs/query:rig.chainLevel"
+        },
+        {
+          "$ref": "#/$defs/query:rig.routing"
+        },
+        {
+          "$ref": "#/$defs/query:clips.selected"
+        },
+        {
+          "$ref": "#/$defs/query:track.clipProps"
+        },
+        {
+          "$ref": "#/$defs/query:tracks.frozen"
         }
       ]
     },
@@ -5634,6 +6014,18 @@
         },
         {
           "$ref": "#/$defs/query:track.drumFillEvery"
+        },
+        {
+          "$ref": "#/$defs/query:rig.side"
+        },
+        {
+          "$ref": "#/$defs/query:rig.chainLevel"
+        },
+        {
+          "$ref": "#/$defs/query:clips.selected"
+        },
+        {
+          "$ref": "#/$defs/query:tracks.frozen"
         }
       ]
     },
@@ -8307,6 +8699,211 @@
             },
             "value": {
               "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.side"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.link"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.chainLevel"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:rig.routing"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:clips.selected"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:track.clipProps"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "query",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "compare"
+            },
+            "query": {
+              "$ref": "#/$defs/query:tracks.frozen"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge"
+              ]
+            },
+            "value": {
+              "type": "number"
             }
           },
           "required": [

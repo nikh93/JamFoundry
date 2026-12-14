@@ -1,5 +1,6 @@
 #include "Catalog.h"
 
+#include <algorithm>
 #include <cmath>
 #include <set>
 
@@ -23,13 +24,14 @@ const juce::StringArray switchable { "pitch", "compressor", "wah", "drive", "ped
 const std::vector<std::pair<juce::String, juce::StringArray>>& effectControls()
 {
     static const std::vector<std::pair<juce::String, juce::StringArray>> controls {
-        { "drive", { "type", "drive", "tone", "level", "mix" } },
-        { "compressor", { "threshold", "ratio", "attack", "release", "knee", "makeup", "mix", "beforeAmp" } },
-        { "wah", { "position", "heel", "toe", "q", "mix", "mouse" } },
-        { "autoWah", { "sens", "attack", "release", "min", "max", "q", "mix" } },
-        { "chorus", { "rate", "depth", "delay", "feedback", "mix" } },
-        { "delay", { "time", "feedback", "mix", "lowCut", "highCut" } },
-        { "reverb", { "size", "decay", "damping", "preDelay", "mix", "lowCut", "highCut" } } };
+        // "preset" (the card's list of presets) since revision 6.
+        { "drive", { "type", "drive", "tone", "level", "mix", "preset" } },
+        { "compressor", { "threshold", "ratio", "attack", "release", "knee", "makeup", "mix", "beforeAmp", "preset" } },
+        { "wah", { "position", "heel", "toe", "q", "mix", "mouse", "preset" } },
+        { "autoWah", { "sens", "attack", "release", "min", "max", "q", "mix", "preset" } },
+        { "chorus", { "rate", "depth", "delay", "feedback", "mix", "preset" } },
+        { "delay", { "time", "feedback", "mix", "lowCut", "highCut", "preset" } },
+        { "reverb", { "size", "decay", "damping", "preDelay", "mix", "lowCut", "highCut", "preset" } } };
     return controls;
 }
 
@@ -434,7 +436,7 @@ Catalog::Catalog()
                             { choiceKey("block", blocks(), text("Welcher Block.")) }, "open", "block:" });
     actionSpecs.push_back({ "openMenu", text("Menü öffnen, wenn noch keines offen ist (trackHeader: Kontextmenü der ausgewählten Spur, sonst der ersten; "
                                              "eine Spur wählt man mit einem Klick auf ihren Spurkopf)."),
-                            { choiceKey("menu", { "addTrack", "export", "project", "trackHeader" }, text("Welches Menü.")) }, "menu", {} });
+                            { choiceKey("menu", { "addTrack", "export", "project", "trackHeader", "clip" }, text("Welches Menü (clip: Kontextmenü des ausgewählten Clips, seit Revision 6).")) }, "menu", {} });
     actionSpecs.push_back({ "openPluginManager", text("Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins)."), {}, "open", "pluginManager" });
     actionSpecs.push_back({ "showExtras", text("Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. "
                                                "Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt."), {}, "show", "extras" });
@@ -445,7 +447,8 @@ Catalog::Catalog()
     eventSpecs.push_back({ "rig.parameter", text("Ein Regler im Block-Editor wurde geändert."), {} });
     eventSpecs.push_back({ "freeLoop", text("Die freie Aufnahme hat ihren Loop geschlossen."), {} });
     eventSpecs.push_back({ "window.opened", text("Ein Fenster wurde geöffnet."),
-                           { choiceKey("window", { "trackFx", "pianoRoll", "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "organ" }, text("Welches Fenster.")) } });
+                           { choiceKey("window", { "trackFx", "pianoRoll", "jamTrack", "progressionEditor", "drumArrangement", "drumMachine", "organ", "shortcuts" },
+                                       text("Welches Fenster (shortcuts: die Übersicht der Tastenkürzel, seit Revision 6).")) } });
     eventSpecs.push_back({ "export.done", text("Ein Export ist fertig geschrieben."),
                            { choiceKey("export", { "mix", "stems", "track", "midi" }, text("Was exportiert wurde.")) } });
     eventSpecs.push_back({ "rig.blockParameter", text("Ein Regler eines eingebauten Blocks wurde mit der Maus verändert (Block-Editor oder Amp-Karte)."),
@@ -465,6 +468,7 @@ Catalog::Catalog()
     addArrangementRevision3();
     addRevision4();
     addRevision5();
+    addRevision6();
 }
 
 // Revision 4: view filters (they change what a list offers, never project or sound) --
@@ -1080,5 +1084,129 @@ void Catalog::addArrangementRevision3()
     eventSpecs.push_back({ "project.saved", text("Das Projekt wurde gespeichert (auch unter neuem Namen)."), {} });
     eventSpecs.push_back({ "project.savedAs", text("Das Projekt wurde unter einem neuen Namen gespeichert."), {} });
     eventSpecs.push_back({ "import.done", text("Ein Import ist fertig: die Datei liegt als Clip im Projekt."), {} });
+}
+
+// Revision 6: the further tutorials (signal paths, effects, jam track, editing, projects, freezing) --
+juce::String chainEndpoint(const chain::Layout& layout, const juce::String& name)
+{
+    if (name == chain::input || name == chain::output || name == chain::keys || chain::isBuiltin(name))
+        return name;
+    if (name == "lastSide")
+        return layout.side.empty() ? juce::String() : layout.side.back().id;
+    for (const auto* list : { &layout.serial, &layout.side })
+        for (const auto& node : *list)
+            if (node.kind == "vst3" && node.name == name)
+                return node.id;
+    return {};
+}
+
+namespace
+{
+KeySpec endpointKey(const juce::String& name, const juce::String& description)
+{
+    return textKey(name, description + text(" Ein eingebauter Block (amp, ir, reverb …), input (die trockene Gitarre), output (der Ausgang), "
+                                            "keys (die MIDI-Keyboards), lastSide (der zuletzt neben die Kette gestellte Block) oder der Name eines Plugins."));
+}
+} // namespace
+
+void Catalog::addRevision6()
+{
+    const auto add = [this](juce::String id, juce::String place, juce::String description, std::vector<juce::String> route,
+                            std::vector<KeySpec> keys = {}, juce::String shownWhen = {})
+    {
+        AnchorSpec spec { std::move(id), std::move(description), std::move(place), std::move(keys), std::move(route) };
+        spec.shownWhen = std::move(shownWhen);
+        anchorSpecs.push_back(std::move(spec));
+    };
+    const auto query = [this](juce::String id, ValueType type, juce::String description,
+                              std::function<juce::var(const Context&, const Selection&)> read, std::vector<KeySpec> keys = {}, juce::StringArray choices = {})
+    {
+        querySpecs.push_back({ std::move(id), std::move(description), type, std::move(choices), std::move(keys), std::move(read) });
+    };
+    const std::vector<juce::String> toRig { "view:rig" }, toArrangement { "view:arrangement" };
+
+    // Anchors ------------------------------------------------------------------
+    add("chain.end", "RIG", text("IN oder OUT der Signalkette: Klick öffnet sein Menü (OUT: Pegel der Kette in den Ausgang, Verbindungen)."), toRig,
+        { choiceKey("end", { "input", "output" }, text("input = IN (die Gitarre), output = OUT (der Ausgang).")) });
+    add("connections.level", text("Fenster Verbindungen"), text("Pegel der ersten Audio-Verbindung im Fenster „Verbindungen und Pegel“ (dB, −60 = aus; „set“ mit dB-Wert)."), {}, {},
+        text("das Fenster „Verbindungen und Pegel …“ eines Blocks offen ist (Rechtsklick auf den Block)"));
+    add("rig.geq", "RIG, Block-Editor", text("Im Editor des GRAPHIC EQ: die Vorgaben (preset) oder der Schieber eines Bandes (dB, „set“ mit dB-Wert)."),
+        { "view:rig", "open:block:geq" },
+        { choiceKey("control", { "preset", "31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k" }, text("Vorgaben oder welches Band (Hz).")) });
+    const std::vector<juce::String> toPedal { "view:rig", "open:block:pedal" };
+    add("pedal.model", text("Fenster NAM-Pedal"), text("Auswahl des Pedal-Modells (mitgelieferte und importierte Captures)."), toPedal);
+    add("pedal.on", text("Fenster NAM-Pedal"), text("Schalter ON des NAM-Pedals."), toPedal);
+    add("menu.project.saveAll", text("Menü Projekt"), text("Eintrag „Projekt mit allen Dateien speichern unter …“."), { "view:arrangement", "menu:project" });
+    add("track.name", "ARRANGEMENT, Spurkopf", text("Name der Spur im Spurkopf: Klick wählt die Spur (für ihr Kontextmenü und Tastenkürzel), Doppelklick benennt um."),
+        toArrangement, { trackKey() });
+    add("app.shortcuts", "Kopfzeile", text("Knopf Tastenkürzel (Übersicht aller Befehle, frei belegbar; auch F1)."), {});
+    const std::vector<juce::String> toJamTrack { "view:arrangement", "open:jamTrack" };
+    add("jamtrack.scopeChoice", "Fenster Jam-Track", text("Ein Knopf des Umfangs: Nur Akkorde, Akkorde + Schlagzeug, Ganze Band bzw. Alle Flächen."), toJamTrack,
+        { choiceKey("scope", { "chords", "chordsDrums", "all" }, text("Welcher Umfang (all = Ganze Band oder Alle Flächen).")) });
+    const juce::StringArray jamBlocks { "chords", "drums", "bass", "guitars", "organ", "pad", "subBass", "shimmer", "space" };
+    add("jamtrack.block", "Fenster Jam-Track", text("Der Schalter eines Bausteins (Akkordfolge würfeln, Schlagzeug, E-Bass, Rhythmusgitarren, Orgel, Pad, Sub-Bass, Shimmer, Raum)."),
+        toJamTrack, { choiceKey("block", jamBlocks, text("Welcher Baustein.")) },
+        text("der Baustein zum gewählten Stil gehört (Rock-Band: E-Bass, Rhythmusgitarren, Orgel; Sphärisch: Pad, Sub-Bass, Shimmer, Raum)"));
+    add("jamtrack.more", "Fenster Jam-Track", text("Knopf „Anpassen“ eines Bausteins: klappt seine Einstellungen auf (jamtrack.option)."),
+        toJamTrack, { choiceKey("block", jamBlocks, text("Welcher Baustein.")) },
+        text("der Baustein zum gewählten Stil gehört und Einstellungen hat"));
+
+    // Queries ------------------------------------------------------------------
+    query("rig.side", ValueType::number, text("Anzahl der Blöcke neben der Kette (untere Reihe: Plugins, Instrumente, MIDI-Werkzeuge)."),
+          [](const Context& c, const Selection&) { return juce::var(static_cast<int>(c.sound().layout.side.size())); });
+    query("rig.link", ValueType::boolean,
+          text("Es gibt eine zusätzliche Audio-Verbindung (Kurve) von einem Block zu einem anderen; nichts, wenn es einen der beiden nicht gibt."),
+          [](const Context& c, const Selection& s) -> juce::var
+          {
+              const auto& layout = c.sound().layout;
+              const auto from = chainEndpoint(layout, s.value("from")), to = chainEndpoint(layout, s.value("to"));
+              if (from.isEmpty() || to.isEmpty())
+                  return {};
+              return juce::var(std::any_of(layout.links.begin(), layout.links.end(),
+                                           [&](const chain::Link& link) { return ! link.midi && link.from == from && link.to == to; }));
+          },
+          { endpointKey("from", text("Woher die Verbindung kommt.")), endpointKey("to", text("Wohin sie geht.")) });
+    query("rig.chainLevel", ValueType::number, text("Pegel der Kette in den Ausgang in dB (0 = normal, −60 = aus: nur die Verbindungen sind zu hören)."),
+          [](const Context& c, const Selection&) { return juce::var(static_cast<double>(c.sound().layout.chainLevelDb)); });
+    query("rig.routing", ValueType::text,
+          text("Kennzeichen der Signalwege: Blöcke neben der Kette, alle Verbindungen mit ihrem Pegel, Pegel der Kette. Ändert sich mit jeder Verbindung und jedem Pegel."),
+          [](const Context& c, const Selection&)
+          {
+              const auto& layout = c.sound().layout;
+              juce::String all;
+              for (const auto& node : layout.side)
+                  all << node.id << ',';
+              all << '|';
+              for (const auto& link : layout.links)
+                  all << link.from << '>' << link.to << (link.midi ? "m" : "") << '=' << juce::String(link.gainDb, 1) << ';';
+              all << '|' << juce::String(layout.chainLevelDb, 1);
+              return juce::var(fingerprint(all));
+          });
+    query("clips.selected", ValueType::number, text("Anzahl der ausgewählten Clips im Arrangement."),
+          [](const Context& c, const Selection&) { return juce::var(c.app.selectedClips()); });
+    querySpecs.push_back(trackQuery("track.clipProps", ValueType::text,
+                                    text("Kennzeichen der Clip-Eigenschaften der Spur (Gain, Transponieren, Time-Stretch jedes Clips): ändert sich mit jeder Änderung in den Clip-Eigenschaften."),
+                                    [](const Context&, const daw::Track& t, const Selection&)
+                                    {
+                                        juce::String all;
+                                        for (const auto& clip : t.clips)
+                                            all << values({ clip.gainDb, clip.pitchSemitones, clip.stretchRatio }) << '/';
+                                        return juce::var(fingerprint(all));
+                                    }));
+    query("tracks.frozen", ValueType::number, text("Anzahl der eingefrorenen Spuren (spielen eine fertige Datei statt Instrument und Effekten)."),
+          [](const Context& c, const Selection&)
+          {
+              int count = 0;
+              for (const auto& track : c.arrangement().tracks)
+                  count += track.isFrozen(c.arrangement()) ? 1 : 0;
+              return juce::var(count);
+          });
+
+    // Actions -------------------------------------------------------------------
+    actionSpecs.push_back({ "openChainMenu", text("Das Kontextmenü eines Blocks der Signalkette öffnen, wie ein Rechtsklick (wechselt ins RIG)."),
+                            { endpointKey("block", text("Welcher Block.")) }, "menu", "chainBlock:" });
+
+    // Events --------------------------------------------------------------------
+    eventSpecs.push_back({ "project.opened", text("Ein Projekt wurde über „Projekt öffnen …“ geöffnet."), {} });
 }
 } // namespace tutorial

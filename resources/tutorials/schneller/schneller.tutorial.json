@@ -1,0 +1,201 @@
+{
+  "format": 1,
+  "catalog": 6,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "schneller",
+  "description": "Schneller arbeiten im Arrangement: Clips duplizieren und wiederholen, Gain und Tonhöhe in den Clip-Eigenschaften, Teil für Teil üben mit der Loop-Leiste und die Übersicht der Tastenkürzel.",
+  "minutes": 10,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Schneller arbeiten",
+  "chapter": "Weiterführend",
+  "order": 170,
+  "after": [ "jamfoundry.mischen" ],
+  "offer": "never",
+  "intro": "Viele Handgriffe im Arrangement gehen schneller mit einer Taste oder einem Rechtsklick als mit Ziehen. Hier lernst du die wichtigsten an „Abendlicht“ kennen.\n\n- Du brauchst: nur die App.\n- Du übst in einer Kopie von „Abendlicht“. Dein Projekt und dein Sound bleiben, wie sie sind.\n- **Strg+Z** nimmt jeden Schritt zurück. Probier ruhig aus.",
+  "outro": "Du duplizierst und wiederholst Clips mit der Tastatur und dem Clip-Menü, änderst Lautstärke und Tonhöhe eines Clips, übst Teil für Teil mit der Loop-Leiste und weißt, wo alle Tastenkürzel stehen.\n\nIn der Übersicht (**F1**) belegst du jeden Befehl mit deiner eigenen Taste. Die Mausgesten stehen unten in derselben Übersicht.",
+  "practice": { "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" }, "sound": { "from": "project" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "duplizieren",
+      "title": "Einen Clip duplizieren",
+      "text": "**Strg+D** legt eine Kopie des ausgewählten Clips direkt dahinter. Wähl einen Clip der Spur **Gitarre** aus und dupliziere ihn.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Ein Klick auf einen Clip wählt ihn aus; er bekommt einen hellen Rand.",
+        "Duplizieren, Kopieren, Ausschneiden und Einfügen gehen wie in anderen Programmen: **Strg+D**, **C**, **X**, **V**.",
+        "Klick auf einen Clip der Spur **Gitarre**, dann **Strg+D**. Die Kopie steht gleich dahinter und ist ausgewählt."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "increased", "query": { "id": "clips.count", "kind": "audio" }, "atLeast": 1 },
+          { "type": "changed", "query": { "id": "track.clipLayout", "track": { "by": "firstOfKind", "kind": "audio" } } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.clip", "track": { "by": "firstOfKind", "kind": "audio" } },
+          "say": "Klick auf den Clip, dann Strg+D.",
+          "keys": [ { "key": "D", "ctrl": true, "shift": false, "alt": false } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "D", "ctrl": true, "shift": false, "alt": false } ],
+      "manual": { "section": "bearbeiten" },
+      "reached": "Die Kopie spielt dieselbe Aufnahme. Jede lässt sich für sich schneiden oder verschieben.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.clip", "track": { "by": "firstOfKind", "kind": "audio" } } },
+        { "do": "key", "key": { "key": "D", "ctrl": true, "shift": false, "alt": false } }
+      ]
+    },
+    {
+      "id": "wiederholen",
+      "title": "Einen Clip mehrmals wiederholen",
+      "text": "Für ein Riff, das sich wiederholt, gibt es **Wiederholen**: mehrere Kopien hintereinander in einem Schritt. Wiederhole einen Clip viermal.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Wiederholen steht im Menü, das ein Rechtsklick auf einen Clip öffnet.",
+        "Unter **Wiederholen** wählst du, wie oft: 2× bis 16×. Mit der Maus geht es auch: den Griff unten rechts im Clip nach rechts ziehen.",
+        "Rechtsklick auf den ausgewählten Clip → **Wiederholen** → **4× hintereinander**."
+      ],
+      "done": { "type": "increased", "query": { "id": "clips.count", "kind": "audio" }, "atLeast": 2 },
+      "steps": [
+        {
+          "anchor": { "id": "menu.entry", "text": "Wiederholen" },
+          "say": "Wiederholen: mehrere Kopien hintereinander.",
+          "before": [ { "id": "openMenu", "menu": "clip" } ],
+          "advance": { "on": "click" }
+        },
+        { "anchor": { "id": "menu.entry", "text": "4×" }, "say": "Viermal hintereinander.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "bearbeiten" },
+      "reached": "Der Clip läuft jetzt viermal hintereinander. Ein Strg+Z nähme alle Kopien auf einmal zurück.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.clip", "track": { "by": "firstOfKind", "kind": "audio" } } },
+        { "do": "action", "action": { "id": "openMenu", "menu": "clip" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Wiederholen" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "4×" } }
+      ]
+    },
+    {
+      "id": "eigenschaften",
+      "title": "Einen Clip leiser machen",
+      "text": "Jeder Audio-Clip hat eigene **Eigenschaften**: Gain (Lautstärke), Time-Stretch und Transponieren. So passt du einen zu lauten Take an, ohne die ganze Spur zu ändern. Senk den Gain eines Clips um 3 dB.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die Eigenschaften öffnest du mit einem Doppelklick auf den Clip, oder über Rechtsklick → **Eigenschaften …**.",
+        "Im Dialog stehen Gain in dB, Time-Stretch in % und Transponieren in Halbtönen. Sind mehrere Clips ausgewählt, gilt es für alle.",
+        "Doppelklick auf einen Clip der **Gitarre**, bei **Gain (dB)** **-3** eintippen und **OK** drücken."
+      ],
+      "done": { "type": "changed", "query": { "id": "track.clipProps", "track": { "by": "firstOfKind", "kind": "audio" } } },
+      "steps": [
+        {
+          "anchor": { "id": "track.clip", "track": { "by": "firstOfKind", "kind": "audio" } },
+          "say": "Doppelklick öffnet die Eigenschaften.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "clipProps.gain" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "clipProps.gain" } }
+        },
+        { "anchor": { "id": "clipProps.gain" }, "say": "Gain in dB: −3 ist etwas leiser.", "advance": { "on": "next" } },
+        { "anchor": { "id": "dialog.ok" }, "say": "OK übernimmt.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "bearbeiten" },
+      "reached": "Der Clip ist leiser, die anderen bleiben, wie sie waren.",
+      "solution": [
+        { "do": "doubleClick", "anchor": { "id": "track.clip", "track": { "by": "firstOfKind", "kind": "audio" } } },
+        { "do": "wait", "ms": 600 },
+        { "do": "type", "anchor": { "id": "clipProps.gain" }, "text": "-3", "enter": false },
+        { "do": "click", "anchor": { "id": "dialog.ok" } }
+      ]
+    },
+    {
+      "id": "teile",
+      "title": "Teil für Teil üben",
+      "text": "Zum Üben legst du den Loop auf einen Songteil und springst dann mit einer Taste zum nächsten, sogar während es spielt. Leg den Loop auf die **Strophe** und spring mit **Alt+→** zum **Refrain**.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Über dem Takt-Lineal liegt die Loop-Spur. Ein Doppelklick darin legt den Loop genau auf den Songteil darunter.",
+        "**Alt+→** schiebt den Loop um seine eigene Länge weiter, **Alt+←** zurück. **Alt+↑** verdoppelt ihn, **Alt+↓** halbiert ihn. Die Loop-Leiste zeigt dieselben Befehle als Knöpfe.",
+        "Doppelklick in der Loop-Spur über **Strophe**, dann **Alt+→**. Der Loop liegt jetzt auf dem **Refrain**."
+      ],
+      "done": { "type": "compare", "query": { "id": "transport.loopSection" }, "op": "eq", "value": "Refrain" },
+      "steps": [
+        {
+          "anchor": { "id": "loopLane.section", "name": "Strophe" },
+          "say": "Doppelklick: Loop auf die Strophe.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "transport.loopSection" }, "op": "eq", "value": "Strophe" } },
+          "skipIf": { "type": "compare", "query": { "id": "transport.loopSection" }, "op": "eq", "value": "Strophe" }
+        },
+        {
+          "anchor": { "id": "arrangement.loopBar" },
+          "say": "Alt+→: eine Loop-Länge weiter, auf den Refrain.",
+          "keys": [ { "key": "right", "ctrl": false, "shift": false, "alt": true } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "right", "ctrl": false, "shift": false, "alt": true } ],
+      "manual": { "section": "loop" },
+      "reached": "Der Loop liegt jetzt auf dem Refrain. Bei laufender Wiedergabe springt Alt+→ an dieselbe Stelle des nächsten Teils, ohne anzuhalten.",
+      "solution": [
+        { "do": "doubleClick", "anchor": { "id": "loopLane.section", "name": "Strophe" } },
+        { "do": "wait", "ms": 500 },
+        { "do": "key", "key": { "key": "right", "ctrl": false, "shift": false, "alt": true } }
+      ]
+    },
+    {
+      "id": "kuerzel",
+      "title": "Die Übersicht der Tastenkürzel öffnen",
+      "text": "Alle Befehle mit ihren Tasten stehen in einer Übersicht, nach Bereich sortiert. Dort belegst du auch eigene Tasten, etwa für das Metronom. Öffne die Übersicht.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Übersicht öffnet der Knopf mit der Tastatur oben rechts in der Kopfzeile.",
+        "Oder einfach **F1**. Ein Klick auf eine Taste in der Übersicht ändert sie, **+** fügt eine weitere hinzu."
+      ],
+      "done": { "type": "event", "event": { "id": "window.opened", "window": "shortcuts" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "app.shortcuts" },
+          "say": "Alle Tastenkürzel, frei belegbar. Oder F1.",
+          "keys": [ { "key": "F1", "ctrl": false, "shift": false, "alt": false } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "F1", "ctrl": false, "shift": false, "alt": false } ],
+      "manual": { "section": "tastenkuerzel" },
+      "reached": "Hier steht jeder Befehl. Was du oft brauchst, legst du auf eine Taste, die dir liegt.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "app.shortcuts" } },
+        { "do": "wait", "ms": 600 }
+      ]
+    },
+    {
+      "id": "auswahl",
+      "title": "Extra: mehrere Clips auf einmal",
+      "text": "Was für einen Clip geht, geht auch für viele: Verschieben, Duplizieren, Wiederholen, Eigenschaften. Wähl mehrere Clips aus.",
+      "optional": true,
+      "baseline": "tutorialStart",
+      "tips": [
+        "**Umschalt**-Klick nimmt einen weiteren Clip zur Auswahl dazu.",
+        "Oder zieh in einer freien Fläche der Spuren einen Rahmen um mehrere Clips. **Strg+A** wählt alle aus."
+      ],
+      "done": { "type": "compare", "query": { "id": "clips.selected" }, "op": "ge", "value": 2 },
+      "steps": [
+        { "anchor": { "id": "arrangement.timeline" }, "say": "Umschalt-Klick oder einen Rahmen ziehen.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "bearbeiten" },
+      "reached": "Die ausgewählten Clips bewegen und ändern sich jetzt gemeinsam.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.clip", "track": { "by": "firstOfKind", "kind": "audio" } } },
+        { "do": "key", "key": { "key": "A", "ctrl": true, "shift": false, "alt": false } }
+      ]
+    }
+  ]
+}

@@ -386,7 +386,8 @@ void ArrangementView::configureTutorials()
         { "menu.export.customRange", "Eigener Bereich", false }, { "menu.export.mix", "Mix exportieren", false },
         { "menu.export.stems", "Alle Spuren einzeln", false }, { "menu.export.midi", "MIDI-Datei", false },
         { "menu.project.new", "Neues Projekt", true }, { "menu.project.open", "Projekt öffnen", false },
-        { "menu.project.save", "Speichern", true }, { "menu.project.saveAs", "Speichern unter", false } };
+        { "menu.project.save", "Speichern", true }, { "menu.project.saveAs", "Speichern unter", false },
+        { "menu.project.saveAll", "Projekt mit allen Dateien speichern unter", false } };
     for (const auto& entry : menuEntries)
         anchors.addMenuItem(entry.id, *this, text(entry.text), entry.exact);
 
@@ -466,10 +467,12 @@ void ArrangementView::configureTutorials()
     });
     actions.add("menu", *this, [this](const juce::String& target)
     {
-        if (target != "addTrack" && target != "export" && target != "project" && target != "trackHeader")
+        if (target != "addTrack" && target != "export" && target != "project" && target != "trackHeader" && target != "clip")
             return false;
         if (tutorial::anchors().openMenu() != nullptr)
             return true; // the user opened it already (the click a walkthrough asked for)
+        if (target == "clip")
+            return timeline.openSelectedClipMenu();
         if (target == "trackHeader")
         {
             // The context menu of the selected track, else of the first track.
@@ -1340,6 +1343,8 @@ void ArrangementView::openProject()
             safe->projectViewRestored = false;
             const auto result = safe->controller.openProject(file);
             safe->status(result.wasOk() ? text("Projekt geöffnet: ") + file.getFileNameWithoutExtension() : result.getErrorMessage());
+            if (result.wasOk())
+                tutorial::post("project.opened");
             if (! safe->projectViewRestored)
                 safe->timeline.zoomToFit(); // saved by an older version: the whole song
         });

@@ -5,7 +5,8 @@ Diese Seite beschreibt die Seite der App: wie Dateien geladen und ausgeführt we
 der Datei neue Anker, Abfragen, Aktionen und Ereignisse zur Verfügung stellt.
 
 - Mitgelieferte Tutorials: `resources/tutorials/rundgang.tutorial.json` und `resources/tutorials/<id>/<id>.tutorial.json`
-  (die 13 Tutorials des Quest-Plans, mit Medien, Beigaben und Übungsprojekten im selben Ordner).
+  (die 20 Tutorials des Quest-Plans, davon 6 im Kapitel „Weiterführend“, mit Medien, Beigaben und
+  Übungsprojekten im selben Ordner).
 - Vertrag für Autoren: `docs/Tutorial-Format.md`, dazu erzeugt `docs/tutorial-1.schema.json` und
   `docs/Tutorial-Katalog.md`.
 - Quest-Plan (welche Tutorials es gibt und warum sie so aufgebaut sind): `docs/Tutorial-Quest-Plan.md`.
@@ -124,7 +125,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `library.imported:<models\|irs>`, `library.importedFolder` | `MainComponent::importModels` (Dialog, Ordner, Ablegen, Import-Eintrag der Auswahlfelder) |
 | `library.renamed:<list>`, `library.tagged:<list>` | Rückrufe der `LibraryBrowser` in `MainComponent` |
 | `freeLoop` | freie Aufnahme schließt ihren Loop |
-| `window.opened:<window>` | `open*`-Methoden in `ArrangementView` |
+| `window.opened:<window>` | `open*`-Methoden in `ArrangementView`; `shortcuts` in `MainComponent::showShortcuts` |
 | `export.done:<mix\|stems\|track\|midi>` | Export fertig geschrieben |
 | `window.opened:organ` | `MainComponent::openOrganEditor` |
 | `transport.started`, `transport.stopped` | Timer von `ArrangementView` (Wechsel von `isPlaying`) |
@@ -133,6 +134,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `track.solo` | SOLO im Spurkopf |
 | `pianoRoll.quantized` | `PianoRollComponent::quantizeSelected` |
 | `project.saved`, `project.savedAs` | `ArrangementView::saveProject` |
+| `project.opened` | `ArrangementView::openProject` (nur bei Erfolg) |
 | `import.done` | `ArrangementController::onImported` (Clip nach dem Laden eingefügt) |
 
 ## Startzustand: Projekt mit Sound und Ansicht
@@ -301,7 +303,8 @@ Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprac
 
 A2 bis A9 spielen im selben Lied „Abendlicht“ (96 BPM, 4/4, G-Dur, Intro/Strophe/Refrain, 20 Takte).
 Ihre Startzustände liegen in `resources/tutorials/<id>/uebung/Abendlicht.tonproj` (mit `Audio/`) für
-`akkorde`, `band`, `takes`, `groove`, `midi`, `mischen`, `export` und `ueben`. Sie werden nicht
+`akkorde`, `band`, `takes`, `groove`, `midi`, `mischen`, `export` und `ueben`; `schneller` und
+`leistung` bekommen denselben Stand wie `mischen`, `projekte` denselben wie `export`. Sie werden nicht
 von Hand gebaut, sondern von `MainComponent::buildTutorialProjects` (`--tutorial-build-projects`)
 mit der Logik der App: Akkordfolgen wie der Akkordfolgen-Editor (`harmony::setSections`),
 „Ganze Band“ wie der Jam-Track-Dialog (`JamTrackPanel::request`), Dynamik wie das Menü der
