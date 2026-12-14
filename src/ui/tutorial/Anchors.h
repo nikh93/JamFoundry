@@ -51,6 +51,9 @@ public:
     [[nodiscard]] std::optional<juce::Rectangle<int>> screenBounds(const juce::String& anchor) const override;
     [[nodiscard]] bool isShowing(const juce::String& anchor) const { return find(anchor).has_value(); }
     [[nodiscard]] juce::StringArray names() const;
+    /** Every registered component with its name ("id" or "id/key"; an area provider: "id/*"),
+        for the automation interface's view of the window (src/automation). */
+    void forEachComponent(const std::function<void(const juce::String& name, juce::Component&)>&) const;
 
     // Menu entries -------------------------------------------------------------
     /** The menu entry that lights up in every menu (a menu anchor id); anything else: none. */

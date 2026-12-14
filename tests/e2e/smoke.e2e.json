@@ -1,0 +1,176 @@
+{
+  "name": "smoke",
+  "description": "Start mit eigenem Profil und simuliertem Audio, die drei Ansichten über die Tabs, Bilder jeder Ansicht, Bauteile und Anker lesbar.",
+  "steps": [
+    {
+      "tool": "get_state",
+      "expect": {
+        "app.simulated_audio": true,
+        "view": "rig",
+        "windows": {
+          "len": 1
+        },
+        "tracks": {
+          "len": 2
+        }
+      }
+    },
+    {
+      "screenshot": "rig"
+    },
+    {
+      "tool": "list_anchors",
+      "args": {
+        "filter": "chain.block"
+      },
+      "expect": {
+        "anchors": {
+          "exists": true
+        },
+        "anchors.0.showing": true
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "tabs.tab/arrangement"
+        }
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "view"
+      },
+      "expect": {
+        "value": "arrangement"
+      }
+    },
+    {
+      "screenshot": "arrangement"
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "tabs.tab/library"
+        }
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "queries": [
+          {
+            "id": "view"
+          },
+          {
+            "id": "library.count",
+            "list": "models"
+          },
+          {
+            "id": "library.count",
+            "list": "irs"
+          }
+        ]
+      },
+      "expect": {
+        "results.0.value": "library",
+        "results.1.value": {
+          "gt": 0
+        },
+        "results.2.value": {
+          "gt": 0
+        }
+      }
+    },
+    {
+      "screenshot": "library"
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "tabs.tab/rig"
+        }
+      },
+      "note": "zurück zum Rig"
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "view"
+      },
+      "expect": {
+        "value": "rig"
+      }
+    },
+    {
+      "tool": "get_ui",
+      "args": {
+        "window": 0,
+        "role": "comboBox"
+      },
+      "expect": {
+        "windows.0.controls": {
+          "exists": true
+        }
+      }
+    },
+    {
+      "tool": "list_commands",
+      "expect": {
+        "commands.0.id": "2001"
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "text": "Tutorial",
+          "role": "button"
+        }
+      },
+      "expect": {
+        "windows": {
+          "len": 2
+        }
+      },
+      "note": "Knopf über seinen sichtbaren Text: das Tutorial-Menü öffnet sich"
+    },
+    {
+      "tool": "get_ui",
+      "args": {
+        "window": 1,
+        "role": "menuItem"
+      },
+      "expect": {
+        "windows.0.controls": {
+          "exists": true
+        }
+      }
+    },
+    {
+      "tool": "press_key",
+      "args": {
+        "keys": "escape"
+      }
+    },
+    {
+      "tool": "wait_for",
+      "args": {
+        "no_text": "Rundgang",
+        "timeout_ms": 3000
+      },
+      "note": "Escape schließt das Menü"
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "no.such.query"
+      },
+      "error": "Unknown query"
+    }
+  ]
+}

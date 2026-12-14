@@ -44,7 +44,7 @@ arrangement view. The interface is in German.
   (with levels) — e.g. guitar → audio-to-MIDI VST3 (TONIQ, MIDI Guitar, Transkr, MiGiC) → Vital,
   parallel effects, synth only. MIDI keyboards and virtual MIDI ports play along. Track effect
   chains in the arrangement use the same editor. A plugin manager imports single `.vst3` files,
-  adds search folders, hides plugins and lists the ones that failed to load. Bundled: the **Ton Tuner** tuner plugin (VST3, also for other hosts), BYOD, Valhalla Supermassive, Dragonfly Hall/Room/Plate Reverb and Early Reflections, and the official **TONE3000** NAM plugin (A2 captures straight from the TONE3000 library)
+  adds search folders, hides plugins and lists the ones that failed to load. Bundled: the **Ton Tuner** tuner plugin (VST3, also for other hosts), BYOD, Dragonfly Hall/Room/Plate Reverb and Early Reflections, and the official **TONE3000** NAM plugin (A2 captures straight from the TONE3000 library). Valhalla Supermassive is recommended but may not be redistributed: on Windows and macOS a bar at start offers its download page (it is at the very bottom of the page) when it is missing
 - Presets with A/B, complete rigs
 - Optional **picture of the selected amp**: the small picture beside AMP unfolds into the amp card
   and the controls rearrange around it. Pictures come from the amps' public TONE3000 pages, are
@@ -98,8 +98,7 @@ arrangement view. The interface is in German.
 
 Download `JamFoundry-<version>-setup.exe` from the
 [releases](https://github.com/nikh93/JamFoundry/releases) and run it. It adds a start menu
-entry, optionally a desktop icon, the `.tonproj` file association and the Supermassive
-factory presets; it updates an existing installation in place. The portable ZIP from the same
+entry, optionally a desktop icon, the `.tonproj` file association; it updates an existing installation in place. The portable ZIP from the same
 release runs without installing.
 
 The installer is not code-signed: at the SmartScreen warning choose *More info* → *Run anyway*.
@@ -113,7 +112,7 @@ and stay as they are.
 
 **Linux (x86_64):** download `JamFoundry-<version>-x86_64.AppImage` (or the `.tar.gz`), make it
 executable and start it. Audio runs through ALSA or JACK (PipeWire works). BYOD, Dragonfly
-Reverb and TONE3000 ship as Linux plugins; Valhalla Supermassive and other Windows VST3 plugins run through
+Reverb and TONE3000 ship as Linux plugins; Windows VST3 plugins (such as Valhalla Supermassive, installed yourself) run through
 the bundled [yabridge](https://github.com/robbert-vdh/yabridge) once Wine (Staging) is installed.
 See [packaging/LIESMICH-Linux.txt](packaging/LIESMICH-Linux.txt).
 
@@ -122,7 +121,7 @@ app into *Applications*. It is signed ad hoc but not notarized: on the first sta
 it once; open it via *System Settings → Privacy & Security → Open Anyway*, and allow the
 microphone (the interface's input). Audio runs through Core Audio. Ton Tuner, BYOD, Dragonfly
 Reverb and TONE3000 ship as Mac plugins inside the app; Valhalla Supermassive is a free download
-from Valhalla. See [packaging/LIESMICH-Mac.txt](packaging/LIESMICH-Mac.txt).
+from Valhalla (the app offers the page when it is missing). See [packaging/LIESMICH-Mac.txt](packaging/LIESMICH-Mac.txt).
 
 ## Quick start
 
@@ -144,6 +143,8 @@ On first start a setup assistant picks your audio interface, tries the available
 - [NAM pedals](docs/NAM-Pedals.md) · [Signal chain, VST3 and routing](docs/VST3-Rack.md) · [Complete rigs](docs/CompleteRigs.md) · [Drive voicing](docs/Drive-Voicing.md)
 - [Real-time rules of the rig path](docs/architecture.md) · [UI design](docs/UI-Design.md) · [Tests](tests/README.md)
 - [Problem reports (German)](docs/Problembericht.md)
+- [MCP interface for agents and end-to-end tests (German)](docs/Automation.md): `JamFoundry --mcp` lets agents
+  operate the running app; `tools/mcp/e2e.py` runs the scenarios in `tests/e2e` on Windows, macOS and Linux
 - Bundled models and IRs: [resources/defaults/README.md](resources/defaults/README.md),
   [resources/DEFAULT_ASSETS.md](resources/DEFAULT_ASSETS.md)
 - Development log (German): [PhasenDoku.txt](PhasenDoku.txt)
@@ -200,7 +201,7 @@ it builds with MSVC, runs the tests and packs the portable ZIP and the Inno Setu
 ([packaging/installer](packaging/installer)) as workflow artifacts. Publishing a GitHub release
 for a tag such as `v0.2.0` attaches both to the release.
 [.github/workflows/release-linux.yml](.github/workflows/release-linux.yml) does the same for Linux
-(AppImage and tar.gz, with BYOD, Dragonfly, TONE3000, yabridge and Supermassive), and
+(AppImage and tar.gz, with BYOD, Dragonfly, TONE3000 and yabridge), and
 [.github/workflows/release-macos.yml](.github/workflows/release-macos.yml) for macOS (universal DMG
 and ZIP, with the Mac plugins; it also checks that every bundled plugin loads and keeps pictures of
 the views). The macOS workflow also runs on pull requests and on `claude/` and `codex/` branches,
@@ -213,7 +214,7 @@ finds the downloads by their names (`-setup.exe`, `-win64.zip`, `x86_64.AppImage
 ## Licences
 
 JamFoundry links the Rubber Band Library and the sound core of the setBfree tonewheel organ
-(both GPL-2.0-or-later), so builds are distributed under the GPL. Further components: JUCE, NeuralAmpModelerCore (MIT), FFmpeg (LGPL build), the TONE3000 plugin (MIT), BYOD
-and Valhalla Supermassive (see `licenses` in the package). The NAM_models captures are GPL-3.0.
+(both GPL-2.0-or-later), so builds are distributed under the GPL. Further components: JUCE, NeuralAmpModelerCore (MIT), FFmpeg (LGPL build), the TONE3000 plugin (MIT) and BYOD
+(see `licenses` in the package). The NAM_models captures are GPL-3.0.
 The TONE3000 models and IRs are bundled for personal use only; check each tone's licence before
 publishing builds — see [resources/defaults/README.md](resources/defaults/README.md).

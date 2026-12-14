@@ -131,6 +131,13 @@ juce::StringArray Anchors::names() const
     return result;
 }
 
+void Anchors::forEachComponent(const std::function<void(const juce::String&, juce::Component&)>& visit) const
+{
+    for (const auto& entry : entries)
+        if (auto* component = entry.component.getComponent())
+            visit(entry.key.isNotEmpty() ? entry.id + "/" + entry.key : entry.area ? entry.id + "/*" : entry.id, *component);
+}
+
 void Anchors::setMenuHighlight(const juce::String& anchor)
 {
     const auto* item = menuItem(anchor);

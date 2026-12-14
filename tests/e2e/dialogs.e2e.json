@@ -1,0 +1,119 @@
+{
+  "name": "dialogs",
+  "description": "Modale Dialoge: Sound speichern unter (Name eintippen, OK), unbekannte Tutorial-Datei, Projektmenü per Escape schließen.",
+  "steps": [
+    {
+      "tool": "query",
+      "args": {
+        "id": "sounds.count"
+      },
+      "expect": {
+        "value": 0
+      }
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "rig.soundSave"
+        }
+      },
+      "expect": {
+        "windows": {
+          "len": 2
+        },
+        "windows.1.modal": true
+      }
+    },
+    {
+      "tool": "type_text",
+      "args": {
+        "target": {
+          "anchor": "dialog.text"
+        },
+        "text": "Kühler Crunch",
+        "replace": true
+      },
+      "expect": {
+        "field_text": "Kühler Crunch"
+      }
+    },
+    {
+      "screenshot": "save-dialog",
+      "window": "all"
+    },
+    {
+      "tool": "click",
+      "args": {
+        "target": {
+          "anchor": "dialog.ok"
+        }
+      },
+      "expect": {
+        "windows": {
+          "len": 1
+        }
+      }
+    },
+    {
+      "tool": "query",
+      "args": {
+        "id": "sounds.count"
+      },
+      "expect": {
+        "value": 1
+      }
+    },
+    {
+      "tool": "get_ui",
+      "args": {
+        "filter": "Kühler Crunch"
+      },
+      "expect": {
+        "windows.0.controls.0.text": {
+          "contains": "Kühler Crunch"
+        }
+      }
+    },
+    {
+      "tool": "tutorial",
+      "args": {
+        "action": "start",
+        "id": "${tmp}/nothing.tutorial.json"
+      },
+      "error": "no file"
+    },
+    {
+      "tool": "navigate",
+      "args": {
+        "action": "menu:project"
+      },
+      "expect": {
+        "windows": {
+          "len": 2
+        }
+      }
+    },
+    {
+      "tool": "press_key",
+      "args": {
+        "keys": "escape"
+      }
+    },
+    {
+      "tool": "wait_for",
+      "args": {
+        "window": "JamFoundry",
+        "timeout_ms": 1000
+      }
+    },
+    {
+      "tool": "get_state",
+      "expect": {
+        "windows": {
+          "len": 1
+        }
+      }
+    }
+  ]
+}

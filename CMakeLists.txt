@@ -241,7 +241,14 @@ target_sources(JamFoundry PRIVATE
     src/config/AppSettings.h
     src/ui/MainComponent.cpp
     src/ui/MainComponentTutorials.cpp
+    src/ui/MainComponentAutomation.cpp
     src/ui/MainComponent.h
+    src/automation/HelpIndex.cpp
+    src/automation/HelpIndex.h
+    src/automation/McpServer.cpp
+    src/automation/McpServer.h
+    src/automation/UiDriver.cpp
+    src/automation/UiDriver.h
     src/ui/presets/PresetManagementComponent.cpp
     src/ui/presets/PresetManagementComponent.h
     src/ui/components/AmberTheme.cpp
@@ -487,6 +494,10 @@ if (JAMFOUNDRY_BUILD_TESTS)
         tests/UpdateTests.cpp
         tests/TutorialTests.cpp
         tests/TutorialContentTests.cpp
+        tests/AutomationTests.cpp
+        src/automation/HelpIndex.cpp
+        src/automation/McpServer.cpp
+        src/automation/UiDriver.cpp
         src/ui/tutorial/TutorialModel.cpp
         src/ui/shortcuts/KeyNames.cpp
         src/ui/tutorial/Guide.cpp
