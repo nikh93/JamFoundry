@@ -20,7 +20,7 @@ TrackHeaderComponent::TrackHeaderComponent(daw::ArrangementController& c, const 
         { "track.arm", &arm }, { "track.mute", &mute }, { "track.solo", &solo }, { "track.fx", &fx },
         { "track.send", &send }, { "track.input", &input }, { "track.volume", &volume },
         { "track.pan", &pan }, { "track.instrument", &instrumentButton }, { "track.drums", &drums }, { "track.follow", &chordBadge },
-        { "track.thaw", &frozenBadge } };
+        { "track.thaw", &frozenBadge }, { "track.name", &name } };
     for (const auto& [anchorId, control] : controls)
         anchors.add(anchorId, *control, key);
 

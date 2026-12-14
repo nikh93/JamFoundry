@@ -27,11 +27,18 @@ Lernabsicht fest, keine Klicks, Texte oder Bedingungen.
 | A8 | Vertiefung | Üben zu einem Song | Audio importieren, PITCH, Loop auf Stellen, Stretch | 10 min | hilfreich |
 | A9 | Vertiefung | Tasten und MIDI | MIDI-Spur, Piano-Roll, Instrumente, Orgel | 12 min | nein |
 | B1 | Bibliothek | Neue Amps und Boxen | NAM und IR verstehen, finden, importieren, ordnen, benutzen | 10 min | hilfreich |
+| W1 | Weiterführend | Signalwege: neben der Kette | Block neben der Kette, Verbindungen, Pegel der Kette | 10 min | hilfreich |
+| W2 | Weiterführend | Feinschliff: Kompressor, EQ und Pedal | Kompressor vor/nach Amp, Graphic EQ, NAM-Pedal, Modulation, Vorgaben | 10 min | hilfreich |
+| W3 | Weiterführend | Jam-Tracks nach Maß | Tonart, Sphärisch, Anpassen, Stil ändern, Dynamik, Spur lösen | 12 min | nein |
+| W4 | Weiterführend | Schneller arbeiten | Duplizieren, Wiederholen, Clip-Eigenschaften, Loop Teil für Teil, Tastenkürzel | 10 min | nein |
+| W5 | Weiterführend | Projekte verwalten | Sound im Projekt, Speichern, vollständiger Ordner, Neu, Öffnen | 8 min | nein |
+| W6 | Weiterführend | Leistung sparen: Einfrieren | Einfrieren, Bearbeiten taut auf, Rückgängig, In Audio umwandeln | 8 min | nein |
 
 Zwei Tutorials erkunden das RIG, ein drittes (R3) erweitert es um VST3-Plugins; im Arrangement sechs auf dem Hauptweg (A1–A6) und drei zur Vertiefung
 (A7–A9), eines für die Bibliothek. Weniger als sechs im Arrangement geht nicht, ohne dass ein
 Tutorial mehr als sechs Ziele oder zwei unverwandte Themen bekommt; die drei Vertiefungen braucht
-nicht jeder.
+nicht jeder. Das Kapitel „Weiterführend“ (W1–W6) steht im Menü hinter allen anderen und erklärt,
+was die Hauptwege auslassen.
 
 Empfohlene Reihenfolge (Feld `after`, nichts ist gesperrt):
 
@@ -505,6 +512,58 @@ Dazu drei Dinge, die Anfänger sonst stolpern lassen:
 
 Der Umsetzungsagent prüft die Begriffe und Größenbezeichnungen vor dem Schreiben gegen die
 aktuellen Seiten (TONE3000, Neural Amp Modeler), nennt keine Preise und verlinkt nichts fest.
+
+## Kapitel „Weiterführend“
+
+Sechs Tutorials für das, was nach dem Hauptweg noch unerklärt war. Sie stehen im Menü hinter allen
+anderen (`order` 140–190), bieten sich nie von selbst an und brauchen Katalog-Revision 6. Jedes hat
+fünf Ziele und ein Extra und wurde mit `--tutorial-verify` durchgespielt.
+
+### W1 – Signalwege: neben der Kette (`signalwege`)
+
+- **Übung:** eigenes Projekt, `cleanEffects`. **Voraussetzung:** ValhallaSupermassive oder Dragonfly Hall Reverb.
+- **Ziele:** Hall neben die Kette (`rig.side`); in den Ausgang schicken (`rig.link` lastSide → output);
+  statt der trockenen Gitarre die BOX hören lassen; Pegel der Kette auf „aus“ (`rig.chainLevel`); wieder
+  0 dB; Extra: Pegel einer Verbindung im Fenster „Verbindungen und Pegel“ (`rig.routing`).
+- Der Lösungsweg nennt ValhallaSupermassive (Windows, Linux); die Vorführung zeigt sonst Dragonfly.
+
+### W2 – Feinschliff: Kompressor, EQ und Pedal (`feinschliff`)
+
+- **Übung:** eigenes Projekt, `cleanEffects`.
+- **Ziele:** Kompressor mit Vorgabe „Sanft“; VOR AMP (`rig.chain.order`); Graphic EQ „Mid Boost (Lead)“;
+  NAM-Pedal mit mitgeliefertem Modell; Chorus oder Auto-Wah über eine Vorgabe; Extra: „Parallel“.
+- „Clean Sustain“ stellt den Kompressor selbst vor den Amp; deshalb beginnt das Tutorial mit „Sanft“.
+
+### W3 – Jam-Tracks nach Maß (`jamtrack`)
+
+- **Übung:** leeres Projekt.
+- **Ziele:** Nur Akkorde mit Grundton und Tonleiter; Sphärisch mit „Alle Flächen“ (`band.style`); das Pad
+  über sein Schild AKKORDE ändern (`band.sound`); neu würfeln mit Dynamik „Steigerung“ (`chords.text`);
+  eine Spur lösen (`tracks.linked`); Extra: nur das Schlagzeug dazu.
+- Der Dialog öffnet jedes Mal mit Rock-Band und vollem Umfang. Wer nur einen Baustein will, geht über
+  „Nur Akkorde“; das sagen Tipps und Vorführung.
+
+### W4 – Schneller arbeiten (`schneller`)
+
+- **Übung:** Kopie des Stands von A5 (`mischen`).
+- **Ziele:** Strg+D; Wiederholen 4× über das Clip-Menü; Gain in den Clip-Eigenschaften (`track.clipProps`);
+  Loop auf die Strophe und mit Alt+→ zum Refrain; Übersicht der Tastenkürzel (F1); Extra: Mehrfachauswahl.
+
+### W5 – Projekte verwalten (`projekte`)
+
+- **Übung:** Kopie des Stands von A6 (`export`).
+- **Ziele:** den Sound ändern (`project.unsaved`); Speichern; ein Lese-Ziel zum Projektordner;
+  „Projekt mit allen Dateien speichern unter …“; Neues Projekt (`project.blank`); wieder öffnen
+  (`project.opened`). Die Dateidialoge löst der Lösungsweg mit `post`.
+
+### W6 – Leistung sparen: Einfrieren (`leistung`)
+
+- **Übung:** Kopie des Stands von A5 (`mischen`).
+- **Ziele:** den Bass einfrieren (Merker `bass`); die übrige Begleitung (`tracks.frozen`); den Bass-Clip
+  duplizieren, was auftaut; Rückgängig friert wieder ein; die rechte Rhythmusgitarre in Audio
+  umwandeln; Extra: mit ❄ auftauen.
+- Ein Instrumentwechsel taut auch auf, ist aber kein Schritt für Rückgängig; deshalb bearbeitet das
+  Ziel einen Clip.
 
 ## Was die App dafür noch braucht
 

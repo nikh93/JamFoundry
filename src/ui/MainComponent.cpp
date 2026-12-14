@@ -2012,6 +2012,11 @@ void MainComponent::toggleChainBlock(const juce::String& id)
         refreshBlockEditor();
         namEnabled.setToggleState(! sound.namBypassed, juce::dontSendNotification);
         irEnabled.setToggleState(! sound.irBypassed, juce::dontSendNotification);
+        // captureSoundState() reads these switches: keep them in step, or saving drops the change.
+        wahEnabled.setToggleState(! sound.autoWahBypassed, juce::dontSendNotification);
+        chorusEnabled.setToggleState(! sound.chorusBypassed, juce::dontSendNotification);
+        delayEnabled.setToggleState(! sound.delayBypassed, juce::dontSendNotification);
+        reverbEnabled.setToggleState(! sound.reverbBypassed, juce::dontSendNotification);
     }
     refreshBlockEditor();
     updateChainStrip();
@@ -2323,6 +2328,7 @@ void MainComponent::showShortcuts()
         shortcutWindow = std::make_unique<ShortcutWindow>(*commandManager.getKeyMappings());
     shortcutWindow->setVisible(true);
     shortcutWindow->toFront(true);
+    tutorial::post("window.opened:shortcuts");
 }
 
 void MainComponent::followMouseWithWah()

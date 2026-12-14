@@ -31,6 +31,7 @@ public:
 
     /** The selected track (index), -1 if none. */
     [[nodiscard]] int selectedTrackIndex() const noexcept { return timeline.selectedTrack(); }
+    [[nodiscard]] int selectedClipCount() const noexcept { return timeline.selectedClipCount(); }
     /** The zoom of the timeline in pixels per second (for tutorials). */
     [[nodiscard]] double timelineZoom() const { return controller.state().sampleRate / juce::jmax(1.0e-6, timeline.samplesPerPixel()); }
 

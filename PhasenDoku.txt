@@ -300,3 +300,12 @@ Phase 85 abgeschlossen – Tutorials aus Nutzersicht überarbeitet
 - Texte: Rundgang (zurück ins RIG), Pedalboard (A/B mit echter Änderung, Reihenfolge zurückstellen), Plugins (Mac-Ordner und Gatekeeper), Band, Mischen (Solo wieder aus), Üben, MIDI (Orgel-Register).
 - Grenzen: Die Mac-Hinweise zu Installern sind allgemein gehalten; Hinweise zu A1/A2, A6 und A7 sind noch nicht umgesetzt.
 - Geprüft unter Linux: Build, alle Tests, Dateiprüfung aller Tutorials und automatischer Durchlauf der acht geänderten ohne Fehler. Nicht geprüft: Windows-Build, ein echter Mac, der Speicherdialog von Hand.
+
+Phase 86 abgeschlossen – Weiterführende Tutorials
+- Neues Kapitel „Weiterführend“ am Ende der Tutorial-Liste mit sechs Tutorials: Signalwege neben der Kette, Feinschliff (Kompressor, Graphic EQ, NAM-Pedal, Modulation), Jam-Tracks nach Maß, Schneller arbeiten, Projekte verwalten, Leistung sparen (Einfrieren, In Audio umwandeln).
+- Jedes hat fünf Ziele und ein Extra, mit Tipps, Vorführung und Handbuch-Abschnitt; drei spielen in einer Kopie von „Abendlicht“, eines im leeren Projekt, zwei im eigenen Projekt mit schlichtem Sound.
+- Für die Vorführungen kennt der Katalog (Revision 6) neue Stellen: OUT der Kette, Verbindungen, Vorgaben der Effekte, Graphic EQ, Pedal-Fenster, Bausteine des Jam-Track-Dialogs, Clip-Menü, Spurname, Tastenkürzel-Übersicht.
+- Behoben: Ein- und Ausschalten von Auto-Wah, Chorus, Delay oder Hall über die Leuchte in der Kette ging beim Speichern von Sound und Projekt verloren und machte das Projekt nicht ungesichert.
+- Grenze: „Signalwege“ braucht ValhallaSupermassive oder Dragonfly Hall Reverb; ein Instrumentwechsel lässt sich nicht rückgängig machen, deshalb übt „Leistung sparen“ das Auftauen an einem Clip.
+- Geprüft unter Linux: Build, alle Tests, jedes neue Tutorial mit --tutorial-verify (Signalwege mit Dragonfly statt Valhalla), Pedalboard, Mischen und alle Katalog-Anker erneut.
+- Nicht geprüft: Windows- und Mac-Build, Signalwege mit ValhallaSupermassive, die Tutorials mit echter Maus und Gitarre, Übungsprojekte über --tutorial-build-projects neu erzeugt (kopiert aus mischen und export).

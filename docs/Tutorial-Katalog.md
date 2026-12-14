@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **4** (Feld `catalog` einer Datei).
+Katalog-Revision: **6** (Feld `catalog` einer Datei).
 
 ## Anker
 
@@ -71,13 +71,13 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `chain.addSide` | – | RIG | „+“ der unteren Reihe neben der Kette. Nur sichtbar, wenn neben der Kette schon ein Block steht. |
 | `chain.plugin` | `name`: Text | RIG | Ein VST3-Block in der Kette oder daneben (Klick öffnet sein Fenster). Nur sichtbar, wenn ein Plugin dieses Namens in der Kette oder daneben steht. |
 | `rig.ampKnob` | `knob`: input, bass, mid, treble, output | RIG, Amp-Karte | Ein Regler der Amp-Karte: INPUT, BASS, MID, TREBLE, OUTPUT. |
-| `rig.drive` | `control`: type, drive, tone, level, mix | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „drive“. |
-| `rig.compressor` | `control`: threshold, ratio, attack, release, knee, makeup, mix, beforeAmp | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „compressor“. |
-| `rig.wah` | `control`: position, heel, toe, q, mix, mouse | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „wah“. |
-| `rig.autoWah` | `control`: sens, attack, release, min, max, q, mix | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „autoWah“. |
-| `rig.chorus` | `control`: rate, depth, delay, feedback, mix | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „chorus“. |
-| `rig.delay` | `control`: time, feedback, mix, lowCut, highCut | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „delay“. |
-| `rig.reverb` | `control`: size, decay, damping, preDelay, mix, lowCut, highCut | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „reverb“. |
+| `rig.drive` | `control`: type, drive, tone, level, mix, preset | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „drive“. |
+| `rig.compressor` | `control`: threshold, ratio, attack, release, knee, makeup, mix, beforeAmp, preset | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „compressor“. |
+| `rig.wah` | `control`: position, heel, toe, q, mix, mouse, preset | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „wah“. |
+| `rig.autoWah` | `control`: sens, attack, release, min, max, q, mix, preset | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „autoWah“. |
+| `rig.chorus` | `control`: rate, depth, delay, feedback, mix, preset | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „chorus“. |
+| `rig.delay` | `control`: time, feedback, mix, lowCut, highCut, preset | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „delay“. |
+| `rig.reverb` | `control`: size, decay, damping, preDelay, mix, lowCut, highCut, preset | RIG, Block-Editor | Ein Regler oder Schalter im Editor des Blocks „reverb“. |
 | `rig.pitch` | `control`: semitones, mix | RIG, Block-Editor | Ein Schieberegler im Editor des PITCH-Blocks: Halbtöne oder Mix. |
 | `rig.pitchQuick` | `interval`: -24, -12, -7, -5, +5, +7, +12 | RIG, Block-Editor | Ein Schnellwahl-Knopf im Editor des PITCH-Blocks (stellt die Halbtöne ein, schaltet nicht ein). |
 | `rig.soundSelector` | – | RIG, Sound-Leiste | Auswahl der Sounds: eigene Sounds und Werks-Sounds (komplette Rigs). Wählen lädt. |
@@ -193,6 +193,17 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `organ.drawbars` | – | Fenster Orgel | Zugriegel der vollen Registrierung. |
 | `organ.softDrawbars` | – | Fenster Orgel | Zugriegel der leisen Registrierung. |
 | `organ.rotary` | – | Fenster Orgel | Leslie (Rotor). |
+| `chain.end` | `end`: input, output | RIG | IN oder OUT der Signalkette: Klick öffnet sein Menü (OUT: Pegel der Kette in den Ausgang, Verbindungen). |
+| `connections.level` | – | Fenster Verbindungen | Pegel der ersten Audio-Verbindung im Fenster „Verbindungen und Pegel“ (dB, −60 = aus; „set“ mit dB-Wert). Nur sichtbar, wenn das Fenster „Verbindungen und Pegel …“ eines Blocks offen ist (Rechtsklick auf den Block). |
+| `rig.geq` | `control`: preset, 31, 63, 125, 250, 500, 1k, 2k, 4k, 8k, 16k | RIG, Block-Editor | Im Editor des GRAPHIC EQ: die Vorgaben (preset) oder der Schieber eines Bandes (dB, „set“ mit dB-Wert). |
+| `pedal.model` | – | Fenster NAM-Pedal | Auswahl des Pedal-Modells (mitgelieferte und importierte Captures). |
+| `pedal.on` | – | Fenster NAM-Pedal | Schalter ON des NAM-Pedals. |
+| `menu.project.saveAll` | – | Menü Projekt | Eintrag „Projekt mit allen Dateien speichern unter …“. |
+| `track.name` | `track`: Spurauswahl | ARRANGEMENT, Spurkopf | Name der Spur im Spurkopf: Klick wählt die Spur (für ihr Kontextmenü und Tastenkürzel), Doppelklick benennt um. |
+| `app.shortcuts` | – | Kopfzeile | Knopf Tastenkürzel (Übersicht aller Befehle, frei belegbar; auch F1). |
+| `jamtrack.scopeChoice` | `scope`: chords, chordsDrums, all | Fenster Jam-Track | Ein Knopf des Umfangs: Nur Akkorde, Akkorde + Schlagzeug, Ganze Band bzw. Alle Flächen. |
+| `jamtrack.block` | `block`: chords, drums, bass, guitars, organ, pad, subBass, shimmer, space | Fenster Jam-Track | Der Schalter eines Bausteins (Akkordfolge würfeln, Schlagzeug, E-Bass, Rhythmusgitarren, Orgel, Pad, Sub-Bass, Shimmer, Raum). Nur sichtbar, wenn der Baustein zum gewählten Stil gehört (Rock-Band: E-Bass, Rhythmusgitarren, Orgel; Sphärisch: Pad, Sub-Bass, Shimmer, Raum). |
+| `jamtrack.more` | `block`: chords, drums, bass, guitars, organ, pad, subBass, shimmer, space | Fenster Jam-Track | Knopf „Anpassen“ eines Bausteins: klappt seine Einstellungen auf (jamtrack.option). Nur sichtbar, wenn der Baustein zum gewählten Stil gehört und Einstellungen hat. |
 
 ## Abfragen
 
@@ -292,6 +303,13 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `track.drumFillEvery` | number | `track`: Spurauswahl; `name`: Text | Fill eines Abschnitts im Drum-Arrangement: alle n Takte; 0 = nur im letzten Takt, −1 = kein Fill; nichts ohne den Abschnitt. |
 | `track.patterns` | text | `track`: Spurauswahl | Kennzeichen der Pattern einer Drum-Spur (Schläge, Länge, Swing): ändert sich mit jedem gesetzten Schlag. |
 | `track.humanise` | boolean | `track`: Spurauswahl | Die Drum-Spur spielt „Menschlich“ (kleine Schwankungen in Zeit und Stärke). |
+| `rig.side` | number | – | Anzahl der Blöcke neben der Kette (untere Reihe: Plugins, Instrumente, MIDI-Werkzeuge). |
+| `rig.link` | boolean | `from`: Text; `to`: Text | Es gibt eine zusätzliche Audio-Verbindung (Kurve) von einem Block zu einem anderen; nichts, wenn es einen der beiden nicht gibt. |
+| `rig.chainLevel` | number | – | Pegel der Kette in den Ausgang in dB (0 = normal, −60 = aus: nur die Verbindungen sind zu hören). |
+| `rig.routing` | text | – | Kennzeichen der Signalwege: Blöcke neben der Kette, alle Verbindungen mit ihrem Pegel, Pegel der Kette. Ändert sich mit jeder Verbindung und jedem Pegel. |
+| `clips.selected` | number | – | Anzahl der ausgewählten Clips im Arrangement. |
+| `track.clipProps` | text | `track`: Spurauswahl | Kennzeichen der Clip-Eigenschaften der Spur (Gain, Transponieren, Time-Stretch jedes Clips): ändert sich mit jeder Änderung in den Clip-Eigenschaften. |
+| `tracks.frozen` | number | – | Anzahl der eingefrorenen Spuren (spielen eine fertige Datei statt Instrument und Effekten). |
 
 ## Aktionen
 
@@ -301,12 +319,13 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `openWindow` | `window`: jamTrack, progressionEditor, drumArrangement, drumMachine, trackFx, pianoRoll, organ | Fenster im Arrangement öffnen (Spur-FX: ausgewählte Audiospur, sonst erste Audiospur, sonst ausgewählte Spur – für eine bestimmte Spur besser auf ihr FX klicken; Piano-Roll: erster MIDI-Clip der ausgewählten bzw. ersten MIDI-Spur; Orgel: ausgewählte bzw. erste MIDI-Spur mit Orgel). |
 | `closeWindow` | `window`: jamTrack, progressionEditor, drumArrangement, drumMachine, trackFx, pianoRoll, organ, settings | Fenster schließen (settings: die Einstellungen mit der Plugin-Verwaltung). |
 | `openBlock` | `block`: pitch, compressor, wah, drive, pedal, amp, ir, ampEq, geq, autoWah, chorus, delay, reverb | Regler eines Kettenblocks öffnen (wechselt ins RIG). |
-| `openMenu` | `menu`: addTrack, export, project, trackHeader | Menü öffnen, wenn noch keines offen ist (trackHeader: Kontextmenü der ausgewählten Spur, sonst der ersten; eine Spur wählt man mit einem Klick auf ihren Spurkopf). |
+| `openMenu` | `menu`: addTrack, export, project, trackHeader, clip | Menü öffnen, wenn noch keines offen ist (trackHeader: Kontextmenü der ausgewählten Spur, sonst der ersten; eine Spur wählt man mit einem Klick auf ihren Spurkopf). |
 | `openPluginManager` | – | Plugin-Verwaltung öffnen (Einstellungen, Seite Plugins). |
 | `showExtras` | – | Den Ordner mit den Beigaben des Tutorials (Feld „extras“) im Dateimanager zeigen; nur in einer Datei mit Beigaben. Bei --tutorial-verify und --tutorial-preview werden sie nur bereitgestellt. |
 | `showWholeSong` | – | Das ganze Projekt in die Spurfläche einpassen (wie die Lupe „Alles zeigen“; ändert nur die Ansicht). |
 | `showOnlyAmpsWithConfigurations` | – | Die Amp-Auswahl im RIG bietet nur Amps mit mehreren Konfigurationen an (und den gewählten), damit ein Ziel „andere Konfiguration“ mit jedem Amp lösbar ist. Gilt bis zum Ende des Tutorials. |
 | `hideLibraryLikeExtras` | – | Blendet Einträge der Bibliothek (Listen und Auswahlfelder im RIG) aus, deren Datei einer Beigabe des Tutorials gleicht, bis der Nutzer diese Datei importiert: Dann kommt der Eintrag wieder, statt dass ein zweiter entsteht. Gilt bis zum Ende des Tutorials; nur in einer Datei mit Beigaben. |
+| `openChainMenu` | `block`: Text | Das Kontextmenü eines Blocks der Signalkette öffnen, wie ein Rechtsklick (wechselt ins RIG). |
 
 ## Ereignisse
 
@@ -316,7 +335,7 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `sound.ab` | – | A/B gewechselt. |
 | `rig.parameter` | – | Ein Regler im Block-Editor wurde geändert. |
 | `freeLoop` | – | Die freie Aufnahme hat ihren Loop geschlossen. |
-| `window.opened` | `window`: trackFx, pianoRoll, jamTrack, progressionEditor, drumArrangement, drumMachine, organ | Ein Fenster wurde geöffnet. |
+| `window.opened` | `window`: trackFx, pianoRoll, jamTrack, progressionEditor, drumArrangement, drumMachine, organ, shortcuts | Ein Fenster wurde geöffnet. |
 | `export.done` | `export`: mix, stems, track, midi | Ein Export ist fertig geschrieben. |
 | `rig.blockParameter` | `block`: pitch, compressor, wah, drive, pedal, amp, ampEq, ir, geq, autoWah, chorus, delay, reverb | Ein Regler eines eingebauten Blocks wurde mit der Maus verändert (Block-Editor oder Amp-Karte). |
 | `rig.blockMoved` | – | Ein Block wurde an eine andere Stelle der Kette gezogen. |
@@ -335,3 +354,5 @@ Katalog-Revision: **4** (Feld `catalog` einer Datei).
 | `project.saved` | – | Das Projekt wurde gespeichert (auch unter neuem Namen). |
 | `project.savedAs` | – | Das Projekt wurde unter einem neuen Namen gespeichert. |
 | `import.done` | – | Ein Import ist fertig: die Datei liegt als Clip im Projekt. |
+| `rig.pluginParameter` | `name`: Text | Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins. |
+| `project.opened` | – | Ein Projekt wurde über „Projekt öffnen …“ geöffnet. |
