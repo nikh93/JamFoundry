@@ -45,7 +45,7 @@ public:
     {
         if (bypass.isFullyBypassed())
             return;
-        const auto channels = juce::jmin<size_t>(2, block.getNumChannels());
+        const auto channels = std::min<size_t>(2, block.getNumChannels());
         positionSmoothed.setTargetValue(position.load(std::memory_order_relaxed));
         for (size_t i = 0; i < block.getNumSamples(); ++i)
         {

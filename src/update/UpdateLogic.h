@@ -56,16 +56,18 @@ enum class InstallKind
     windowsPortable,  ///< portable ZIP: copy the new files over the folder
     linuxAppImage,    ///< replace the AppImage file
     linuxPortable,    ///< tar.gz folder: copy the new files over the folder
+    macApp,           ///< JamFoundry.app: put the bundle from the -macos.zip in its place
     unmanaged         ///< a system install or a folder without write access: only the release page
 };
 
 struct InstallFacts
 {
     bool windows = false;
+    bool mac = false;            ///< running from a macOS app bundle
     juce::String appImage;      ///< $APPIMAGE when running from an AppImage
     bool hasUninstaller = false; ///< unins000.exe next to the exe
-    bool hasResources = false;   ///< a resources folder next to the exe
-    bool writable = false;       ///< the folder (or the AppImage's folder) can be written
+    bool hasResources = false;   ///< a resources folder next to the exe (macOS: in the bundle)
+    bool writable = false;       ///< the folder (or the AppImage's folder, or the bundle and its folder) can be written
 };
 
 InstallKind detectInstallKind(const InstallFacts& facts);
@@ -103,6 +105,16 @@ juce::String linuxCopyScript(int processId, const juce::File& package, const juc
 juce::String appImageScript(int processId, const juce::File& download, const juce::File& appImage,
                             const juce::File& log, const juce::File& result);
 
+/** sh script (macOS app bundle): waits for the app to quit, puts `newBundle` in place of
+    `appBundle` (the old one is kept until the copy is complete and comes back if it fails),
+    clears the download quarantine and opens the app again. */
+juce::String macAppScript(int processId, const juce::File& newBundle, const juce::File& appBundle,
+                          const juce::File& log, const juce::File& result);
+
 /** The folder of an unpacked release archive that holds `exeName` (the archive's top folder). */
 juce::File findPackageRoot(const juce::File& unpacked, const juce::String& exeName);
+
+/** The JamFoundry.app inside an unpacked macOS archive (top level or one folder down) whose
+    Contents/Resources holds the resources, or an empty File. */
+juce::File findAppBundle(const juce::File& unpacked);
 } // namespace update

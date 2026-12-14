@@ -250,6 +250,16 @@ public:
                 break;
             }
         mainWindow = std::make_unique<MainWindow>(getApplicationName());
+       #if JUCE_MAC
+        // The app menu next to the Apple menu: the settings, where a Mac user looks for them.
+        juce::PopupMenu appMenu;
+        appMenu.addItem(juce::PopupMenu::Item(juce::String::fromUTF8("Einstellungen …")).setAction([this]
+        {
+            if (auto* c = mainWindow != nullptr ? dynamic_cast<MainComponent*>(mainWindow->getContentComponent()) : nullptr)
+                c->openSettings();
+        }));
+        juce::MenuBarModel::setMacMainMenu(&macMenu, &appMenu);
+       #endif
         if (args.size() == 1 && args[0].endsWithIgnoreCase(".tonproj"))
             if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
                 c->openProject(juce::File::getCurrentWorkingDirectory().getChildFile(args[0]));
@@ -381,8 +391,31 @@ public:
         }
     }
 
-    void shutdown() override { mainWindow.reset(); }
+    void shutdown() override
+    {
+       #if JUCE_MAC
+        juce::MenuBarModel::setMacMainMenu(nullptr);
+       #endif
+        mainWindow.reset();
+    }
     void systemRequestedQuit() override { quit(); }
+
+    /** macOS hands a project opened in the Finder (double click, "Open With") to the running app. */
+    void anotherInstanceStarted(const juce::String& commandLine) override
+    {
+        // Also how macOS delivers files opened in the Finder while the app runs.
+        const auto path = commandLine.unquoted().trim();
+        if (! juce::File::isAbsolutePath(path))
+            return;
+        const juce::File file(path);
+        if (auto* c = mainWindow != nullptr ? dynamic_cast<MainComponent*>(mainWindow->getContentComponent()) : nullptr)
+        {
+            if (file.hasFileExtension(".tonproj"))
+                c->openProject(file);
+            else if (tutorial::isTutorialFile(file) || tutorial::isTutorialPackage(file))
+                c->importTutorials({ file });
+        }
+    }
 
 private:
     class MainWindow final : public juce::DocumentWindow
@@ -417,6 +450,17 @@ private:
     };
 
     std::unique_ptr<MainWindow> mainWindow;
+
+   #if JUCE_MAC
+    /** No menus of its own: JamFoundry has its menus in the window; this carries the app menu's items. */
+    struct MacMenu final : juce::MenuBarModel
+    {
+        juce::StringArray getMenuBarNames() override { return {}; }
+        juce::PopupMenu getMenuForIndex(int, const juce::String&) override { return {}; }
+        void menuItemSelected(int, int) override {}
+    };
+    MacMenu macMenu;
+   #endif
 };
 
 START_JUCE_APPLICATION(JamFoundryApplication)

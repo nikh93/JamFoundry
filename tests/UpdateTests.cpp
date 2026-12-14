@@ -31,6 +31,10 @@ const char* releaseJson = R"([
         "browser_download_url": "https://github.com/nikh93/JamFoundry/releases/download/v0.5.1/JamFoundry-v0.5.1-x86_64.AppImage" },
       { "name": "JamFoundry-v0.5.1-linux-x86_64.tar.gz", "size": 205000000,
         "browser_download_url": "https://github.com/nikh93/JamFoundry/releases/download/v0.5.1/JamFoundry-v0.5.1-linux-x86_64.tar.gz" },
+      { "name": "JamFoundry-v0.5.1-macos.dmg", "size": 215000000,
+        "browser_download_url": "https://github.com/nikh93/JamFoundry/releases/download/v0.5.1/JamFoundry-v0.5.1-macos.dmg" },
+      { "name": "JamFoundry-v0.5.1-macos.zip", "size": 214000000,
+        "browser_download_url": "https://github.com/nikh93/JamFoundry/releases/download/v0.5.1/JamFoundry-v0.5.1-macos.zip" },
       { "name": "evil.exe", "size": 1, "browser_download_url": "http://example.com/evil.exe" } ] },
   { "tag_name": "v0.5.0", "name": "JamFoundry v0.5.0", "draft": false, "prerelease": false, "published_at": "2026-12-01T09:30:00Z",
     "body": "Faster scans.", "assets": [] },
@@ -104,7 +108,7 @@ public:
             expectEquals(releases[0].tag, juce::String("v0.5.1"));
             expectEquals(releases[1].tag, juce::String("v0.5.0"));
             expectEquals(releases[2].tag, juce::String("v0.4.0"));
-            expectEquals(static_cast<int>(releases[0].assets.size()), 4, "plain http links are dropped");
+            expectEquals(static_cast<int>(releases[0].assets.size()), 6, "plain http links are dropped");
             expectEquals(releases[0].assets[0].sha256, juce::String("abcdef0123"));
             expect(releases[0].assets[1].sha256.isEmpty());
             expectEquals(releases[0].assets[0].size, static_cast<juce::int64>(190000000));
@@ -144,6 +148,14 @@ public:
             facts = {};
             facts.writable = true;
             expect(detectInstallKind(facts) == InstallKind::unmanaged, "a build or system install without resources next to it");
+            facts = {};
+            facts.mac = true;
+            facts.writable = true;
+            expect(detectInstallKind(facts) == InstallKind::unmanaged, "a macOS build outside an app bundle");
+            facts.hasResources = true;
+            expect(detectInstallKind(facts) == InstallKind::macApp);
+            facts.writable = false;
+            expect(detectInstallKind(facts) == InstallKind::unmanaged, "a bundle in a folder the user cannot write");
         }
 
         beginTest("The download that fits the installation");
@@ -153,6 +165,7 @@ public:
             expectEquals(assetFor(release, InstallKind::windowsPortable)->name, juce::String("JamFoundry-v0.5.1-win64.zip"));
             expectEquals(assetFor(release, InstallKind::linuxAppImage)->name, juce::String("JamFoundry-v0.5.1-x86_64.AppImage"));
             expectEquals(assetFor(release, InstallKind::linuxPortable)->name, juce::String("JamFoundry-v0.5.1-linux-x86_64.tar.gz"));
+            expectEquals(assetFor(release, InstallKind::macApp)->name, juce::String("JamFoundry-v0.5.1-macos.zip"), "the ZIP, not the DMG");
             expect(assetFor(release, InstallKind::unmanaged) == nullptr);
             expect(assetFor(releases[1], InstallKind::windowsInstaller) == nullptr);
         }
@@ -208,6 +221,32 @@ public:
             const auto copy = windowsCopyScript(7, dir.getSiblingFile("package"), dir, "JamFoundry.exe", log, log.getSiblingFile("result.txt"));
             expect(copy.contains("& robocopy") && copy.contains("/E /R:30 /W:1") && ! copy.contains("/MIR") && ! copy.contains("/PURGE"),
                    "robocopy adds and replaces, never deletes");
+        }
+
+        beginTest("macOS bundle update: the old bundle stays until the new one is in place");
+        {
+            const juce::File apps(juce::File::getSeparatorString() + "Applications");
+            const auto app = apps.getChildFile("JamFoundry.app");
+            const auto script = macAppScript(99, juce::File(juce::File::getSeparatorString() + "tmp" + juce::File::getSeparatorString() + "it's")
+                                                     .getChildFile("JamFoundry.app"),
+                                             app, apps.getChildFile("update.log"), apps.getChildFile("result.txt"));
+            expect(script.contains("kill -0 $pid"), "waits without /proc, which macOS does not have");
+            expect(script.contains("it'\\''s"), "quotes are escaped for sh");
+            const auto moved = script.indexOf("mv '" + app.getFullPathName() + "' '" + app.getFullPathName() + ".update-old'");
+            const auto copied = script.indexOf("ditto ");
+            const auto removed = script.indexOf("rm -rf '" + app.getFullPathName() + ".update-old'\n    xattr");
+            expect(moved > 0 && copied > moved && removed > copied, "old bundle aside, new one copied, only then the old one deleted");
+            expect(script.contains("mv '" + app.getFullPathName() + ".update-old' '" + app.getFullPathName() + "'"), "a failed copy brings the old bundle back");
+            expect(script.trimEnd().endsWith("open '" + app.getFullPathName() + "'"), "the app is opened again in any case");
+
+            const juce::TemporaryFile temp;
+            const auto root = temp.getFile();
+            root.getChildFile("JamFoundry").getChildFile("JamFoundry.app").getChildFile("Contents").getChildFile("MacOS").createDirectory();
+            expect(findAppBundle(root) == juce::File(), "a bundle without resources is not the app");
+            const auto bundle = root.getChildFile("JamFoundry").getChildFile("JamFoundry.app");
+            bundle.getChildFile("Contents").getChildFile("Resources").getChildFile("resources").createDirectory();
+            expect(findAppBundle(root) == bundle);
+            root.deleteRecursively();
         }
 
         beginTest("The package folder inside an archive");

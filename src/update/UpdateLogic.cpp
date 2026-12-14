@@ -191,6 +191,8 @@ InstallKind detectInstallKind(const InstallFacts& facts)
             return InstallKind::windowsInstaller;
         return facts.hasResources && facts.writable ? InstallKind::windowsPortable : InstallKind::unmanaged;
     }
+    if (facts.mac)
+        return facts.hasResources && facts.writable ? InstallKind::macApp : InstallKind::unmanaged;
     if (facts.appImage.isNotEmpty())
         return facts.writable ? InstallKind::linuxAppImage : InstallKind::unmanaged;
     return facts.hasResources && facts.writable ? InstallKind::linuxPortable : InstallKind::unmanaged;
@@ -205,6 +207,7 @@ const Asset* assetFor(const Release& release, InstallKind kind)
         case InstallKind::windowsPortable: suffix = "-win64.zip"; break;
         case InstallKind::linuxAppImage: suffix = "x86_64.AppImage"; break;
         case InstallKind::linuxPortable: suffix = "linux-x86_64.tar.gz"; break;
+        case InstallKind::macApp: suffix = "-macos.zip"; break;
         case InstallKind::unmanaged: return nullptr;
     }
     for (const auto& asset : release.assets)
@@ -344,6 +347,56 @@ juce::String appImageScript(int processId, const juce::File& download, const juc
                + "; else rm -f " + part + "; echo failed > " + shQuote(result.getFullPathName()) + "; fi");
     script.add("exec " + shQuote(appImage.getFullPathName()));
     return script.joinIntoString("\n") + "\n";
+}
+
+juce::String macAppScript(int processId, const juce::File& newBundle, const juce::File& appBundle,
+                          const juce::File& log, const juce::File& result)
+{
+    const auto app = shQuote(appBundle.getFullPathName());
+    const auto old = shQuote(appBundle.getFullPathName() + ".update-old");
+    const auto ok = "echo ok > " + shQuote(result.getFullPathName());
+    const auto failed = "echo failed > " + shQuote(result.getFullPathName());
+    return juce::StringArray {
+        "#!/bin/sh",
+        "# JamFoundry update: waits for the app to quit, puts the new bundle in place and opens it again.",
+        "exec >>" + shQuote(log.getFullPathName()) + " 2>&1",
+        "pid=" + juce::String(processId),
+        "i=0",
+        "while kill -0 $pid 2>/dev/null && [ $i -lt 600 ]; do sleep 0.2; i=$((i+1)); done",
+        "rm -rf " + old,
+        // The old bundle stays aside until the new one is complete; a failed copy brings it back.
+        "if mv " + app + " " + old + "; then",
+        "  if ditto " + shQuote(newBundle.getFullPathName()) + " " + app + "; then",
+        "    rm -rf " + old,
+        "    xattr -dr com.apple.quarantine " + app + " 2>/dev/null",
+        "    " + ok,
+        "  else",
+        "    rm -rf " + app,
+        "    mv " + old + " " + app,
+        "    " + failed,
+        "  fi",
+        "else",
+        "  " + failed,
+        "fi",
+        "open " + app,
+    }.joinIntoString("\n") + "\n";
+}
+
+juce::File findAppBundle(const juce::File& unpacked)
+{
+    const auto isBundle = [](const juce::File& folder)
+    {
+        return folder.hasFileExtension("app") && folder.getChildFile("Contents").getChildFile("Resources").getChildFile("resources").isDirectory();
+    };
+    for (const auto& child : unpacked.findChildFiles(juce::File::findDirectories, false))
+    {
+        if (isBundle(child))
+            return child;
+        for (const auto& grandChild : child.findChildFiles(juce::File::findDirectories, false))
+            if (isBundle(grandChild))
+                return grandChild;
+    }
+    return {};
 }
 
 juce::File findPackageRoot(const juce::File& unpacked, const juce::String& exeName)

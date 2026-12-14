@@ -141,6 +141,37 @@ public:
             expectEquals(linux[0].candidates[0].type, juce::String("ALSA"));
         }
 
+        beginTest("macOS: one Core Audio list, built-in halves paired, software devices last");
+        {
+            const DriverDevices coreAudio { "CoreAudio",
+                                            { "MacBook Pro Speakers", "BlackHole 2ch", "Scarlett 2i2 USB", "AirPods Pro" },
+                                            { "MacBook Pro Microphone", "BlackHole 2ch", "Scarlett 2i2 USB", "AirPods Pro" }, 0, 0 };
+            const auto mac = groupInterfaces({ coreAudio });
+            expectEquals(static_cast<int>(mac.size()), 4);
+            const auto named = [&mac](const juce::String& name) -> const Interface*
+            {
+                for (const auto& entry : mac)
+                    if (entry.name == name)
+                        return &entry;
+                return nullptr;
+            };
+            const auto* builtIn = named("MacBook Pro Speakers");
+            expect(builtIn != nullptr && builtIn->candidates[0].input == "MacBook Pro Microphone", "speakers record through the built-in microphone");
+            expect(builtIn->systemDefault);
+            const auto* scarlett = named("Scarlett 2i2 USB");
+            expect(scarlett != nullptr && scarlett->candidates[0].input == "Scarlett 2i2 USB" && scarlett->vendor.found());
+            expect(looksVirtual("BlackHole 2ch") && looksVirtual("Aggregate Device") && ! looksVirtual("Scarlett 2i2 USB"));
+            expect(named("AirPods Pro")->bluetooth);
+            expectEquals(mac[static_cast<size_t>(preferredIndex(mac))].name, juce::String("Scarlett 2i2 USB"));
+            expectEquals(driverLabel("CoreAudio"), juce::String("Core Audio"));
+            expect(driverPriority().contains("CoreAudio"));
+
+            // Without an interface the built-in sound wins over the software device.
+            const auto laptop = groupInterfaces({ { "CoreAudio", { "BlackHole 2ch", "MacBook Air Speakers" },
+                                                    { "BlackHole 2ch", "MacBook Air Microphone" }, 1, 1 } });
+            expectEquals(laptop[static_cast<size_t>(preferredIndex(laptop))].name, juce::String("MacBook Air Speakers"));
+        }
+
         beginTest("Buffer sizes to try: 64 to 256, largest first, at most four");
         {
             const auto many = bufferSizesToTry({ 32, 64, 96, 128, 192, 256, 512, 1024 });

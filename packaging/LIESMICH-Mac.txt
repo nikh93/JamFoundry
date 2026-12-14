@@ -1,0 +1,84 @@
+JamFoundry auf dem Mac
+======================
+
+Installieren
+------------
+DMG oeffnen und "JamFoundry" in den Ordner "Programme" ziehen. Laeuft ab
+macOS 11 (Big Sur) auf Apple Silicon (M1 und neuer) und auf Intel-Macs.
+
+Erster Start
+------------
+JamFoundry ist nicht bei Apple notarisiert. Beim ersten Start meldet macOS
+deshalb, der Entwickler koenne nicht ueberprueft werden. So laesst es sich
+trotzdem oeffnen (nur einmal noetig):
+  1. JamFoundry starten und die Meldung mit "Fertig" schliessen.
+  2. Systemeinstellungen > Datenschutz & Sicherheit, ganz nach unten:
+     bei "JamFoundry wurde blockiert" auf "Dennoch oeffnen" klicken.
+  3. Noch einmal bestaetigen (Passwort oder Touch ID).
+Alternativ im Terminal:
+  xattr -dr com.apple.quarantine /Applications/JamFoundry.app
+
+Mikrofon-Freigabe
+-----------------
+Beim ersten Start fragt macOS, ob JamFoundry auf das Mikrofon zugreifen
+darf. Das ist der Audioeingang deines Interfaces: mit "Erlauben"
+bestaetigen, sonst kommt keine Gitarre an. Nachtraeglich unter
+Systemeinstellungen > Datenschutz & Sicherheit > Mikrofon.
+Weil die App nicht signiert ist, fragt macOS nach jedem Update erneut.
+
+Audio
+-----
+macOS hat einen Treiber fuer alles (Core Audio). Die meisten Interfaces
+laufen ohne eigenen Treiber; manche (z. B. von MOTU, RME, Universal Audio)
+bringen einen mit - dann den aktuellen vom Hersteller installieren.
+Der Einrichtungsassistent misst die Puffergroessen und waehlt die schnellste
+stabile. Tipps:
+  - Eingang und Ausgang am selben Interface, kein Aggregat-Geraet.
+  - Abtastrate im Programm "Audio-MIDI-Setup" auf 48 kHz.
+  - Bluetooth-Kopfhoerer (AirPods) sind zum Spielen zu langsam.
+
+Plugins
+-------
+Mitgeliefert (in der App unter Contents/PlugIns): Ton Tuner, BYOD,
+Dragonfly Reverb (Hall, Room, Plate, Early Reflections) und TONE3000
+(offizielles NAM-Plugin), jeweils als Mac-Version. Gesucht wird ausserdem in
+/Library/Audio/Plug-Ins/VST3 und ~/Library/Audio/Plug-Ins/VST3.
+Valhalla Supermassive gibt es kostenlos fuer den Mac bei
+https://valhalladsp.com/shop/reverb/valhalla-supermassive/ - nach der
+Installation in der Plugin-Verwaltung "Alle neu suchen". Ohne Supermassive
+nimmt der "Atmo-Hall" der Begleitung Dragonfly Hall.
+JamFoundry laedt VST3-Plugins; reine Audio-Unit-Plugins (AU) werden nicht
+angezeigt.
+
+Ton Tuner fuer Logic Pro und GarageBand: "Ton Tuner.component" aus dem DMG
+nach ~/Library/Audio/Plug-Ins/Components kopieren.
+
+Projekte, NAM-Modelle, IRs und Presets sind zwischen Windows, Linux und Mac
+austauschbar. Plugins findet JamFoundry auch dann wieder, wenn sie auf dem
+anderen Rechner in einem anderen Ordner lagen - vorausgesetzt, das gleiche
+Plugin ist hier installiert.
+
+FFmpeg
+------
+MP3, AAC, M4A, ALAC und CAF oeffnet JamFoundry auf dem Mac selbst. Fuer
+Audio aus Videos, Opus, WMA und den Export nach MP3/AAC braucht es FFmpeg:
+  brew install ffmpeg
+(https://brew.sh). JamFoundry findet es dann von selbst.
+
+Daten
+-----
+Einstellungen und Log:  ~/Library/Application Support/JamFoundry
+Modelle und Projekte:   ~/Documents/JamFoundry
+
+Updates
+-------
+Einstellungen > Updates sucht nach einer neuen Version und installiert sie:
+Die App wird ersetzt und startet neu. Dazu muss der Ordner, in dem
+JamFoundry liegt (z. B. "Programme"), beschreibbar sein. Eigene Plugins
+gehoeren nach ~/Library/Audio/Plug-Ins/VST3, nicht in die App - beim Update
+wird die App als Ganzes ersetzt.
+
+Selbst bauen
+------------
+Wer den Quellcode selbst bauen will: tools/mac/build.sh im Repository
+(braucht die Xcode Command Line Tools, CMake und Ninja).

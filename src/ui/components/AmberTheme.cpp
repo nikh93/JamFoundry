@@ -188,6 +188,23 @@ juce::Typeface::Ptr StudioLookAndFeel::getTypefaceForFont(const juce::Font& font
         resolved.setTypefaceName("Consolas");
         return juce::Font::getDefaultTypefaceForFont(resolved);
     }
+   #elif JUCE_MAC
+    // JUCE's default on macOS is plain Helvetica; Helvetica Neue is the calmer face of the
+    // same family and present on every Mac (the system's own SF font cannot be named).
+    if (font.getTypefaceName() == juce::Font::getDefaultSansSerifFontName())
+    {
+        auto resolved = font;
+        resolved.setTypefaceName("Helvetica Neue");
+        if (font.getTypefaceStyle() == "Bold")
+            resolved.setTypefaceStyle("Medium");
+        return juce::Font::getDefaultTypefaceForFont(resolved);
+    }
+    if (font.getTypefaceName() == juce::Font::getDefaultMonospacedFontName())
+    {
+        auto resolved = font;
+        resolved.setTypefaceName("Menlo");
+        return juce::Font::getDefaultTypefaceForFont(resolved);
+    }
    #endif
     return LookAndFeel_V4::getTypefaceForFont(font);
 }

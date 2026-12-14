@@ -1,5 +1,6 @@
 #include "Vst3Slot.h"
 
+#include "PluginCatalog.h"
 #include "diagnostics/CrashHandler.h"
 
 #include <algorithm>
@@ -391,6 +392,8 @@ juce::Result Vst3Slot::restoreState(const juce::ValueTree& tree)
     juce::PluginDescription desc;
     if (xml == nullptr || !desc.loadFromXml(*xml) || !tree.hasProperty("stateBase64"))
         return juce::Result::fail("Invalid plugin description/state");
+    // A preset or project from another computer or system names the plugin where it lay there.
+    desc = PluginCatalog::locate(desc);
     juce::MemoryBlock state;
     const auto encoded = tree["stateBase64"].toString();
     // An empty state is a freshly added plugin with its default settings.

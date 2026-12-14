@@ -1,0 +1,138 @@
+name: macOS release
+
+# Builds "JamFoundry" for macOS as one app for Apple Silicon and Intel, runs the unit
+# tests, checks that every bundled plugin loads, takes pictures of the views and packages
+# a DMG (for people) and a ZIP (for the in-app update). The app is signed ad hoc, not
+# notarized: see packaging/LIESMICH-Mac.txt for the first start.
+# Tags (or a manual run) attach both files to the GitHub release, which the Windows
+# workflow creates if it does not exist yet. Branch pushes keep them as workflow artifacts,
+# so changes on main and on agent branches (claude/..., codex/...) are checked on a Mac.
+on:
+  push:
+    tags: ['v*']
+    branches: ['main', 'claude/**', 'codex/**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)build and publish
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    # The current Apple Silicon image; fixed versions are retired by GitHub after a while.
+    runs-on: macos-latest
+    timeout-minutes: 150
+    env:
+      TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || format('build-{0}', github.run_number) }}
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          submodules: recursive
+
+      - name: Tools
+        run: brew install ninja
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DJAMFOUNDRY_DEV_PLUGINS=OFF
+
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build --target JamFoundry JamFoundryTests TonTuner_VST3 TonTuner_AU --parallel 2>&1 | tee build.log || {
+            grep -E 'error' build.log | head -15 | sed 's/^/::error title=Build::/'
+            exit 1
+          }
+          echo "::notice title=Architectures::$(lipo -archs build/JamFoundry_artefacts/Release/JamFoundry.app/Contents/MacOS/JamFoundry)"
+
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          build/JamFoundryTests_artefacts/Release/JamFoundryTests | tee tests.log
+          echo "::notice title=Unit tests (macOS)::$(grep 'test sections' tests.log | tail -1)"
+          grep '^!!! ' tests.log | head -20 | sed 's/^/::error title=Test failure::/' || true
+
+      - name: Bundle
+        run: tools/mac/bundle.sh build Release dist
+
+      - name: Bundled plugins load
+        run: |
+          # Every plugin in the app is scanned in its own process, as the app does it.
+          app=dist/JamFoundry.app
+          failed=0
+          for bundle in "$app"/Contents/PlugIns/*.vst3; do
+            out="$RUNNER_TEMP/scan-$(basename "$bundle" .vst3).xml"
+            "$app/Contents/MacOS/JamFoundry" --scan-vst3-all "$bundle" "$out" > /dev/null 2>&1 || true
+            if grep -q '<PLUGIN ' "$out" 2>/dev/null; then
+              echo "ok: $(basename "$bundle")"
+            else
+              echo "::error title=Plugin does not load::$(basename "$bundle")"
+              failed=1
+            fi
+          done
+          exit $failed
+
+      - name: Pictures of the views and the setup assistant
+        continue-on-error: true
+        run: |
+          # The previews write real settings; on the runner that does not matter.
+          app=dist/JamFoundry.app/Contents/MacOS/JamFoundry
+          mkdir -p previews/design previews/setup
+          # macOS has no timeout(1): perl's alarm ends a preview that hangs after five minutes.
+          limit() { perl -e 'alarm shift; exec @ARGV' 300 "$@"; }
+          limit "$app" "--design-preview=$GITHUB_WORKSPACE/previews/design" || echo "::warning title=Design preview::did not finish"
+          limit "$app" "--setup-preview=$GITHUB_WORKSPACE/previews/setup" || echo "::warning title=Setup preview::did not finish"
+          echo "::notice title=Previews::$(find previews -name '*.png' | wc -l | tr -d ' ') pictures"
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JamFoundry-macos-previews
+          path: previews
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: DMG and ZIP
+        run: |
+          set -euo pipefail
+          # ZIP for the in-app update (ditto keeps the bundle's links and signatures).
+          zip="JamFoundry-$TAG-macos.zip"
+          ditto -c -k --keepParent dist/JamFoundry.app "$zip"
+          # DMG: the app, a link to "Programme", the read-me and the tuner as an Audio Unit.
+          stage="$RUNNER_TEMP/dmg"
+          mkdir -p "$stage"
+          ditto dist/JamFoundry.app "$stage/JamFoundry.app"
+          ln -s /Applications "$stage/Programme"
+          cp packaging/LIESMICH-Mac.txt "$stage/LIESMICH.txt"
+          [ -d "dist/Ton Tuner.component" ] && ditto "dist/Ton Tuner.component" "$stage/Ton Tuner.component"
+          dmg="JamFoundry-$TAG-macos.dmg"
+          hdiutil create -volname "JamFoundry" -srcfolder "$stage" -ov -format UDZO "$dmg"
+          echo "DMG=$dmg" >> "$GITHUB_ENV"
+          echo "ZIP=$zip" >> "$GITHUB_ENV"
+          echo "::notice title=macOS::$dmg ($(du -h "$dmg" | cut -f1)), $zip ($(du -h "$zip" | cut -f1))"
+
+      - name: Keep DMG and ZIP as artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: JamFoundry-macos
+          path: |
+            ${{ env.DMG }}
+            ${{ env.ZIP }}
+          retention-days: 14
+
+      - name: Attach to the release
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        run: |
+          # The Windows workflow creates the release when it does not exist; wait for it.
+          for attempt in $(seq 1 90); do
+            gh release view "$TAG" > /dev/null 2>&1 && break
+            sleep 30
+          done
+          gh release upload "$TAG" "$DMG" "$ZIP" --clobber

@@ -51,7 +51,7 @@ public:
 
     void process(juce::dsp::AudioBlock<float> block) noexcept
     {
-        const auto channels = static_cast<int>(juce::jmin<size_t>(2, block.getNumChannels()));
+        const auto channels = static_cast<int>(std::min<size_t>(2, block.getNumChannels()));
         if (channels == 0 || bypass.isFullyBypassed())
         {
             meter.store(0.0f, std::memory_order_relaxed);

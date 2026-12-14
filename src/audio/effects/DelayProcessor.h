@@ -11,7 +11,7 @@ public:
     {
         sampleRate = spec.sampleRate;
         size = (int) std::ceil(sampleRate * 2.1) + 2;
-        line.setSize((int) juce::jmin<size_t>(2, spec.numChannels), size, false, false, true);
+        line.setSize((int) std::min<size_t>(2, spec.numChannels), size, false, false, true);
 
         // The smooth read-position glide prevents discontinuities in the wet path
         // when the user changes the delay time.
@@ -42,7 +42,7 @@ public:
 
     void process(juce::dsp::AudioBlock<float> block) noexcept
     {
-        const auto channels = (int) juce::jmin<size_t>(2, block.getNumChannels());
+        const auto channels = (int) std::min<size_t>(2, block.getNumChannels());
         if (channels == 0 || size == 0)
             return;
 

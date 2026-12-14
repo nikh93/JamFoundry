@@ -8,6 +8,10 @@
 
 namespace nam::ui
 {
+#if JUCE_MAC
+namespace mac { void useDarkAppearance(void* nativeView); } // WindowChrome_mac.mm
+#endif
+
 void useDarkTitleBar(juce::Component& window)
 {
    #if JUCE_WINDOWS
@@ -24,6 +28,9 @@ void useDarkTitleBar(juce::Component& window)
     if (IsWindowVisible(handle))
         SetWindowPos(handle, nullptr, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+   #elif JUCE_MAC
+    auto* peer = window.getPeer();
+    mac::useDarkAppearance(peer != nullptr ? peer->getNativeHandle() : nullptr);
    #else
     juce::ignoreUnused(window);
    #endif

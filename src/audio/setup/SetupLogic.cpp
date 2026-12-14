@@ -9,6 +9,7 @@ namespace
 {
 constexpr auto asio = "ASIO";
 constexpr auto wasapiShared = "Windows Audio";
+constexpr auto coreAudio = "CoreAudio";
 
 bool containsAny(const juce::String& text, std::initializer_list<const char*> words)
 {
@@ -88,7 +89,7 @@ void sortByPriority(std::vector<Candidate>& candidates)
 
 juce::StringArray driverPriority()
 {
-    return { asio, "Windows Audio (Exclusive Mode)", "Windows Audio (Low Latency Mode)", wasapiShared, "JACK", "ALSA" };
+    return { asio, "Windows Audio (Exclusive Mode)", "Windows Audio (Low Latency Mode)", wasapiShared, coreAudio, "JACK", "ALSA" };
 }
 
 juce::String driverLabel(const juce::String& type)
@@ -96,6 +97,7 @@ juce::String driverLabel(const juce::String& type)
     if (type == "Windows Audio (Exclusive Mode)") return "WASAPI Exklusiv";
     if (type == "Windows Audio (Low Latency Mode)") return "WASAPI Low Latency";
     if (type == wasapiShared) return "WASAPI";
+    if (type == coreAudio) return "Core Audio";
     return type;
 }
 
@@ -110,6 +112,14 @@ KnownInterface knownInterface(const juce::String& deviceName)
     // "iRig HD X", also as "iRig HDX" or inside a WASAPI endpoint name; not the HD or HD 2.
     const auto compact = deviceName.toLowerCase().removeCharacters(" -_");
     return compact.contains("irighdx") ? KnownInterface::irigHdX : KnownInterface::generic;
+}
+
+bool looksVirtual(const juce::String& deviceName)
+{
+    // Software devices of other programs (macOS above all): they carry no guitar.
+    return containsAny(deviceName, { "BlackHole", "Soundflower", "Loopback Audio", "ZoomAudioDevice", "Microsoft Teams", "Teams Audio",
+                                     "Krisp", "Aggregate", "Aggregat", "Multi-Output", "Mehrfachausgang", "VB-Cable", "CABLE Input",
+                                     "CABLE Output" });
 }
 
 bool looksLikeBluetooth(const juce::String& deviceName)
@@ -254,8 +264,14 @@ std::vector<Interface> groupInterfaces(const std::vector<DriverDevices>& drivers
                 target->name = output;
                 target->bluetooth = looksLikeBluetooth(output);
             }
-            const auto input = driver.inputs.contains(output) ? output
-                : driver.inputs.isEmpty() ? juce::String() : driver.inputs[juce::jlimit(0, driver.inputs.size() - 1, driver.defaultInput)];
+            auto input = driver.inputs.contains(output) ? output : juce::String();
+            // Core Audio lists the halves of built-in sound apart: "MacBook Pro Speakers" plays,
+            // "MacBook Pro Microphone" records.
+            if (input.isEmpty() && driver.type == coreAudio)
+                for (const auto& name : driver.inputs)
+                    if (shareHardware(name, output) && ! looksVirtual(name)) { input = name; break; }
+            if (input.isEmpty() && ! driver.inputs.isEmpty())
+                input = driver.inputs[juce::jlimit(0, driver.inputs.size() - 1, driver.defaultInput)];
             target->hasInput = target->hasInput && input.isNotEmpty();
             target->systemDefault = target->systemDefault || driver.outputs.indexOf(output) == driver.defaultOutput;
             target->candidates.push_back({ driver.type, output, input, false });
@@ -320,7 +336,7 @@ int preferredIndex(const std::vector<Interface>& interfaces)
     const auto score = [](const Interface& i)
     {
         return (i.ownAsio ? 100 : 0) + (i.vendor.found() ? 40 : 0) + (i.name.containsIgnoreCase("USB") ? 20 : 0)
-             + (i.hasInput ? 10 : 0) + (i.systemDefault ? 5 : 0) - (i.bluetooth ? 200 : 0);
+             + (i.hasInput ? 10 : 0) + (i.systemDefault ? 5 : 0) - (i.bluetooth ? 200 : 0) - (looksVirtual(i.name) ? 150 : 0);
     };
     int best = -1;
     for (int index = 0; index < static_cast<int>(interfaces.size()); ++index)

@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.24)
 
+# macOS: the oldest supported system; must be set before project(). The architectures default to
+# the building Mac's own; the release passes -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" (universal).
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS JamFoundry runs on")
+
 project(JamFoundry VERSION 0.4.3 LANGUAGES C CXX)
 
 # Keep the standalone application portable: embed the MSVC runtime instead of
@@ -13,8 +17,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if (NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    message(FATAL_ERROR "JamFoundry targets Windows 10/11 and Linux.")
+if (NOT WIN32 AND NOT APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "JamFoundry targets Windows 10/11, macOS 11+ and Linux.")
 endif()
 
 add_subdirectory(third_party/JUCE)
@@ -118,6 +122,13 @@ juce_add_gui_app(JamFoundry
     # HTTPS for the update check and the amp pictures on Linux. libcurl is loaded only when it is needed
     # (JUCE_LOAD_CURL_SYMBOLS_LAZILY), so the app still starts without it.
     NEEDS_CURL TRUE
+    # macOS: without this entry the system hands the app silence instead of the guitar input.
+    # macOS: .tonproj files open with JamFoundry from the Finder.
+    DOCUMENT_EXTENSIONS tonproj
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "JamFoundry braucht den Audioeingang, um deine Gitarre zu hören und aufzunehmen."
+    # macOS: copyright line in "About" and Finder; the app follows the system's dark mode.
+    PLIST_TO_MERGE "<plist><dict><key>NSHumanReadableCopyright</key><string>JamFoundry (GPL-3.0)</string><key>LSApplicationCategoryType</key><string>public.app-category.music</string></dict></plist>"
 )
 
 target_sources(JamFoundry PRIVATE
@@ -233,6 +244,7 @@ target_sources(JamFoundry PRIVATE
     src/ui/components/HeaderControls.cpp
     src/ui/components/HeaderControls.h
     src/ui/components/WindowChrome.cpp
+    $<$<PLATFORM_ID:Darwin>:src/ui/components/WindowChrome_mac.mm>
     src/ui/components/RotaryParameterControl.cpp
     src/ui/components/RotaryParameterControl.h
     src/ui/components/AudioMeter.cpp
@@ -350,6 +362,11 @@ elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_options(JamFoundry PRIVATE "LINKER:--as-needed")
 endif()
 
+# macOS also builds an Audio Unit, the only format Logic Pro and GarageBand load.
+set(TONTUNER_FORMATS VST3)
+if (APPLE)
+    list(APPEND TONTUNER_FORMATS AU)
+endif()
 # "Ton Tuner": the tuner as a VST3 plugin, shipped next to the app (and usable in other hosts).
 juce_add_plugin(TonTuner
     PRODUCT_NAME "Ton Tuner"
@@ -357,7 +374,8 @@ juce_add_plugin(TonTuner
     BUNDLE_ID de.jamfoundry.tontuner
     PLUGIN_MANUFACTURER_CODE Tona
     PLUGIN_CODE TTun
-    FORMATS VST3
+    FORMATS ${TONTUNER_FORMATS}
+    AU_MAIN_TYPE kAudioUnitType_Effect
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -398,7 +416,11 @@ if (JAMFOUNDRY_DEV_PLUGINS)
     else()
         set(copyFolder copy_directory)
     endif()
-    set(devPlugins "${CMAKE_CURRENT_BINARY_DIR}/JamFoundry_artefacts/$<CONFIG>/plugins")
+    if (APPLE) # the app looks into its bundle (AppPaths::bundledPluginFolders)
+        set(devPlugins "${CMAKE_CURRENT_BINARY_DIR}/JamFoundry_artefacts/$<CONFIG>/JamFoundry.app/Contents/PlugIns")
+    else()
+        set(devPlugins "${CMAKE_CURRENT_BINARY_DIR}/JamFoundry_artefacts/$<CONFIG>/plugins")
+    endif()
     set(devPluginCopies
         COMMAND ${CMAKE_COMMAND} -E make_directory "${devPlugins}"
         COMMAND ${CMAKE_COMMAND} -E ${copyFolder} "${CMAKE_CURRENT_BINARY_DIR}/TonTuner_artefacts/$<CONFIG>/VST3/Ton Tuner.vst3" "${devPlugins}/Ton Tuner.vst3"
@@ -545,6 +567,7 @@ if (MSVC)
 endif()
 install(TARGETS JamFoundry
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    BUNDLE DESTINATION . # macOS: the .app; tools/mac/bundle.sh fills it for release
 )
 install(DIRECTORY resources/
     DESTINATION ${CMAKE_INSTALL_DATADIR}/JamFoundry/resources

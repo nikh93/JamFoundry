@@ -21,6 +21,9 @@ juce::String driverLabel(const juce::String& type);
 /** ASIO4ALL, FlexASIO and other wrappers that are not written for one interface. */
 bool isGenericAsio(const juce::String& driverName);
 
+/** Software devices of other programs (BlackHole, Zoom, Teams, aggregate devices): never the first choice. */
+bool looksVirtual(const juce::String& deviceName);
+
 /** Wireless outputs add 100 ms and more, whatever the driver. */
 bool looksLikeBluetooth(const juce::String& deviceName);
 /** Interfaces whose controls the assistant explains for the cable measurement. */

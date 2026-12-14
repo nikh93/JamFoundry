@@ -1,6 +1,6 @@
 # JamFoundry
 
-Gitarren-App für Windows und Linux: NAM-Amps, IRs, Effekte, VST3, Mehrspur-Arrangement mit
+Gitarren-App für Windows, macOS und Linux: NAM-Amps, IRs, Effekte, VST3, Mehrspur-Arrangement mit
 Drums, MIDI und Jam-Tracks. C++20, JUCE, CMake. Oberfläche und `PhasenDoku.txt` deutsch; Code,
 Commits und README englisch.
 
@@ -27,6 +27,17 @@ Commits und README englisch.
   schreibt `<autor>.<id>.tutorial.zip`, `--tutorial-import="<Paket>"` installiert in den echten Tutorial-Ordner.
 - Diese Schalter schreiben die **echten Einstellungen** in `%APPDATA%\JamFoundry` neu: Ordner
   vorher sichern, danach zurückspielen.
+
+## macOS
+
+- Auf einem Mac: `tools/mac/build.sh` baut, testet und legt `dist/JamFoundry.app` mit Ressourcen
+  und Plugins an (`--universal`, `--no-tests`, `--no-plugins`). Einstellungen liegen dort in
+  `~/Library/Application Support/JamFoundry`.
+- Ohne Mac: `.github/workflows/release-macos.yml` läuft bei jedem Push auf `claude/**` und baut,
+  testet, prüft das Laden der Plugins und legt Bilder der Ansichten als Artefakt ab. Mac-Code
+  so prüfen (`gh api repos/{owner}/{repo}/actions/runs?branch=…`).
+- Plattformpfade (Ressourcen, Plugins, Daten) nur über `src/config/AppPaths.h`; im Bundle liegen
+  Ressourcen in `Contents/Resources`, Plugins in `Contents/PlugIns`.
 
 ## Wo was liegt
 

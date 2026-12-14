@@ -2,7 +2,7 @@
 
 # JamFoundry
 
-A guitar amp modeler and multitrack recorder for Windows 10/11 and Linux: play live through
+A guitar amp modeler and multitrack recorder for Windows 10/11, macOS 11+ and Linux: play live through
 [Neural Amp Modeler](https://www.neuralampmodeler.com/) captures, cabinet IRs,
 effects and VST3 plugins, and record, edit and mix whole songs in an
 arrangement view. The interface is in German.
@@ -106,7 +106,7 @@ The installer is not code-signed: at the SmartScreen warning choose *More info* 
 
 **Updates:** *Settings → Updates* asks GitHub for a newer release when the page is opened, lists
 the changes since the installed version and installs it with one click: the app downloads the
-file for the way it was installed (installer, portable ZIP, AppImage or tar.gz), checks its
+file for the way it was installed (installer, portable ZIP, AppImage, tar.gz or macOS app), checks its
 SHA-256 digest, quits normally and lets a small helper put the new version in place and start it
 again. Settings, projects, the model folder, presets and plugins live outside the program folder
 and stay as they are.
@@ -116,6 +116,13 @@ executable and start it. Audio runs through ALSA or JACK (PipeWire works). BYOD,
 Reverb and TONE3000 ship as Linux plugins; Valhalla Supermassive and other Windows VST3 plugins run through
 the bundled [yabridge](https://github.com/robbert-vdh/yabridge) once Wine (Staging) is installed.
 See [packaging/LIESMICH-Linux.txt](packaging/LIESMICH-Linux.txt).
+
+**macOS 11+ (Apple Silicon and Intel):** download `JamFoundry-<version>-macos.dmg` and drag the
+app into *Applications*. It is signed ad hoc but not notarized: on the first start macOS refuses
+it once; open it via *System Settings → Privacy & Security → Open Anyway*, and allow the
+microphone (the interface's input). Audio runs through Core Audio. Ton Tuner, BYOD, Dragonfly
+Reverb and TONE3000 ship as Mac plugins inside the app; Valhalla Supermassive is a free download
+from Valhalla. See [packaging/LIESMICH-Mac.txt](packaging/LIESMICH-Mac.txt).
 
 ## Quick start
 
@@ -172,6 +179,17 @@ cmake --build build
 libcurl is only needed for its headers: the app opens it at run time, for the update check and
 the amp pictures.
 
+On macOS 11 or newer (Xcode Command Line Tools, `brew install cmake ninja`):
+
+```sh
+tools/mac/build.sh              # build, test, bundle dist/JamFoundry.app with resources and plugins
+tools/mac/build.sh --universal  # Apple Silicon and Intel in one app, as the release
+```
+
+`tools/mac/bundle.sh` turns a build into the finished app (resources in `Contents/Resources`,
+plugins in `Contents/PlugIns`, ad-hoc signature); `tools/mac/fetch-plugins.sh` downloads the Mac
+builds of the bundled third-party plugins.
+
 Amp pictures need no key for amps with a known TONE3000 page (all bundled ones that have a
 picture there). Searching TONE3000 for other models goes through its API and needs an app key from
 a TONE3000 account: configure with `-DJAMFOUNDRY_TONE3000_CLIENT_ID=<publishable key>` or set the
@@ -182,11 +200,15 @@ it builds with MSVC, runs the tests and packs the portable ZIP and the Inno Setu
 ([packaging/installer](packaging/installer)) as workflow artifacts. Publishing a GitHub release
 for a tag such as `v0.2.0` attaches both to the release.
 [.github/workflows/release-linux.yml](.github/workflows/release-linux.yml) does the same for Linux
-(AppImage and tar.gz, with BYOD, Dragonfly, TONE3000, yabridge and Supermassive).
+(AppImage and tar.gz, with BYOD, Dragonfly, TONE3000, yabridge and Supermassive), and
+[.github/workflows/release-macos.yml](.github/workflows/release-macos.yml) for macOS (universal DMG
+and ZIP, with the Mac plugins; it also checks that every bundled plugin loads and keeps pictures of
+the views). The macOS workflow also runs on pull requests and on `claude/` and `codex/` branches,
+so changes made without a Mac are built and tested on one.
 The in-app update reads the release notes (`packaging/release-notes-<tag>.md`): it shows the
 section under a heading such as `## New in 0.5.0`, or the whole text when there is none, and it
 finds the downloads by their names (`-setup.exe`, `-win64.zip`, `x86_64.AppImage`,
-`linux-x86_64.tar.gz`), so keep those suffixes.
+`linux-x86_64.tar.gz`, `-macos.zip`), so keep those suffixes.
 
 ## Licences
 

@@ -2,6 +2,8 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <functional>
+
 /** The VST3 plugins the app knows: where it looks for them, what the last scan
     found or could not load, and which plugins the user hid from the menus.
     The scan itself runs each plugin file in a child process ("--scan-vst3-all"),
@@ -31,6 +33,17 @@ public:
     [[nodiscard]] static ScanResult scan(const juce::StringArray& files);
     /** Takes a scan result: the scanned files' old entries and failures are replaced. */
     void merge(const juce::StringArray& scannedFiles, const ScanResult&);
+
+    /** A saved plugin whose file is not where it was saved - a project or preset from another
+        computer or another system (C:\...\X.vst3 on a Mac): the same plugin among `known`, found by
+        its VST3 class id, else by name and maker. The saved description when its file exists or
+        nothing matches (the slot then reports the missing plugin as before). */
+    [[nodiscard]] static juce::PluginDescription locate(const juce::PluginDescription& saved,
+                                                        const juce::Array<juce::PluginDescription>& known);
+    /** The same against the plugins the running app knows (see setKnownPlugins). Message thread. */
+    [[nodiscard]] static juce::PluginDescription locate(const juce::PluginDescription& saved);
+    /** Set by the app: where locate() finds the known plugins. Message thread; empty to forget. */
+    static void setKnownPlugins(std::function<juce::Array<juce::PluginDescription>()>);
 
     /** Forgets an imported file or user folder (and the plugins found there). */
     void removeFile(const juce::String& file);
