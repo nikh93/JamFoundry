@@ -300,3 +300,11 @@ Phase 85 abgeschlossen – Tutorials aus Nutzersicht überarbeitet
 - Texte: Rundgang (zurück ins RIG), Pedalboard (A/B mit echter Änderung, Reihenfolge zurückstellen), Plugins (Mac-Ordner und Gatekeeper), Band, Mischen (Solo wieder aus), Üben, MIDI (Orgel-Register).
 - Grenzen: Die Mac-Hinweise zu Installern sind allgemein gehalten; Hinweise zu A1/A2, A6 und A7 sind noch nicht umgesetzt.
 - Geprüft unter Linux: Build, alle Tests, Dateiprüfung aller Tutorials und automatischer Durchlauf der acht geänderten ohne Fehler. Nicht geprüft: Windows-Build, ein echter Mac, der Speicherdialog von Hand.
+
+Phase 85 abgeschlossen – Tutorial „Zerre und Raum: BYOD und Dragonfly“
+- Neues Tutorial im Kapitel „Dein Sound“ (nach „Dein Pedalboard“): BYOD einsetzen, ein Preset wählen, vor den Amp ziehen; einen Dragonfly-Raum (Hall, Room, Plate, Early Reflections) hinter den Amp setzen und einstellen; alles als eigenen Sound speichern. Extra: Early Reflections und Hall hintereinander.
+- Kommt ohne Download aus; fehlt BYOD oder Dragonfly, entfallen nur die Ziele dazu.
+- Neu für alle Tutorials (Katalog 5): Die App erkennt, wenn im eigenen Fenster eines Plugins der Kette etwas verstellt wird (Regler, Preset, Aufbau); die ersten Augenblicke nach dem Öffnen zählen nicht.
+- Grenzen: Das Ziehen vor den Amp gilt auch bei jedem anderen verschobenen Block (wie im Pedalboard-Tutorial). Ob jedes Plugin Preset-Wechsel meldet, hängt vom Plugin ab; ein gedrehter Regler zählt immer.
+- Geprüft unter Linux: Build, alle Tests, Schema und Katalog neu erzeugt, automatischer Durchlauf aller Ziele mit den echten Linux-Fassungen von BYOD und Dragonfly ohne Fehler.
+- Nicht geprüft: die Erkennung durch echte Klicks im Plugin-Fenster (der Durchlauf meldet das Ereignis selbst), Windows und Mac, Durchspielen durch einen Menschen.
