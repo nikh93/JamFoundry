@@ -594,7 +594,7 @@ private:
     {
         if (window != nullptr)
             if (auto* peer = window->getPeer(); peer != nullptr)
-                if (const auto frame = peer->getFrameSizeIfPresent(); frame.has_value())
+                if (const auto frame = peer->getFrameSizeIfPresent())
                     return *frame;
         return { 32, 0, 0, 0 }; // not on screen yet: room for a title bar
     }
