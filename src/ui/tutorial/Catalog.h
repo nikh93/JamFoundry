@@ -68,7 +68,7 @@ class Catalog
 {
 public:
     /** Grows by one with every addition (files name the revision they need, "catalog"). */
-    static constexpr int revision = 6;
+    static constexpr int revision = 7;
 
     static const Catalog& instance();
 
@@ -100,6 +100,8 @@ private:
     void addRevision5();
     /** Revision 6: what the further tutorials need (signal paths, effects, jam track, editing, projects, freezing). */
     void addRevision6();
+    /** Revision 7: the key display above the tracks (modal jamming). */
+    void addRevision7();
     std::vector<AnchorSpec> anchorSpecs;
     std::vector<QuerySpec> querySpecs;
     std::vector<ActionSpec> actionSpecs;

@@ -302,6 +302,7 @@ target_sources(JamFoundry PRIVATE
     src/ui/arrangement/LoopBar.cpp
     src/ui/arrangement/LoopBar.h
     src/ui/arrangement/ChordTrackBar.cpp
+    src/ui/arrangement/KeyTipDisplay.cpp
     src/ui/arrangement/ChordTrackBar.h
     src/ui/arrangement/ChordProgressionEditor.cpp
     src/ui/arrangement/ChordProgressionEditor.h

@@ -335,3 +335,19 @@ Phase 89 abgeschlossen – Valhalla Supermassive nicht mehr mitgeliefert
 - Wer eine ältere Version installiert hatte, behält dort das alte Supermassive; es wird weiter gefunden.
 - Geprüft unter Linux: Build und alle Tests (neuer Test für die Erkennung), Dateiprüfung der geänderten Tutorials.
 - Nicht geprüft: die Leiste unter Windows und auf einem echten Mac (Browser, Installation, „Neu suchen“), Windows-Installer und Release-Pakete ohne Supermassive.
+
+Phase 90 abgeschlossen – Pentatonik-Tipp zu den Kirchentonarten
+- Im Akkordfolgen-Editor steht unter Grundton und Tonart ein Tipp: welche Moll-Pentatonik dieselben Töne hat (die parallele Moll-Tonart der zugrunde liegenden Dur-Tonleiter) und in welchem Bund ihr Grundton auf der tiefen E-Saite liegt, z. B. D Dorisch → A-Moll-Pentatonik, 5. Bund.
+- Derselbe Tipp erscheint in „Jam-Track erstellen“ unter der Akkordfolge, passend zur gewürfelten Tonart.
+- Bei Ionisch und Äolisch zeigt er die bekannte Moll-Pentatonik; bei Harmonisch und Melodisch Moll gibt es keinen Tipp, weil der Pentatonik deren große Septime fehlt.
+- Grenze: nur die Lage auf der tiefen E-Saite, keine Griffbilder.
+- Geprüft unter Linux: Build, alle Unit-Tests, das erweiterte Arrangement-Szenario (E2E) und die Bilder beider Fenster. Nicht geprüft: Windows- und Mac-Build (macht die CI).
+
+Phase 91 abgeschlossen – Tonart-Anzeige über den Spuren und Tutorial „Modal jammen“
+- In der Werkzeugleiste über den Spuren steht immer die Tonart an der Abspielposition mit dem Pentatonik-Tipp, z. B. „D Dorisch · A-Moll-Pentatonik im 5. Bund“.
+- Läuft der Song in einen Teil mit anderer Tonart, wechselt die Anzeige und leuchtet dreimal auf; beim Springen oder Bearbeiten im Stillstand wechselt sie ohne Aufleuchten.
+- Ein Klick auf die Anzeige öffnet den Akkordfolgen-Editor; dessen Bibliothek beginnt jetzt in der Tonart der Stelle, an der er geöffnet wird.
+- Neues Tutorial im Kapitel „Weiterführend“: „Modal jammen“ mit Jam-Tracks in D Dorisch, A Mixolydisch und E Phrygisch, dem Lesen des Bund-Tipps und einem Refrain, der die Tonart wechselt.
+- Die Tonart kommt aus den Songteilen (Jam-Track, Übernehmen aus der Bibliothek); getippte Teile ohne Tonart übernehmen die des Teils davor. In sehr schmalen Fenstern ist die Anzeige ausgeblendet.
+- Geprüft unter Linux: Build, alle Unit-Tests, Dateiprüfung aller Tutorials, alle Katalog-Anker, das neue Tutorial mit --tutorial-verify, die E2E-Szenarien „modal“ (neu) und „arrangement“.
+- Nicht geprüft: Windows- und Mac-Build (macht die CI), das Tutorial mit echter Maus und Gitarre.

@@ -1,0 +1,136 @@
+{
+  "name": "modal",
+  "description": "Tonart-Anzeige über den Spuren: Jam-Track in D Dorisch mit Pentatonik-Tipp, Refrain im Akkordfolgen-Editor auf D Mixolydisch, beim Abspielen wechselt die Anzeige.",
+  "steps": [
+    {
+      "tool": "navigate",
+      "args": { "action": "view:arrangement" }
+    },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "arrangement.keyTip", "window": 0 },
+      "expect": { "windows.0.controls.0.text": { "contains": "noch keine" } },
+      "note": "ohne Songteile nennt die Anzeige keine Tonart"
+    },
+    {
+      "tool": "navigate",
+      "args": { "action": "open:jamTrack" },
+      "expect": { "windows": { "len": 2 } }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.scopeChoice/chordsDrums" } }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.more/chords" } }
+    },
+    {
+      "tool": "set_value",
+      "args": { "target": { "anchor": "jamtrack.option/tonic" }, "value": "D" }
+    },
+    {
+      "tool": "set_value",
+      "args": { "target": { "anchor": "jamtrack.option/scale" }, "value": "Dorisch" }
+    },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "Tipp zur Tonleiter", "window": 1 },
+      "expect": { "windows.0.controls.0.text": { "contains": "A-Moll-Pentatonik" } },
+      "note": "der Tipp steht auch im Dialog unter der Vorschau"
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.generate" } }
+    },
+    {
+      "tool": "wait_for",
+      "args": { "window": "JamFoundry", "timeout_ms": 8000 }
+    },
+    {
+      "tool": "query",
+      "args": { "queries": [ { "id": "key.name" }, { "id": "key.mode" }, { "id": "song.keys" } ] },
+      "expect": { "results.0.value": "D Dorisch", "results.1.value": "dorian", "results.2.value": 1 }
+    },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "arrangement.keyTip", "window": 0 },
+      "expect": { "windows.0.controls.0.text": { "contains": "A-Moll-Pentatonik im 5. Bund" } }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "arrangement.keyTip" } },
+      "expect": { "windows": { "len": 2 } },
+      "note": "ein Klick auf die Anzeige öffnet den Akkordfolgen-Editor"
+    },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "progression.mode", "window": 1 },
+      "expect": { "windows.0.controls.0.text": "Dorisch" },
+      "note": "die Bibliothek beginnt in der Tonart des Songs"
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "progression.section/Refrain 1" } }
+    },
+    {
+      "tool": "set_value",
+      "args": { "target": { "anchor": "progression.mode" }, "value": "Mixolydisch" }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "progression.take" } }
+    },
+    {
+      "tool": "navigate",
+      "args": { "action": "close:progressionEditor" }
+    },
+    {
+      "tool": "query",
+      "args": { "queries": [ { "id": "song.keys" } ] },
+      "expect": { "results.0.value": 2 }
+    },
+    {
+      "tool": "navigate",
+      "args": { "action": "zoom:fit" }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "loopLane.section/Pre-Chorus" }, "count": 2 }
+    },
+    {
+      "tool": "query",
+      "args": { "queries": [ { "id": "transport.loop" } ] },
+      "expect": { "results.0.value": true }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "arrangement.play" } }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "arrangement.loop" } }
+    },
+    {
+      "sleep_ms": 9500
+    },
+    {
+      "tool": "query",
+      "args": { "queries": [ { "id": "transport.bar" }, { "id": "key.name" } ] },
+      "expect": { "results.0.value": { "gt": 17 }, "results.1.value": "D Mixolydisch" },
+      "note": "im Refrain zeigt die Anzeige die neue Tonart"
+    },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "arrangement.keyTip", "window": 0 },
+      "expect": { "windows.0.controls.0.text": { "contains": "E-Moll-Pentatonik im 12. Bund" } }
+    },
+    {
+      "screenshot": "key-change"
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "arrangement.stop" } }
+    }
+  ]
+}

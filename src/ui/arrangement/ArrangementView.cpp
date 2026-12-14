@@ -134,6 +134,12 @@ ArrangementView::ArrangementView(daw::ArrangementController& c) : controller(c)
     addAndMakeVisible(timeline);
     addAndMakeVisible(exportRange);
     addAndMakeVisible(chordBar);
+    addAndMakeVisible(keyTip);
+    keyTip.onClick = [this]
+    {
+        const auto bar = static_cast<int>(static_cast<double>(controller.engine().position()) / controller.grid().samplesPerBar());
+        openProgressionEditor(std::max(0, bar));
+    };
     addChildComponent(loopBar);
     timeline.onLoopCue = [this](TimelineComponent::LoopCue kind, int value) { loopBar.cue(kind, value); };
     controller.onFreeLoop = [this](int bars, double bpm) { loopBar.freeLoopFound(bars, bpm); tutorial::post("freeLoop"); };
@@ -369,7 +375,7 @@ void ArrangementView::configureTutorials()
         { "arrangement.export", &exportButton }, { "arrangement.project", &projectButton }, { "arrangement.timeline", &timeline },
         { "arrangement.chords", &chordBar }, { "arrangement.loopBar", &loopBar }, { "arrangement.exportRange", &exportRange },
         { "arrangement.zoomIn", &zoomIn }, { "arrangement.zoomOut", &zoomOut }, { "arrangement.zoomFit", &zoomFit },
-        { "arrangement.pointer", &pointerTool } };
+        { "arrangement.pointer", &pointerTool }, { "arrangement.keyTip", &keyTip } };
     for (const auto& [name, control] : controls)
         anchors.add(name, *control);
     anchors.addMenuItem("menu.trackHeader.drumArrangement", *this, text("Drum-Arrangement: Editor"));
@@ -862,6 +868,12 @@ void ArrangementView::timerCallback()
     position.setText(grid.formatPosition(engine.position()), juce::dontSendNotification);
     clock.setText(formatTime(engine.position(), grid.sampleRate), juce::dontSendNotification);
     updateTransportButtons();
+    // The key at the play position: lights up when the song plays into another key.
+    {
+        const auto bar = static_cast<double>(engine.position()) / juce::jmax(1.0, grid.samplesPerBar());
+        if (keyTip.show(daw::harmony::keyAtBar(controller.state().chordSections, bar), engine.isPlaying()))
+            tutorial::post("key.changed");
+    }
     // Tutorials hear of every start and stop, whichever way it came (button, key, menu).
     if (const auto playing = engine.isPlaying(); playing != tutorialSawPlaying)
     {
@@ -908,6 +920,7 @@ void ArrangementView::timerCallback()
         cancelExportButton.setVisible(exportRunning);
         importButton.setVisible(! exportRunning);
         exportButton.setVisible(! exportRunning);
+        resized(); // the key display makes room for the progress bar
     }
     if (exportRunning)
     {
@@ -1001,6 +1014,10 @@ void ArrangementView::resized()
     exportButton.setBounds(row.removeFromRight(96));
     row.removeFromRight(6);
     importButton.setBounds(row.removeFromRight(96));
+    // The key and its pentatonic fill the room between; while an export runs, its progress bar reaches into it.
+    const auto exporting = exportBar.isVisible();
+    keyTip.setBounds(row.withTrimmedRight(exporting ? 132 : 12).withWidth(juce::jmin(row.getWidth() - (exporting ? 132 : 12), 520)));
+    keyTip.setVisible(keyTip.getWidth() >= 180);
     cancelExportButton.setBounds(exportButton.getBounds());
     exportBar.setBounds(importButton.getBounds().withLeft(importButton.getX() - 120).reduced(0, 3));
 
