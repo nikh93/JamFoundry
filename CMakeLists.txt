@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.24)
 # the building Mac's own; the release passes -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" (universal).
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS JamFoundry runs on")
 
-project(JamFoundry VERSION 0.5.0 LANGUAGES C CXX)
+project(JamFoundry VERSION 0.5.1 LANGUAGES C CXX)
 
 # Keep the standalone application portable: embed the MSVC runtime instead of
 # requiring the Visual C++ Redistributable on the target machine. Third-party
