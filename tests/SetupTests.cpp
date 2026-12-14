@@ -170,6 +170,25 @@ public:
             const auto laptop = groupInterfaces({ { "CoreAudio", { "BlackHole 2ch", "MacBook Air Speakers" },
                                                     { "BlackHole 2ch", "MacBook Air Microphone" }, 1, 1 } });
             expectEquals(laptop[static_cast<size_t>(preferredIndex(laptop))].name, juce::String("MacBook Air Speakers"));
+
+            // An aggregate device joins the interface's input with headphones elsewhere: its own entry, marked,
+            // recording through itself; the interface alone stays the recommendation.
+            const auto joined = groupInterfaces({ { "CoreAudio", { "Scarlett 2i2 USB", "USB-C Kopfhoerer", juce::String("Aggregat-Geraet") },
+                                                    { "Scarlett 2i2 USB", juce::String("Aggregat-Geraet") }, 1, 0 } });
+            const Interface* aggregate = nullptr;
+            for (const auto& entry : joined)
+                if (entry.aggregate)
+                    aggregate = &entry;
+            expect(aggregate != nullptr && aggregate->name == juce::String("Aggregat-Geraet") && aggregate->candidates[0].input == juce::String("Aggregat-Geraet"));
+            expect(looksAggregate("Aggregate Device") && ! looksAggregate("Scarlett 2i2 USB"));
+            expectEquals(joined[static_cast<size_t>(preferredIndex(joined))].name, juce::String("Scarlett 2i2 USB"));
+
+            // The headphones are the last pair of an aggregate; one channel or none stays as it is.
+            expectEquals(outputPair(4, true).toString(2), juce::String("1100"));
+            expectEquals(outputPair(4, false).toString(2), juce::String("11"));
+            expectEquals(outputPair(3, true).toString(2), juce::String("110"));
+            expectEquals(outputPair(1, true).toString(2), juce::String("1"));
+            expect(outputPair(0, true).isZero());
         }
 
         beginTest("Buffer sizes to try: 64 to 256, largest first, at most four");

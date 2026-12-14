@@ -283,7 +283,16 @@ Phase 83 abgeschlossen – JamFoundry für macOS
 - Geprüft auf dem macOS-Runner von GitHub: Universal-Build, alle Unit-Tests, jedes mitgelieferte Plugin lädt in einem eigenen Prozess wie in der App, Bilder aller Ansichten und des Assistenten entstehen, DMG und ZIP werden gepackt. Unter Linux: Build und alle Tests.
 - Nicht geprüft: die App auf einem echten Mac mit Audio-Interface (Latenz, Mikrofon-Dialog, Bedienung), das Update in der App von einer Mac-Version zur nächsten, die Bilder der Ansichten selbst angesehen, Windows-Build.
 
-Phase 84 abgeschlossen – Tutorials aus Nutzersicht überarbeitet
+Phase 84 abgeschlossen – Aggregat-Geräte im Einrichtungsassistenten (Mac)
+- Auf dem Mac bietet der Assistent unter der Interface-Liste „Kopfhörer an anderem Gerät?“ an: eine Seite erklärt, wozu ein Aggregat-Gerät gut ist (Gitarre ins Interface, Ton auf USB-C- oder andere Kopfhörer, Driftkorrektur gegen Knackser) und wie man es in „Audio-MIDI-Setup“ anlegt; ein Knopf öffnet das Programm, „Neu suchen“ wählt das neue Aggregat-Gerät gleich aus.
+- Aggregat-Geräte stehen in der Liste mit „Aggregat · Ein- und Ausgang getrennt“; empfohlen bleibt das Interface selbst.
+- Mit einem Aggregat-Gerät spielt JamFoundry auf das letzte Ausgangspaar (die zuletzt angehakten Kopfhörer); „Ausgang wechseln“ legt den Ton auf die ersten Ausgänge. Statt „kein Aggregat-Gerät verwenden“ gibt es passende Hinweise (Taktquelle, Driftkorrektur, Latenz).
+- Die Kabelmessung weist beim Aggregat-Gerät darauf hin, dass sie hier nichts misst.
+- Grenzen: welche Kanäle zu den Kopfhörern gehören, folgt aus der Reihenfolge im Aggregat-Gerät (Interface zuerst, Kopfhörer zuletzt), nicht aus den Kanalnamen.
+- Geprüft unter Linux: Build und Tests (Gruppierung, Ausgangspaar); Bild der Anleitung über --setup-preview.
+- Nicht geprüft: auf einem echten Mac mit Aggregat-Gerät (Kanalreihenfolge, Menünamen in Audio-MIDI-Setup je macOS-Version), Windows-Build.
+
+Phase 85 abgeschlossen – Tutorials aus Nutzersicht überarbeitet
 - Aufnahmen gehen nicht mehr verloren: Wurde in einer Tutorial-Übung aufgenommen (Audio, Loop, MIDI), fragt die App am Ende „Projekt speichern?“ und legt die Übung mit allen Aufnahmen als eigenes Projekt ab.
 - Tastenkürzel je Plattform: Auf dem Mac zeigen Tutorials, Kürzelübersicht, Tooltips und Menüs ⌘, ⌥ und ⇧ in Apples Schreibweise (z. B. ⇧⌘Z) statt Strg, Alt, Umschalt.
 - Bibliothek: Ein Import erkennt Dateien am Inhalt; dieselbe Datei ergibt keinen zweiten Eintrag. Im Tutorial „Neue Amps und Boxen“ sind die gleichen mitgelieferten Einträge ausgeblendet, bis man sie importiert; am Ende erhalten sie ihre Namen und Tags zurück.

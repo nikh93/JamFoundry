@@ -122,6 +122,22 @@ bool looksVirtual(const juce::String& deviceName)
                                      "CABLE Output" });
 }
 
+bool looksAggregate(const juce::String& deviceName)
+{
+    // "Aggregate Device", "Aggregat-Gerät" and whatever the user named it after.
+    return containsAny(deviceName, { "Aggregate", "Aggregat" });
+}
+
+juce::BigInteger outputPair(int numOutputs, bool last)
+{
+    juce::BigInteger channels;
+    if (numOutputs <= 0)
+        return channels;
+    const auto first = last ? juce::jmax(0, numOutputs - 2) : 0;
+    channels.setRange(first, juce::jmin(2, numOutputs - first), true);
+    return channels;
+}
+
 bool looksLikeBluetooth(const juce::String& deviceName)
 {
     return containsAny(deviceName, { "Bluetooth", "Hands-Free", "Handsfree", "AirPods", "Buds", "WH-1000", "WF-1000",
@@ -263,6 +279,7 @@ std::vector<Interface> groupInterfaces(const std::vector<DriverDevices>& drivers
                 target = &interfaces.back();
                 target->name = output;
                 target->bluetooth = looksLikeBluetooth(output);
+                target->aggregate = driver.type == coreAudio && looksAggregate(output);
             }
             auto input = driver.inputs.contains(output) ? output : juce::String();
             // Core Audio lists the halves of built-in sound apart: "MacBook Pro Speakers" plays,
