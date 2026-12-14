@@ -267,6 +267,83 @@
         "path": "${tmp}/missing.tonproj"
       },
       "error": true
+    },
+    {
+      "tool": "navigate",
+      "args": {
+        "action": "open:progressionEditor"
+      },
+      "expect": {
+        "windows": {
+          "len": 2
+        }
+      }
+    },
+    {
+      "tool": "get_ui",
+      "args": {
+        "filter": "Moll-Pentatonik",
+        "window": 1
+      },
+      "expect": {
+        "windows.0.controls.0.text": {
+          "contains": "A-Moll-Pentatonik"
+        }
+      },
+      "note": "A Äolisch: Tipp zur Pentatonik im 5. Bund"
+    },
+    {
+      "tool": "set_value",
+      "args": {
+        "target": {
+          "anchor": "progression.mode"
+        },
+        "value": "Dorisch"
+      }
+    },
+    {
+      "tool": "get_ui",
+      "args": {
+        "filter": "Moll-Pentatonik",
+        "window": 1
+      },
+      "expect": {
+        "windows.0.controls.0.text": {
+          "contains": "E-Moll-Pentatonik"
+        }
+      },
+      "note": "A Dorisch hat die Töne von G-Dur: E-Moll-Pentatonik im 12. Bund"
+    },
+    {
+      "screenshot": "progression-tip",
+      "window": "all"
+    },
+    {
+      "tool": "set_value",
+      "args": {
+        "target": {
+          "anchor": "progression.mode"
+        },
+        "value": "Harmonisch Moll"
+      }
+    },
+    {
+      "tool": "get_ui",
+      "args": {
+        "filter": "Moll-Pentatonik",
+        "window": 1
+      },
+      "expect": {
+        "windows.0.controls": {
+          "len": 0
+        }
+      }
+    },
+    {
+      "tool": "navigate",
+      "args": {
+        "action": "close:progressionEditor"
+      }
     }
   ]
 }

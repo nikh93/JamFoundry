@@ -761,6 +761,23 @@ public:
         }
         expectGreaterThan(progressions, 80);
 
+        beginTest("Church modes point to the minor pentatonic of the same notes");
+        const auto fretFor = [](int tonic, Mode mode) { const auto hint = minorPentatonicFor({ tonic, mode }); return hint ? hint->fret : -1; };
+        expectEquals(fretFor(2, Mode::dorian), 5);      // D Dorian: A minor pentatonic, 5th fret
+        expectEquals(fretFor(9, Mode::aeolian), 5);     // A minor itself
+        expectEquals(fretFor(0, Mode::ionian), 5);      // C major: relative A minor
+        expectEquals(fretFor(4, Mode::phrygian), 5);    // E Phrygian: notes of C major
+        expectEquals(fretFor(7, Mode::mixolydian), 5);  // G Mixolydian: notes of C major, A minor
+        expectEquals(fretFor(9, Mode::dorian), 12);     // A Dorian: notes of G major, E minor, 12th fret (or open)
+        expectEquals(fretFor(5, Mode::dorian), 8);      // F Dorian: notes of Eb major, C minor
+        expectEquals(fretFor(11, Mode::locrian), 5);    // H Locrian: notes of C major
+        expectEquals(fretFor(5, Mode::lydian), 5);      // F Lydian: notes of C major, A minor
+        expectEquals(fretFor(10, Mode::dorian), 1);     // Bb Dorian: notes of Ab major, F minor, 1st fret
+        expect(! minorPentatonicFor({ 9, Mode::harmonicMinor }) && ! minorPentatonicFor({ 9, Mode::melodicMinor }));
+        expect(pentatonicTip({ 2, Mode::dorian }).contains(text("A-Moll-Pentatonik")));
+        expect(pentatonicTip({ 2, Mode::dorian }).contains(text("5. Bund")));
+        expect(pentatonicTip({ 9, Mode::harmonicMinor }).isEmpty());
+
         beginTest("Sections repeat their progression over the bars");
         ArrangementState state;
         edit::setChord(state, 5.0, 1.0, "E7");

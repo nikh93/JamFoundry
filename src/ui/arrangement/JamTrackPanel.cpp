@@ -407,6 +407,14 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
     rows[chords]->addOption(text("Dynamik"), dynamics);
     rows[chords]->addOption({}, *progression, 178);
     rows[chords]->addOption({}, roll);
+    scaleTip.setName(text("Tipp zur Tonleiter"));
+    scaleTip.setColour(juce::Label::textColourId, Theme::amber());
+    scaleTip.setFont(juce::FontOptions(12.5f));
+    scaleTip.setJustificationType(juce::Justification::topLeft);
+    scaleTip.setMinimumHorizontalScale(1.0f);
+    scaleTip.setTooltip(text("Die Kirchentonarten haben die Töne einer Dur-Tonleiter. Deren parallele Moll-Pentatonik passt deshalb immer "
+                             "und dient als bekannter Griff zur Orientierung."));
+    rows[chords]->addOption({}, scaleTip, 36);
 
     choice(genre, daw::grooves::genres(), 0, text("Groove"), text("Der Stil der Schlagzeug-Grooves. Rock passt zu den Gitarren: geschlossene HiHat zur Strophe, Ride zum Refrain."));
     rows[drums]->addOption(text("Groove"), genre);
@@ -707,6 +715,7 @@ void JamTrackPanel::refresh()
                                                     : text("Keine Akkorde – Spuren füllen sich erst, wenn welche dastehen"),
                              on(chords));
     progression->setSong(rolled.sections);
+    scaleTip.setText(daw::harmony::pentatonicTip(rolled.key), juce::dontSendNotification);
     const auto variantWords = drumVariant > 0 ? dot() + text("Variante ") + juce::String(drumVariant + 1) : juce::String();
     rows[drums]->setSummary(exists[drums] && on(drums) ? text("spielt die vorhandene Drum-Spur neu ein") + dot() + genre.getText() + text("-Grooves nach Songteilen und Dynamik") + variantWords
                                                        : again(drums, genre.getText() + text("-Grooves, folgen Songteilen und Dynamik") + variantWords), on(drums));

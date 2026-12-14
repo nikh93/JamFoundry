@@ -139,6 +139,29 @@ juce::String keyName(const Key& key)
     return noteName(key.tonic, key) + " " + modeName(key.mode);
 }
 
+std::optional<PentatonicHint> minorPentatonicFor(const Key& key)
+{
+    if (key.mode == Mode::harmonicMinor || key.mode == Mode::melodicMinor)
+        return std::nullopt;
+    const auto root = wrap(key.tonic - parentOffset(key.mode) + 9); // the relative minor of the parent major scale
+    const auto fret = wrap(root - 4);                                // low E string
+    return PentatonicHint { root, fret == 0 ? 12 : fret };
+}
+
+juce::String pentatonicTip(const Key& key)
+{
+    const auto hint = minorPentatonicFor(key);
+    if (! hint)
+        return {};
+    const auto scale = noteName(hint->root, key) + text("-Moll-Pentatonik");
+    const auto where = text("Grundton auf der tiefen E-Saite im ") + juce::String(hint->fret) + text(". Bund")
+                     + (hint->fret == 12 ? text(" (oder leer)") : juce::String());
+    if (key.mode == Mode::aeolian)
+        return text("Tipp: ") + scale + text(", ") + where + text(".");
+    return text("Tipp: ") + keyName(key) + text(" hat dieselben Töne wie ") + noteName(hint->root, key) + text("-Moll – spiel zur Orientierung die ")
+         + scale + text(", ") + where + text(".");
+}
+
 std::optional<DegreeChord> resolve(const juce::String& token, const Key& key)
 {
     const auto t = token.trim();

@@ -318,3 +318,10 @@ Phase 87 abgeschlossen – MCP-Schnittstelle für Agenten und E2E-Tests
 - Für Clients ohne HTTP gibt es eine stdio-Brücke, die die App selbst startet (tools/mcp).
 - Grenzen: Native Dateidialoge lassen sich nicht bedienen (dafür Werkzeuge mit Pfaden); Bauteile in Plugin-Fenstern nur per Koordinate.
 - Geprüft unter Linux (Xvfb): Build, alle Unit-Tests, alle sechs Szenarien, stdio-Brücke. Windows und macOS prüft der neue CI-Lauf; ein Lauf mit Claude Code an der echten App auf dem Desktop ist nicht geprüft.
+
+Phase 88 abgeschlossen – Pentatonik-Tipp zu den Kirchentonarten
+- Im Akkordfolgen-Editor steht unter Grundton und Tonart ein Tipp: welche Moll-Pentatonik dieselben Töne hat (die parallele Moll-Tonart der zugrunde liegenden Dur-Tonleiter) und in welchem Bund ihr Grundton auf der tiefen E-Saite liegt, z. B. D Dorisch → A-Moll-Pentatonik, 5. Bund.
+- Derselbe Tipp erscheint in „Jam-Track erstellen“ unter der Akkordfolge, passend zur gewürfelten Tonart.
+- Bei Ionisch und Äolisch zeigt er die bekannte Moll-Pentatonik; bei Harmonisch und Melodisch Moll gibt es keinen Tipp, weil der Pentatonik deren große Septime fehlt.
+- Grenze: nur die Lage auf der tiefen E-Saite, keine Griffbilder.
+- Geprüft unter Linux: Build, alle Unit-Tests, das erweiterte Arrangement-Szenario (E2E) und die Bilder beider Fenster. Nicht geprüft: Windows- und Mac-Build (macht die CI).
