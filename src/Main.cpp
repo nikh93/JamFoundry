@@ -6,6 +6,7 @@
 #include "automation/McpServer.h"
 #include "automation/UiDriver.h"
 #include "config/AppPaths.h"
+#include "config/SingleInstance.h"
 #include "ui/tutorial/TutorialFormat.h"
 #include "ui/tutorial/TutorialManager.h"
 #include "daw/ArrangementController.h"
@@ -27,6 +28,101 @@ public:
     bool moreThanOneInstanceAllowed() override { return true; }
 
     void initialise(const juce::String& commandLine) override
+    {
+        // A normal start (no switch but --setup; a project or tutorial file is fine) runs once per
+        // user. The diagnostic modes, the plugin scanner ("--scan-vst3-all") and agents start freely.
+        auto words = juce::StringArray::fromTokens(commandLine, true);
+        // A --profile run is an instance of its own (per profile folder); --simulated-audio changes nothing here.
+        auto normalStart = true;
+        juce::String profile;
+        int others = 0;
+        for (const auto& word : words)
+        {
+            const auto arg = word.unquoted();
+            if (arg.startsWith("--profile="))
+                profile = juce::File::getCurrentWorkingDirectory().getChildFile(arg.fromFirstOccurrenceOf("=", false, false).unquoted()).getFullPathName();
+            else if (arg != "--simulated-audio" && (++others > 1 || (arg.startsWith("--") && arg != "--setup")))
+                normalStart = false;
+        }
+        if (! normalStart)
+        {
+            start(commandLine);
+            return;
+        }
+        instance = std::make_unique<SingleInstance>(profile);
+        if (instance->claim())
+        {
+            listenToSecondStarts();
+            start(commandLine);
+            return;
+        }
+        askAboutRunningInstance(commandLine);
+    }
+
+    /** Another JamFoundry runs: end it (it saves as on every quit) and start here, or leave it. */
+    void askAboutRunningInstance(const juce::String& commandLine)
+    {
+        // The window that sets the app's look does not exist yet.
+        dialogLook = std::make_unique<nam::ui::StudioLookAndFeel>();
+        juce::LookAndFeel::setDefaultLookAndFeel(dialogLook.get());
+        auto options = juce::MessageBoxOptions()
+                           .withIconType(juce::MessageBoxIconType::QuestionIcon)
+                           .withTitle(juce::String::fromUTF8("JamFoundry läuft bereits"))
+                           .withMessage(juce::String::fromUTF8("JamFoundry ist schon geöffnet. Soll die laufende Instanz beendet "
+                                                               "und JamFoundry hier neu gestartet werden?\n\nDas offene Projekt und der "
+                                                               "Sound dort werden wie beim normalen Beenden gespeichert."))
+                           .withButton(juce::String::fromUTF8("Alte Instanz beenden"))
+                           .withButton(juce::String::fromUTF8("Abbrechen"));
+        juce::AlertWindow::showAsync(options, [this, commandLine](int button)
+        {
+            if (button != 1)
+            {
+                instance->send("front");   // the running one comes to the front instead
+                quit();
+                return;
+            }
+            instance->send("quit");
+            waitForOtherToEnd(commandLine, juce::Time::getMillisecondCounter() + 30000);
+        });
+    }
+
+    void waitForOtherToEnd(const juce::String& commandLine, juce::uint32 deadline)
+    {
+        if (instance->claim())
+        {
+            juce::LookAndFeel::setDefaultLookAndFeel(nullptr);   // the main window brings its own
+            listenToSecondStarts();
+            start(commandLine);
+            return;
+        }
+        if (juce::Time::getMillisecondCounter() > deadline)
+        {
+            juce::AlertWindow::showAsync(juce::MessageBoxOptions()
+                                             .withIconType(juce::MessageBoxIconType::WarningIcon)
+                                             .withTitle(juce::String::fromUTF8("JamFoundry läuft bereits"))
+                                             .withMessage(juce::String::fromUTF8("Die laufende Instanz hat sich nicht beendet. "
+                                                                                 "Bitte schließe sie selbst und starte JamFoundry dann erneut."))
+                                             .withButton("OK"),
+                                         [](int) { quit(); });
+            return;
+        }
+        juce::Timer::callAfterDelay(250, [this, commandLine, deadline] { waitForOtherToEnd(commandLine, deadline); });
+    }
+
+    void listenToSecondStarts()
+    {
+        instance->onQuitRequested = [this] { systemRequestedQuit(); };
+        instance->onFrontRequested = [this]
+        {
+            if (mainWindow == nullptr)
+                return;
+            if (mainWindow->isMinimised())
+                mainWindow->setMinimised(false);
+            mainWindow->toFront(true);
+        };
+    }
+
+    void start(const juce::String& commandLine)
     {
         auto args = juce::StringArray::fromTokens(commandLine, true);
         for (auto& arg : args) arg=arg.unquoted();
@@ -420,6 +516,8 @@ public:
         juce::MenuBarModel::setMacMainMenu(nullptr);
        #endif
         mainWindow.reset();
+        if (dialogLook != nullptr)
+            juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
     }
     void systemRequestedQuit() override { quit(); }
 
@@ -486,6 +584,9 @@ private:
         return true;
     }
 
+    /** Held by a normal start: a second one asks whether to end this one (see initialise). */
+    std::unique_ptr<SingleInstance> instance;
+    std::unique_ptr<nam::ui::StudioLookAndFeel> dialogLook;   // the look of that question
     std::unique_ptr<automation::McpProtocol> mcp;
     std::unique_ptr<automation::McpHttpServer> mcpServer;
 

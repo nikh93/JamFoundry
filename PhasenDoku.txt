@@ -358,3 +358,12 @@ Phase 92 abgeschlossen – Lizenz und Quellcode-Hinweise
 - Die Liesmich-Dateien für Linux und Mac haben einen Abschnitt „Lizenzen“, die Windows-Liesmich nennt die Lizenzen vollständig.
 - Der Linux-Release-Lauf bricht ab, wenn QUELLCODE.txt nicht die mitgelieferten Plugin-Versionen nennt.
 - Geprüft: Lizenztexte der festgelegten Versionen gegen die Quellen, Skript- und Workflow-Syntax. Nicht geprüft: ein Release-Lauf mit den neuen Dateien. Keine Rechtsberatung eingeholt.
+
+Phase 93 abgeschlossen – Neue Plugins beim Start, Tutorial-Fortsetzung, nur eine Instanz
+- Beim Start prüft die App Plugin-Dateien in den Suchordnern, die sie noch nicht kennt, still im Hintergrund. Die Plugins einer neuen Version (Update, Installer) erscheinen so ohne „Alle neu suchen“; bekannte und als fehlerhaft gemeldete Dateien werden nicht erneut geprüft.
+- Plugins im Ordner „plugins“ neben dem Programm standen bisher doppelt in der Liste; nach „Alle neu suchen“ steht jedes nur noch einmal.
+- Braucht ein Tutorial oder eines seiner Ziele ein Plugin, das die Liste nicht kennt, sucht die App vor dem Start einmal alle Plugins ab. Erst was danach noch fehlt, verhindert den Start oder lässt das Ziel aus.
+- Nach „Als Nächstes“ am Ende eines Tutorials in einer Übung fragt die App „Weiter zum nächsten Tutorial?“ mit „Ja, weiter“ (vorausgewählt) und „Zurück zu meinem Projekt“, statt erst nach dem Verlassen der Übung zu fragen.
+- JamFoundry läuft nur einmal je Benutzer: Ein zweiter normaler Start fragt „JamFoundry läuft bereits“. „Alte Instanz beenden“ schließt die laufende (sie speichert wie beim Beenden) und startet neu, „Abbrechen“ holt die laufende nach vorn. Diagnose-Modi, Agenten (--mcp) und der Plugin-Scanner sind davon ausgenommen.
+- Geprüft unter Windows: Build, alle Unit-Tests, in der App per MCP die Startprüfung (erst alles, dann nur die fehlende Datei, dann nichts), die Suche vor einem Tutorial mit fehlendem Ton Tuner, der neue Dialog nach dem Rundgang samt „Ja, weiter“, die Einzelinstanz mit beiden Knöpfen.
+- Nicht geprüft: Linux und macOS (Einzelinstanz über benannte Pipes), die E2E-Szenarien, ein laufendes Update mit neuen Plugins.

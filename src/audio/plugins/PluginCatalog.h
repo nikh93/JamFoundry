@@ -25,6 +25,9 @@ public:
     [[nodiscard]] static juce::Array<juce::File> standardFolders();
     /** Every plugin file to scan: those in the standard and user folders plus imported files. */
     [[nodiscard]] juce::StringArray filesToScan() const;
+    /** Those of `files` that no known plugin and no failure stands for: added since the last
+        search (an update or installer that brings a plugin, a file copied into a search folder). */
+    [[nodiscard]] juce::StringArray unscanned(const juce::StringArray& files) const;
     /** A chosen file inside a VST3 bundle stands for the bundle (".../X.vst3/Contents/..." → ".../X.vst3"). */
     [[nodiscard]] static juce::File bundleOf(const juce::File&);
 

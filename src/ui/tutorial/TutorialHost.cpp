@@ -62,7 +62,10 @@ TutorialHost::TutorialHost(juce::Component& parentComponent, const Probe& appPro
     sidebar.onNextTutorial = [this]
     {
         const auto finished = guide.tutorial();
-        stop();
+        {
+            const juce::ScopedValueSetter<bool> forNext(endingForNext, true);
+            stop();
+        }
         if (onNextTutorial)
             onNextTutorial(finished);
     };

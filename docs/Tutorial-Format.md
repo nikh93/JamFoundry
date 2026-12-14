@@ -115,7 +115,7 @@ Auszeichnung ist (Fenstertitel, Rückfragen), zeigt die App den Text ohne ihre Z
 | `offer` | `"never"` oder `"afterSetup"` | ja | `afterSetup`: nach dem Einrichtungsassistenten einmal angeboten, wenn es noch nie lief. Bieten mehrere es an, gilt das mit der kleinsten `order` (Warnung `duplicateOffer`). |
 | `practice` | Übung | ja | Wo das Tutorial spielt: im Projekt und Sound des Nutzers oder in einer Übung (siehe 12). |
 | `nudge` | Anstoß | ja | Wann sich die Hilfe von selbst anbietet (siehe 13); ein Ziel kann es überschreiben. |
-| `requires` | Liste von Voraussetzungen | nein | Nicht erfüllt: Das Tutorial startet nicht; die `reason`-Texte werden gezeigt. |
+| `requires` | Liste von Voraussetzungen | nein | Nicht erfüllt: Das Tutorial startet nicht; die `reason`-Texte werden gezeigt. Fragt eine Voraussetzung (des Tutorials oder eines Ziels) nach einem Plugin, das die Plugin-Suche nicht kennt, sucht die App vorher einmal alle Plugins ab und prüft dann. |
 | `prepare` | Liste von Aktionen | nein | Laufen beim Start, in dieser Reihenfolge. |
 | `goals` | Liste von Zielen | ja | Die Zwischenziele, in der Reihenfolge der Sidebar. |
 | `extras` | Liste von Beigaben `{"file": Pfad, "label": Text}` | nein | Dateien, die der Nutzer selbst importieren soll (NAM-Modell, IR, Musikstück); ab Katalog 3 (siehe 13a). |
@@ -394,7 +394,9 @@ Ist etwas anderes als `current` gewählt:
 - Endet das Tutorial fertig und wurde in der Übung aufgenommen (Audio, Loop oder MIDI), fragt die
   App zuerst „Projekt speichern?“: **Speichern …** legt die Übung mit allen Aufnahmen als eigenes
   Projekt ab (Vorschlag `Dokumente/JamFoundry/Projekte/<Titel>/`), **Nicht speichern** verwirft sie.
-- Danach fragt die App „Zurück zu meinem Projekt“ oder „Später“ (dann im Tutorial-Menü).
+- Danach fragt die App „Zurück zu meinem Projekt“ oder „Später“ (dann im Tutorial-Menü). Wurde
+  **Weiter zum nächsten Tutorial** gedrückt, fragt sie stattdessen „Weiter zum nächsten Tutorial?“ mit
+  **Ja, weiter** (vorausgewählt) und **Zurück zu meinem Projekt**; die Übung wird in beiden Fällen verlassen.
   Beim Beenden der App kommen Projekt und Sound des Nutzers beim nächsten Start in jedem Fall zurück.
   Die Übung eines fertigen Tutorials wird gelöscht.
 
