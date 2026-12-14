@@ -1,0 +1,222 @@
+{
+  "format": 1,
+  "catalog": 4,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "signalwege",
+  "description": "Die Kette verlassen: einen Hall neben die Kette stellen, ihn mit dem Amp-Sound füttern, in den Ausgang schicken und die Pegel der Wege einstellen.",
+  "minutes": 10,
+  "difficulty": "advanced",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Signalwege: neben der Kette",
+  "chapter": "Weiterführend",
+  "order": 140,
+  "after": [ "jamfoundry.plugins" ],
+  "offer": "never",
+  "intro": "Bisher lief dein Ton immer eine Kette entlang, vom Eingang bis zum Ausgang. Ein Block **neben der Kette** bekommt sein Signal über eine Verbindung, von wo du willst, und schickt es, wohin du willst. So baust du einen Hall, der parallel zum trockenen Ton läuft, wie an einem Mischpult.\n\n- Du brauchst: ein Hall-Plugin, das JamFoundry mitbringt (**ValhallaSupermassive** oder **Dragonfly Hall Reverb**).\n- Du arbeitest mit deinem Amp und deiner Box, alle Effekte aus. Dein eigener Sound kommt danach zurück.",
+  "outro": "Du hast einen Block neben die Kette gestellt, ihn über eigene Verbindungen gespeist und in den Ausgang geschickt und die Pegel der Wege eingestellt. Ein Rechtsklick auf einen Block zeigt immer, woher er hört und wohin er sendet.\n\nSo geht es weiter:\n- Ein Stimmgerät oder Analyser neben der Kette hört mit, ohne den Klang zu ändern.\n- Ein Instrument (Synth) neben der Kette spielt, was ein MIDI-Werkzeug aus deiner Gitarre macht.\n- Mit **aus** beim Pegel der Kette hörst du nur, was über Verbindungen in den Ausgang geht.",
+  "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
+  "nudge": { "tipAfterSeconds": 45, "showMeAfterSeconds": 100, "missedClicks": 3 },
+  "requires": [
+    {
+      "check": {
+        "type": "any",
+        "of": [
+          { "type": "compare", "query": { "id": "plugins.available", "name": "ValhallaSupermassive" }, "op": "eq", "value": true },
+          { "type": "compare", "query": { "id": "plugins.available", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": true }
+        ]
+      },
+      "reason": "Die Plugin-Suche kennt weder ValhallaSupermassive noch Dragonfly Hall Reverb. Beide liegen dem Installer von JamFoundry bei; ein anderes Hall-Plugin geht genauso, nur die Vorführung kennt es nicht."
+    }
+  ],
+  "goals": [
+    {
+      "id": "daneben",
+      "title": "Einen Hall neben die Kette stellen",
+      "text": "Ein Block **neben der Kette** sitzt in der unteren Reihe. Er hört die Gitarre, ist aber nicht im Klang, bis du ihn verbindest. Stell ein Hall-Plugin neben die Kette.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Neue Blöcke kommen über das **+** rechts am Ende der Kette.",
+        "Im Menü des **+** gibt es das Untermenü **Neben die Kette**. Was dort steht, landet in der unteren Reihe.",
+        "Klick auf **+** → **Neben die Kette** → **ValhallaSupermassive** (oder **Dragonfly Hall Reverb**). Unter der Kette erscheint der neue Block."
+      ],
+      "done": { "type": "increased", "query": { "id": "rig.side" }, "atLeast": 1 },
+      "steps": [
+        { "anchor": { "id": "chain.add" }, "say": "Das + öffnet das Menü für neue Blöcke.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.chainAdd.beside" }, "say": "Neben die Kette: in die untere Reihe.", "advance": { "on": "click" } },
+        {
+          "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" },
+          "say": "Ein Hall mit langen Fahnen.",
+          "advance": { "on": "goalDone" },
+          "skipIf": { "type": "compare", "query": { "id": "plugins.available", "name": "ValhallaSupermassive" }, "op": "eq", "value": false }
+        },
+        {
+          "anchor": { "id": "menu.chainAdd.plugin", "name": "Dragonfly Hall Reverb" },
+          "say": "Ein Hall wie in einem Konzertsaal.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "manual": { "section": "vst3-plugins" },
+      "reached": "Der Hall steht neben der Kette. Er hört schon die trockene Gitarre, aber du hörst ihn noch nicht.",
+      "solution": [
+        { "do": "action", "action": { "id": "view", "view": "rig" } },
+        { "do": "click", "anchor": { "id": "chain.add" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.beside" } },
+        { "do": "click", "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" } },
+        { "do": "wait", "ms": 1500 }
+      ]
+    },
+    {
+      "id": "ausgang",
+      "title": "Den Hall in den Ausgang schicken",
+      "text": "Hörbar wird ein Block neben der Kette erst, wenn er in den **Ausgang** sendet. Verbinde den Hall mit dem Ausgang.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Verbindungen legst du mit einem Rechtsklick auf einen Block an.",
+        "Im Menü des Blocks steht **Audio senden an**, darin alle Blöcke und ganz unten der **Ausgang**. Ein Haken heißt: Die Verbindung gibt es schon.",
+        "Rechtsklick auf den Hall-Block in der unteren Reihe → **Audio senden an** → **Ausgang**. Eine Kurve führt jetzt vom Hall nach rechts zum Ausgang."
+      ],
+      "done": { "type": "compare", "query": { "id": "rig.link", "from": "lastSide", "to": "output" }, "op": "eq", "value": true },
+      "steps": [
+        {
+          "anchor": { "id": "menu.entry", "text": "Audio senden an" },
+          "say": "Audio senden an: wohin der Hall spielt.",
+          "before": [ { "id": "openChainMenu", "block": "lastSide" } ],
+          "advance": { "on": "click" }
+        },
+        { "anchor": { "id": "menu.entry", "text": "Ausgang" }, "say": "In den Ausgang: Jetzt hörst du ihn.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Der Hall spielt in den Ausgang, neben dem Ton der Kette. Er hört aber noch die trockene Gitarre.",
+      "solution": [
+        { "do": "action", "action": { "id": "openChainMenu", "block": "lastSide" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Audio senden an" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Ausgang" } }
+      ]
+    },
+    {
+      "id": "fuettern",
+      "title": "Den Hall mit dem Amp-Sound füttern",
+      "text": "Ein Block neben der Kette hört zuerst die trockene Gitarre, ohne Amp. Ein Hall klingt besser hinter Amp und Box. Lass den Hall statt der Gitarre die **BOX / IR** hören.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Woher ein Block hört, steht im Rechtsklick-Menü unter **Audio empfangen von**. Ein Haken heißt: verbunden.",
+        "Ein Klick auf einen Eintrag mit Haken trennt die Verbindung, einer ohne Haken legt sie an. Pro Klick schließt sich das Menü.",
+        "Rechtsklick auf den Hall → **Audio empfangen von** → **Gitarre (trocken)** (trennt). Dann noch einmal Rechtsklick → **Audio empfangen von** → **BOX / IR**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "rig.link", "from": "ir", "to": "lastSide" }, "op": "eq", "value": true },
+          { "type": "compare", "query": { "id": "rig.link", "from": "input", "to": "lastSide" }, "op": "eq", "value": false }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "menu.entry", "text": "Audio empfangen von" },
+          "say": "Audio empfangen von: woher der Hall hört.",
+          "before": [ { "id": "openChainMenu", "block": "lastSide" } ],
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "rig.link", "from": "input", "to": "lastSide" }, "op": "eq", "value": false }
+        },
+        {
+          "anchor": { "id": "menu.entry", "text": "Gitarre (trocken)" },
+          "say": "Der Haken: diese Verbindung gibt es. Ein Klick trennt sie.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "rig.link", "from": "input", "to": "lastSide" }, "op": "eq", "value": false }
+        },
+        {
+          "anchor": { "id": "menu.entry", "text": "Audio empfangen von" },
+          "say": "Noch einmal: jetzt die Box als Quelle.",
+          "before": [ { "id": "openChainMenu", "block": "lastSide" } ],
+          "advance": { "on": "click" }
+        },
+        { "anchor": { "id": "menu.entry", "text": "BOX" }, "say": "Hinter der Box: Amp-Sound in den Hall.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Der Hall bekommt jetzt den fertigen Amp-Sound und mischt sich daneben in den Ausgang.",
+      "solution": [
+        { "do": "action", "action": { "id": "openChainMenu", "block": "lastSide" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Audio empfangen von" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Gitarre (trocken)" } },
+        { "do": "wait", "ms": 400 },
+        { "do": "action", "action": { "id": "openChainMenu", "block": "lastSide" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Audio empfangen von" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "BOX" } }
+      ]
+    },
+    {
+      "id": "nurhall",
+      "title": "Nur den Hall hören",
+      "text": "Der **Pegel der Kette** bestimmt, wie laut der Ton der Kette selbst in den Ausgang geht. Stell ihn auf **aus**: Dann hörst du nur, was über Verbindungen kommt, hier den Hall allein.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Der Pegel der Kette gehört zum **OUT** ganz rechts in der Kette.",
+        "Ein Klick auf **OUT** öffnet sein Menü mit **Pegel der Kette in den Ausgang**: 0 dB, −6 dB, −12 dB oder aus.",
+        "Klick auf **OUT** → **Pegel der Kette in den Ausgang** → **aus**. Spiel ein paar Töne: nur noch Hall, ohne den direkten Ton."
+      ],
+      "done": { "type": "compare", "query": { "id": "rig.chainLevel" }, "op": "le", "value": -59 },
+      "steps": [
+        { "anchor": { "id": "chain.end", "end": "output" }, "say": "OUT: der Ausgang der Kette.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.entry", "text": "Pegel der Kette in den Ausgang" }, "say": "Wie laut die Kette selbst zu hören ist.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.entry", "text": "aus" }, "say": "Aus: nur die Verbindungen.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Jetzt klingt nur der Hall. So prüfst du, was ein Weg allein beiträgt.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.end", "end": "output" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Pegel der Kette in den Ausgang" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "aus" } }
+      ]
+    },
+    {
+      "id": "zurueck",
+      "title": "Die Kette wieder dazunehmen",
+      "text": "Für einen parallelen Hall gehört der direkte Ton dazu. Stell den Pegel der Kette wieder auf **0 dB**, oder auf −6 dB, wenn der Hall mehr Gewicht haben soll.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Es ist dasselbe Menü am **OUT** wie eben.",
+        "Klick auf **OUT** → **Pegel der Kette in den Ausgang** → **0 dB**."
+      ],
+      "done": { "type": "increased", "query": { "id": "rig.chainLevel" }, "atLeast": 20 },
+      "steps": [
+        { "anchor": { "id": "chain.end", "end": "output" }, "say": "Noch einmal OUT.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.entry", "text": "Pegel der Kette in den Ausgang" }, "say": "Der Pegel der Kette.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.entry", "text": "0 dB" }, "say": "0 dB: der Ton der Kette in voller Stärke.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Direkter Ton und Hall laufen jetzt nebeneinander in den Ausgang.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.end", "end": "output" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Pegel der Kette in den Ausgang" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "0 dB" } }
+      ]
+    },
+    {
+      "id": "pegel",
+      "title": "Extra: den Pegel einer Verbindung einstellen",
+      "text": "Jede Verbindung hat ihren eigenen Pegel, wie ein Send am Mischpult. **Verbindungen und Pegel …** zeigt alle Wege mit einem Regler. Mach eine Verbindung leiser oder lauter.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "**Verbindungen und Pegel …** steht im Menü jedes Blocks und am **OUT**.",
+        "Im Fenster hat jede Verbindung einen Regler in dB. Ganz links heißt **aus**, ein Doppelklick setzt 0 dB."
+      ],
+      "done": { "type": "changed", "query": { "id": "rig.routing" } },
+      "steps": [
+        { "anchor": { "id": "chain.end", "end": "output" }, "say": "Am OUT stehen alle Verbindungen.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.entry", "text": "Verbindungen und Pegel" }, "say": "Das Fenster mit allen Wegen.", "advance": { "on": "click" } },
+        { "anchor": { "id": "connections.level" }, "say": "Der Pegel dieser Verbindung.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Der Weg hat jetzt seinen eigenen Pegel; der Sound merkt ihn sich mit.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.end", "end": "output" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Verbindungen und Pegel" } },
+        { "do": "wait", "ms": 500 },
+        { "do": "set", "anchor": { "id": "connections.level" }, "value": -6 }
+      ]
+    }
+  ]
+}

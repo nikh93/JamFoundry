@@ -16,6 +16,9 @@ public:
     [[nodiscard]] bool hasModel() const { return path.isNotEmpty(); }
     [[nodiscard]] juce::String modelName() const { return juce::File(path).getFileNameWithoutExtension(); }
     void setActive(bool active) { enabled.setToggleState(active, juce::dontSendNotification); apply(); }
+    /** For tutorials: the model list and the ON switch. */
+    [[nodiscard]] juce::Component& modelBox() noexcept { return models; }
+    [[nodiscard]] juce::Component& onSwitch() noexcept { return enabled; }
     void resized() override;
     void paint(juce::Graphics&) override;
 private:

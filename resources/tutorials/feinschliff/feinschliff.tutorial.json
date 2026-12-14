@@ -1,0 +1,239 @@
+{
+  "format": 1,
+  "catalog": 4,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "feinschliff",
+  "description": "Die Blöcke, die im Pedalboard nicht vorkamen: Kompressor vor oder hinter dem Amp, Graphic EQ, ein NAM-Pedal und Modulation, jeweils schnell über die Vorgaben.",
+  "minutes": 10,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Feinschliff: Kompressor, EQ und Pedal",
+  "chapter": "Weiterführend",
+  "order": 150,
+  "after": [ "jamfoundry.pedalboard" ],
+  "offer": "never",
+  "intro": "In deiner Kette stehen mehr Blöcke als Drive, Delay und Hall. Hier lernst du die übrigen kennen. Jeder Effekt-Block hat oben **Vorgaben**: ein guter Startpunkt, den du dann nach Gehör anpasst.\n\n- Du brauchst: nur die App. Mit Gitarre am Eingang hörst du jeden Schritt.\n- Du arbeitest mit deinem Amp und deiner Box, alle Effekte aus. Dein eigener Sound kommt danach zurück; was dir gefällt, speicherst du vorher als eigenen Sound.",
+  "outro": "Du kennst jetzt alle eingebauten Blöcke: Kompressor vor oder hinter dem Amp, Graphic EQ, NAM-Pedal und Modulation. Die Vorgaben sind ein Anfang; dreh danach an den Reglern, bis es zu deiner Gitarre passt.\n\nGefällt dir das Ergebnis, speichere es in der Sound-Leiste unter eigenem Namen, bevor du das Tutorial schließt.",
+  "practice": { "project": { "from": "current" }, "sound": { "from": "cleanEffects" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "kompressor",
+      "title": "Den Kompressor mit einer Vorgabe einschalten",
+      "text": "Ein Kompressor gleicht laute und leise Töne an: Akkorde klingen gleichmäßiger, einzelne Töne länger. Öffne den Block **KOMP** und wähl die Vorgabe **Sanft**.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Ein Klick auf einen Block der Kette zeigt rechts seine Regler.",
+        "Ganz oben in den Reglern steht die Auswahl der Vorgaben (**Eigene Einstellung**). Eine Vorgabe schaltet den Block gleich ein.",
+        "Klick auf **KOMP** in der Kette, dann rechts oben auf die Vorgaben und auf **Sanft**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "rig.block.on", "block": "compressor" }, "op": "eq", "value": true },
+          { "type": "changed", "query": { "id": "rig.block.settings", "block": "compressor" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.block", "block": "compressor" },
+          "say": "Ein Klick zeigt die Regler des Kompressors.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "rig.compressor", "control": "preset" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "rig.compressor", "control": "preset" } }
+        },
+        { "anchor": { "id": "rig.compressor", "control": "preset" }, "say": "Die Vorgaben. Sanft drückt nur wenig.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "kompressor" },
+      "reached": "Der Kompressor arbeitet, hinter Amp und Box, wie im Studio.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.block", "block": "compressor" } },
+        { "do": "select", "anchor": { "id": "rig.compressor", "control": "preset" }, "item": "Sanft" }
+      ]
+    },
+    {
+      "id": "voramp",
+      "title": "Den Kompressor vor den Amp stellen",
+      "text": "Wo der Kompressor sitzt, ändert alles: Hinter dem Amp glättet er den fertigen Klang, **vor dem Amp** wirkt er wie ein Pedal und gibt mehr Sustain. Schalte im Kompressor **VOR AMP** ein und achte auf die Kette.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Der Schalter steht unten in den Reglern des Kompressors.",
+        "Mit **VOR AMP** springt der Block in der Kette nach links vor den Amp, ohne **VOR AMP** wieder dahinter.",
+        "Klick in den Reglern des Kompressors auf **VOR AMP**. Der Block **KOMP** steht jetzt vor **AMP**."
+      ],
+      "done": { "type": "changed", "query": { "id": "rig.chain.order" } },
+      "steps": [
+        { "anchor": { "id": "rig.compressor", "control": "beforeAmp" }, "say": "VOR AMP: der Kompressor als Pedal.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "kompressor" },
+      "reached": "Jetzt drückt der Kompressor vor dem Amp: Töne klingen länger nach.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "rig.compressor", "control": "beforeAmp" } }
+      ]
+    },
+    {
+      "id": "eq",
+      "title": "Mit dem Graphic EQ die Mitten anheben",
+      "text": "Der **GRAPHIC EQ** hat zehn Bänder von tief bis hoch. Mehr Mitten bringen ein Solo nach vorn, weniger Mitten machen Platz für andere Instrumente. Schalte ihn ein und nimm die Vorgabe **Mid Boost (Lead)**.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Der Block heißt **GRAPHIC EQ** und steht hinter dem Amp.",
+        "Wie beim Kompressor: Klick auf den Block, oben die Vorgaben. Die Schieber darunter sind die Bänder, links tief, rechts hoch.",
+        "Schalte die Leuchte von **GRAPHIC EQ** ein, klick auf den Block und wähl oben **Mid Boost (Lead)**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "rig.block.on", "block": "geq" }, "op": "eq", "value": true },
+          { "type": "changed", "query": { "id": "rig.block.settings", "block": "geq" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.blockSwitch", "block": "geq" },
+          "say": "Die Leuchte schaltet den EQ ein.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.block.on", "block": "geq" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.block.on", "block": "geq" }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "chain.block", "block": "geq" },
+          "say": "Ein Klick zeigt die Bänder.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "rig.geq", "control": "preset" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "rig.geq", "control": "preset" } }
+        },
+        { "anchor": { "id": "rig.geq", "control": "preset" }, "say": "Mid Boost (Lead): Mitten nach vorn.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "graphic-eq" },
+      "reached": "Die Mitten sind angehoben; die Kurve zeigt, welche Bänder du verändert hast.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.blockSwitch", "block": "geq" } },
+        { "do": "click", "anchor": { "id": "chain.block", "block": "geq" } },
+        { "do": "select", "anchor": { "id": "rig.geq", "control": "preset" }, "item": "Mid Boost (Lead)" }
+      ]
+    },
+    {
+      "id": "pedal",
+      "title": "Ein echtes Pedal als NAM-Capture einsetzen",
+      "text": "Das **NAM-PEDAL** spielt die Aufnahme eines echten Pedals ab, so wie der Amp die eines echten Verstärkers. JamFoundry bringt bekannte Overdrives und Fuzz mit. Lade eines, zum Beispiel den **Ibanez TS9**, und schalte das Pedal ein.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Der Block **NAM-PEDAL** steht vor dem Amp. Solange er **leer** ist, hat er kein Modell.",
+        "Ein Klick auf den Block öffnet das Fenster des Pedals mit der Auswahl der Modelle und dem Schalter **ON**.",
+        "Klick auf **NAM-PEDAL**, wähl oben **Popular - Ibanez TS9 - Drive8 Tone4 Level5** und schalte **ON** ein."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "rig.block.on", "block": "pedal" }, "op": "eq", "value": true },
+          { "type": "changed", "query": { "id": "rig.block.settings", "block": "pedal" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.block", "block": "pedal" },
+          "say": "Das Fenster des Pedals.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "pedal.model" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "pedal.model" } }
+        },
+        {
+          "anchor": { "id": "pedal.model" },
+          "say": "Die Modelle: Overdrive, Distortion, Fuzz.",
+          "advance": { "on": "condition", "until": { "type": "changed", "query": { "id": "rig.block.settings", "block": "pedal" } } }
+        },
+        { "anchor": { "id": "pedal.on" }, "say": "ON schaltet das Pedal ein.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Ein echtes Pedal sitzt jetzt vor deinem Amp.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.block", "block": "pedal" } },
+        { "do": "wait", "ms": 600 },
+        { "do": "select", "anchor": { "id": "pedal.model" }, "item": "Popular - Ibanez TS9 - Drive8 Tone4 Level5" },
+        { "do": "wait", "ms": 1000 },
+        { "do": "click", "anchor": { "id": "pedal.on" } }
+      ]
+    },
+    {
+      "id": "modulation",
+      "title": "Chorus oder Auto-Wah dazunehmen",
+      "text": "Modulation bewegt den Klang: Der **CHORUS** macht ihn breit und schwebend, das **AUTO-WAH** folgt deinem Anschlag und quakt bei jedem Ton. Schalte einen der beiden über eine Vorgabe ein.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Beide Blöcke stehen hinter dem EQ.",
+        "Auch hier: Klick auf den Block, oben eine Vorgabe. Sie schaltet den Block ein.",
+        "Klick auf **CHORUS** und wähl **Classic**, oder auf **AUTO-WAH** und wähl **Funky**."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          {
+            "type": "all",
+            "of": [
+              { "type": "compare", "query": { "id": "rig.block.on", "block": "chorus" }, "op": "eq", "value": true },
+              { "type": "changed", "query": { "id": "rig.block.settings", "block": "chorus" } }
+            ]
+          },
+          {
+            "type": "all",
+            "of": [
+              { "type": "compare", "query": { "id": "rig.block.on", "block": "autoWah" }, "op": "eq", "value": true },
+              { "type": "changed", "query": { "id": "rig.block.settings", "block": "autoWah" } }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.block", "block": "chorus" },
+          "say": "Der Chorus, oder daneben das Auto-Wah.",
+          "advance": { "on": "condition", "until": { "type": "any", "of": [
+            { "type": "showing", "anchor": { "id": "rig.chorus", "control": "preset" } },
+            { "type": "showing", "anchor": { "id": "rig.autoWah", "control": "preset" } } ] } }
+        },
+        {
+          "anchor": { "id": "rig.chorus", "control": "preset" },
+          "say": "Classic ist ein guter Anfang.",
+          "advance": { "on": "goalDone" },
+          "skipIf": { "type": "showing", "anchor": { "id": "rig.autoWah", "control": "preset" } }
+        },
+        { "anchor": { "id": "rig.autoWah", "control": "preset" }, "say": "Funky: quakt bei jedem Anschlag.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Dein Klang bewegt sich jetzt.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.block", "block": "chorus" } },
+        { "do": "select", "anchor": { "id": "rig.chorus", "control": "preset" }, "item": "Classic" }
+      ]
+    },
+    {
+      "id": "parallel",
+      "title": "Extra: parallele Kompression",
+      "text": "Bei der parallelen Kompression läuft ein stark gedrückter Ton neben dem unbearbeiteten: Der Anschlag bleibt, der Rest klingt dichter. Nimm beim Kompressor die Vorgabe **Parallel** und hör, wie der **MIX** das macht.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Klick wieder auf **KOMP**, oben die Vorgaben.",
+        "**Parallel** stellt den **MIX** auf 45 %: Gut die Hälfte des Tons bleibt unkomprimiert."
+      ],
+      "done": { "type": "changed", "query": { "id": "rig.block.settings", "block": "compressor" } },
+      "steps": [
+        {
+          "anchor": { "id": "chain.block", "block": "compressor" },
+          "say": "Zurück zum Kompressor.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "rig.compressor", "control": "preset" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "rig.compressor", "control": "preset" } }
+        },
+        { "anchor": { "id": "rig.compressor", "control": "preset" }, "say": "Parallel: komprimiert und trocken gemischt.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "kompressor" },
+      "reached": "Der Kompressor mischt jetzt gedrückten und offenen Ton.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.block", "block": "compressor" } },
+        { "do": "select", "anchor": { "id": "rig.compressor", "control": "preset" }, "item": "Parallel" }
+      ]
+    }
+  ]
+}

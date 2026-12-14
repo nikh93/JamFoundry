@@ -481,6 +481,18 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
         { "rhythm", &shimmerRhythm } };
     for (const auto& [key, option] : options)
         anchors.add("jamtrack.option", *option, juce::String(key));
+    // Revision 4: each scope button, each block's switch and its "Anpassen".
+    const char* scopeKeys[] { "chords", "chordsDrums", "all" };
+    for (int index = 0; index < 3; ++index)
+        anchors.add("jamtrack.scopeChoice", scopes[index], scopeKeys[index]);
+    const std::pair<const char*, Block> blockKeys[] {
+        { "chords", chords }, { "drums", drums }, { "bass", rockBass }, { "guitars", guitars }, { "organ", organ },
+        { "pad", pad }, { "subBass", subBass }, { "shimmer", shimmer }, { "space", space } };
+    for (const auto& [key, block] : blockKeys)
+    {
+        anchors.add("jamtrack.block", rows[block]->toggle, juce::String(key));
+        anchors.add("jamtrack.more", rows[block]->more, juce::String(key));
+    }
     rollChords();
     show(0, 2, -1);
 }

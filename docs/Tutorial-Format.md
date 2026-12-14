@@ -729,6 +729,12 @@ Katalog-Revisionen:
 - **3:** Beigaben (13a): die Felder `extras` im Wurzelobjekt und am Ziel, die Aktion `showExtras`.
   Dazu der Lösungsschritt `drop` (14), damit `--tutorial-verify` Import-Ziele ohne Dateidialog
   gehen kann, und neue Anker, Abfragen und Ereignisse für RIG, Plugin-Verwaltung und Bibliothek.
+- **4:** nur neue Katalogeinträge für die weiterführenden Tutorials: Signalwege (`chain.end`,
+  `connections.level`, `rig.side`, `rig.link`, `rig.chainLevel`, `rig.routing`, Aktion `openChainMenu`),
+  Vorgaben der Effekt-Editoren (`preset`), `rig.geq`, `pedal.model`, `pedal.on`, Jam-Track
+  (`jamtrack.scopeChoice`, `jamtrack.block`, `jamtrack.more`), Clips (`clips.selected`,
+  `track.clipProps`, `openMenu` `clip`), `track.name`, `tracks.frozen`, `app.shortcuts`,
+  `menu.project.saveAll`, die Ereignisse `project.opened` und `window.opened` `shortcuts`.
 
 Format 1 ist unveröffentlicht und wurde um Autor (`author`, vollständige Kennung), Angaben
 (`description`, `minutes`, `difficulty`), beliebige Sprachkürzel und Inhaltsgrenzen ergänzt, ohne

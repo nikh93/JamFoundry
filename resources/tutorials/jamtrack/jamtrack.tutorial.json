@@ -1,0 +1,220 @@
+{
+  "format": 1,
+  "catalog": 4,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "jamtrack",
+  "description": "Den Jam-Track-Dialog ganz ausnutzen: Akkorde in einer gewählten Tonart würfeln, den sphärischen Stil, die Einstellungen der Bausteine, die Dynamik und eine Spur von den Akkorden lösen.",
+  "minutes": 12,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Jam-Tracks nach Maß",
+  "chapter": "Weiterführend",
+  "order": 160,
+  "after": [ "jamfoundry.band" ],
+  "offer": "never",
+  "intro": "In „Deine Band“ hast du einen Jam-Track mit den Grundeinstellungen erzeugt. Der Dialog kann mehr: Er würfelt Akkorde in einer Tonart, die du festlegst, spielt statt einer Rock-Band auch Flächen, und jeder Baustein hat eigene Einstellungen.\n\n- Du brauchst: nur die App.\n- Du übst in einem neuen, leeren Projekt. Dein Projekt und dein Sound bleiben, wie sie sind.",
+  "outro": "Du hast Akkorde in einer festen Tonart gewürfelt, eine sphärische Begleitung erzeugt und nachträglich geändert, die Dynamik umgestellt und eine Spur von den Akkorden gelöst. Eine gelöste Spur bearbeitest du wie jede MIDI-Spur in der Piano-Roll; die Akkorde ändern sie nicht mehr.\n\nZum Weitermachen: „Groove nach Maß“ für das Schlagzeug, „Tasten und MIDI“ für eigene Stimmen.",
+  "practice": { "project": { "from": "blank" }, "sound": { "from": "current" } },
+  "nudge": { "tipAfterSeconds": 45, "showMeAfterSeconds": 100, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "tonart",
+      "title": "Akkorde in deiner Tonart würfeln",
+      "text": "Der Jam-Track kann auch nur Akkorde schreiben, als Grundlage für eigene Spuren. Öffne den Dialog, wähl als Umfang **Nur Akkorde**, leg unter **Anpassen** einen Grundton und eine Tonleiter fest, zum Beispiel **E** und **Äolisch (Moll)**, und erzeuge.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Den Dialog öffnest du links in der **AKKORDE**-Zeile mit **Jam-Track …** oder über **+ Spur**.",
+        "Der Umfang schaltet die Bausteine darunter. **Anpassen** rechts in der Zeile **Akkordfolge würfeln** klappt Grundton, Tonleiter, Länge und Dynamik auf. Jede Änderung würfelt neu; die Vorschau zeigt das Ergebnis.",
+        "**Jam-Track …** → **Nur Akkorde** → bei **Akkordfolge würfeln** auf **Anpassen** → Grundton **E**, Tonleiter **Äolisch (Moll)** → **Erzeugen**."
+      ],
+      "done": { "type": "compare", "query": { "id": "chords.count" }, "op": "gt", "value": 0 },
+      "steps": [
+        { "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" }, "say": "Nur Akkorde: keine Spuren, nur die Akkordleiste.", "advance": { "on": "click" } },
+        {
+          "anchor": { "id": "jamtrack.more", "block": "chords" },
+          "say": "Anpassen zeigt die Einstellungen der Akkordfolge.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "tonic" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "tonic" } }
+        },
+        { "anchor": { "id": "jamtrack.option", "option": "tonic" }, "say": "Der Grundton, oder Zufall.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.option", "option": "scale" }, "say": "Dur, Moll oder eine Kirchentonart.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.generate" }, "say": "Erzeugen schreibt die Akkorde in die Leiste.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "jam-track-erstellen" },
+      "reached": "Die Akkordleiste ist gefüllt, mit Songteilen, in deiner Tonart.",
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" } },
+        { "do": "click", "anchor": { "id": "jamtrack.more", "block": "chords" } },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "tonic" }, "item": "E" },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "scale" }, "item": "Äolisch (Moll)" },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 1500 }
+      ]
+    },
+    {
+      "id": "flaechen",
+      "title": "Flächen statt Band",
+      "text": "Der Stil **Sphärisch** spielt die Akkorde als Synth-Flächen mit Sub-Bass und Glitzer, alles in einem gemeinsamen Hall. Erzeuge zu deinen Akkorden eine sphärische Begleitung mit dem Umfang **Alle Flächen**.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Den Stil wählst du ganz oben im Dialog.",
+        "Stehen schon Akkorde in der Leiste, bleibt **Akkordfolge würfeln** aus; die neuen Spuren spielen deine Akkorde. Unter **Anpassen** beim **Pad** wählst du Lage und Farben der Flächen schon vorher.",
+        "**Jam-Track …** → Stil **Sphärisch** → **Alle Flächen** → **Erzeugen**."
+      ],
+      "done": { "type": "compare", "query": { "id": "band.style" }, "op": "eq", "value": "atmosphere" },
+      "steps": [
+        { "anchor": { "id": "jamtrack.style" }, "say": "Sphärisch: Synth-Flächen statt Gitarren.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.scopeChoice", "scope": "all" }, "say": "Alle Flächen: Pad, Sub-Bass, Shimmer und Hall.", "advance": { "on": "click" } },
+        { "anchor": { "id": "jamtrack.generate" }, "say": "Erzeugen. Das dauert einen Moment.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "jam-track-erstellen" },
+      "reached": "Die Flächen spielen deine Akkorde. Jede neue Spur trägt das Schild AKKORDE.",
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "select", "anchor": { "id": "jamtrack.style" }, "item": "Sphärisch – Synth-Flächen, Sub-Bass, Shimmer" },
+        { "do": "click", "anchor": { "id": "jamtrack.scopeChoice", "scope": "all" } },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 8000 }
+      ]
+    },
+    {
+      "id": "klang",
+      "title": "Eine Fläche nachträglich ändern",
+      "text": "Eine erzeugte Spur lässt sich jederzeit anders spielen, ohne alles neu zu erzeugen. Ändere beim **Pad** die **Farben** oder die **Lage**.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Jede erzeugte Spur trägt im Spurkopf das Schild **AKKORDE**.",
+        "Ein Klick auf das Schild öffnet **Stil ändern** mit den Einstellungen nur dieser Spur. **Übernehmen** erzeugt sie neu.",
+        "Klick beim **Pad** auf **AKKORDE**, stell **Farben** auf **Reich (7, 9, 11, 13)** und drück **Übernehmen**."
+      ],
+      "done": { "type": "changed", "query": { "id": "band.sound" } },
+      "steps": [
+        {
+          "anchor": { "id": "track.follow", "track": { "by": "firstOfKind", "kind": "midi" } },
+          "say": "Das Schild öffnet Stil ändern für diese Spur.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "jamtrack.generate" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "jamtrack.generate" } }
+        },
+        { "anchor": { "id": "jamtrack.option", "option": "colours" }, "say": "Farben: zusätzliche Töne in den Akkorden.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.generate" }, "say": "Übernehmen spielt die Spur neu ein.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "begleitung-aus-akkorden" },
+      "reached": "Das Pad spielt jetzt anders, mit denselben Akkorden.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.follow", "track": { "by": "firstOfKind", "kind": "midi" } } },
+        { "do": "wait", "ms": 800 },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "colours" }, "item": "Reich (7, 9, 11, 13)" },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 3000 }
+      ]
+    },
+    {
+      "id": "dynamik",
+      "title": "Neu würfeln mit einer Steigerung",
+      "text": "Die **Dynamik** legt eine Kurve von leise nach laut über den Song; alle Spuren folgen ihr. Würfle die Akkorde neu, diesmal mit der Dynamik **Steigerung**: Der Song beginnt fast leer und wächst bis zum Schluss.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Weil schon Akkorde da sind, ist **Akkordfolge würfeln** aus. **Nur Akkorde** schaltet es ein und alles andere aus: Die Akkorde werden ersetzt, die Flächen ziehen mit, und keine Spur kommt doppelt.",
+        "Unter **Anpassen** der Akkordfolge steht die **Dynamik**. Die Vorschau zeigt ihre Kurve über den Songteilen.",
+        "**Jam-Track …** → **Nur Akkorde** → bei **Akkordfolge würfeln** auf **Anpassen** → Dynamik **Steigerung** → **Erzeugen**."
+      ],
+      "done": { "type": "changed", "query": { "id": "chords.text" } },
+      "steps": [
+        {
+          "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" },
+          "say": "Nur Akkorde: neue Akkorde, die Spuren bleiben und ziehen mit.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "jamtrack.more", "block": "chords" },
+          "say": "Anpassen zeigt die Dynamik.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "dynamics" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "dynamics" } }
+        },
+        { "anchor": { "id": "jamtrack.option", "option": "dynamics" }, "say": "Steigerung: baut sich bis zum Schluss auf.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.generate" }, "say": "Erzeugen.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "dynamik-eine-kurve-ueber-dem-song" },
+      "reached": "Neue Akkorde, und der Song wächst vom ersten bis zum letzten Takt. Die grüne Füllung der Songteile zeigt die Kurve.",
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" } },
+        { "do": "click", "anchor": { "id": "jamtrack.more", "block": "chords" } },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "dynamics" }, "item": "Steigerung – baut sich bis zum Schluss auf" },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 6000 }
+      ]
+    },
+    {
+      "id": "loesen",
+      "title": "Eine Spur von den Akkorden lösen",
+      "text": "Solange eine Spur den Akkorden folgt, schreibt die App ihre Noten bei jeder Änderung neu. Willst du selbst Noten ändern, löse sie: Dann bleiben die Noten, wie sie sind. Löse eine Spur von den Akkorden.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Lösen geht über das Kontextmenü der Spur: Rechtsklick auf den Spurkopf.",
+        "Der Eintrag heißt **Von den Akkorden lösen (Noten behalten)**. Danach verschwindet das Schild **AKKORDE**; zurück geht es mit **Wieder den Akkorden folgen**.",
+        "Rechtsklick auf den Namen der Spur **Bass** → **Von den Akkorden lösen (Noten behalten)**."
+      ],
+      "done": { "type": "decreased", "query": { "id": "tracks.linked" }, "atLeast": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "track.name", "track": { "by": "firstOfKind", "kind": "midi" } },
+          "say": "Ein Klick auf den Namen wählt die Spur, ein Rechtsklick zeigt ihr Menü.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.entry", "text": "Von den Akkorden lösen" },
+          "say": "Lösen: Die Noten bleiben, die Akkorde ändern sie nicht mehr.",
+          "before": [ { "id": "openMenu", "menu": "trackHeader" } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Die Spur gehört jetzt dir: Ihre Noten änderst du in der Piano-Roll.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.name", "track": { "by": "firstOfKind", "kind": "midi" } } },
+        { "do": "action", "action": { "id": "openMenu", "menu": "trackHeader" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "Von den Akkorden lösen" } }
+      ]
+    },
+    {
+      "id": "schlagzeug",
+      "title": "Extra: Schlagzeug zu den Flächen",
+      "text": "Jeder Baustein lässt sich einzeln dazunehmen. Erzeuge zu den Flächen noch ein Schlagzeug, etwa im Groove-Stil **Ballade**.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Der Dialog beginnt jedes Mal mit einem vollen Umfang. Damit nur das Schlagzeug entsteht: **Nur Akkorde**, dann **Akkordfolge würfeln** aus- und **Schlagzeug** einschalten.",
+        "Unter **Anpassen** beim Schlagzeug wählst du den Groove-Stil. Die Zeile unten sagt vor dem **Erzeugen**, was entsteht."
+      ],
+      "done": { "type": "increased", "query": { "id": "tracks.count", "kind": "drum" }, "atLeast": 1 },
+      "steps": [
+        { "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" }, "say": "Erst alles bis auf die Akkorde aus.", "advance": { "on": "click" } },
+        { "anchor": { "id": "jamtrack.block", "block": "chords" }, "say": "Die Akkorde bleiben, wie sie sind: aus.", "advance": { "on": "click" } },
+        { "anchor": { "id": "jamtrack.block", "block": "drums" }, "say": "Nur das Schlagzeug einschalten.", "advance": { "on": "click" } },
+        { "anchor": { "id": "jamtrack.generate" }, "say": "Erzeugen.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "jam-track-erstellen" },
+      "reached": "Das Schlagzeug folgt den Songteilen und ihrer Steigerung.",
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" } },
+        { "do": "click", "anchor": { "id": "jamtrack.block", "block": "chords" } },
+        { "do": "click", "anchor": { "id": "jamtrack.block", "block": "drums" } },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 5000 }
+      ]
+    }
+  ]
+}

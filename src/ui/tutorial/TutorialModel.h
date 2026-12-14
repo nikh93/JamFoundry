@@ -99,6 +99,10 @@ public:
     [[nodiscard]] virtual double arrangementZoom() const { return 0.0; }
     /** A MIDI input device (a keyboard) is connected. */
     [[nodiscard]] virtual bool midiInput() const { return false; }
+
+    // Catalog revision 4 ---------------------------------------------------------
+    /** How many clips are selected in the arrangement. */
+    [[nodiscard]] virtual int selectedClips() const { return 0; }
 };
 
 /** What a running tutorial keeps about the project: the tracks that were added

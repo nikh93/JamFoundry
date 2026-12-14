@@ -1,0 +1,226 @@
+{
+  "format": 1,
+  "catalog": 4,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "leistung",
+  "description": "Rechenleistung sparen, wenn ein Projekt wächst: Spuren einfrieren und auftauen, verstehen, wann Bearbeiten auftaut, und eine Spur endgültig in Audio umwandeln.",
+  "minutes": 8,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Leistung sparen: Einfrieren",
+  "chapter": "Weiterführend",
+  "order": 190,
+  "after": [ "jamfoundry.mischen" ],
+  "offer": "never",
+  "intro": "Jedes Instrument, jeder Amp und jeder Effekt rechnet, solange das Lied spielt. Wird ein Projekt groß, knackt es irgendwann. Eine **eingefrorene** Spur spielt stattdessen eine fertige Datei und kostet fast nichts. Die Anzeige **Last** unten rechts zeigt, wie viel der Rechner gerade arbeitet.\n\n- Du brauchst: nur die App.\n- Du übst in einer Kopie von „Abendlicht“. Dein Projekt und dein Sound bleiben, wie sie sind.\n- Die Spur **Gitarre** ist schon eingefroren: Aufnahmen sind das von Anfang an.",
+  "outro": "Du frierst Spuren ein und taust sie auf, weißt, dass Bearbeiten von selbst auftaut und Rückgängig wieder einfriert, und wandelst eine Spur endgültig in Audio um.\n\nFaustregel: Fertige Begleitspuren einfrieren, an denen du gerade arbeitest, live lassen. Lautstärke, Panorama, Mute und Sends wirken auch auf eingefrorene Spuren.",
+  "practice": { "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" }, "sound": { "from": "project" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "bass",
+      "title": "Den Bass einfrieren",
+      "text": "Der **E-Bass** spielt ein gesampeltes Instrument, das ständig rechnet. Wähl die Spur aus und friere sie ein.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Ein Klick auf den Namen einer Spur wählt sie aus. Eingefroren wird über das Kontextmenü der Spur oder eine Taste.",
+        "Rechtsklick auf den Spurkopf → **Spur eingefroren**, oder **Strg+Umschalt+F** für die ausgewählte Spur. Das Einfrieren rechnet kurz im Hintergrund.",
+        "Klick auf den Namen **E-Bass**, dann **Strg+Umschalt+F**. Im Spurkopf erscheint ❄, die Clips bekommen einen hellblauen Schleier."
+      ],
+      "done": { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "firstOfKind", "kind": "midi" } }, "op": "eq", "value": true },
+      "remember": [ { "name": "bass", "track": { "by": "firstOfKind", "kind": "midi" } } ],
+      "steps": [
+        {
+          "anchor": { "id": "track.name", "track": { "by": "firstOfKind", "kind": "midi" } },
+          "say": "Klick auf den Namen wählt den Bass, dann Strg+Umschalt+F.",
+          "keys": [ { "key": "F", "ctrl": true, "shift": true, "alt": false } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "F", "ctrl": true, "shift": true, "alt": false } ],
+      "manual": { "section": "spuren-einfrieren-freeze" },
+      "reached": "Der Bass spielt jetzt eine Datei statt des Instruments.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.name", "track": { "by": "firstOfKind", "kind": "midi" } } },
+        { "do": "key", "key": { "key": "F", "ctrl": true, "shift": true, "alt": false } },
+        { "do": "wait", "ms": 4000 }
+      ]
+    },
+    {
+      "id": "begleitung",
+      "title": "Die übrige Begleitung einfrieren",
+      "text": "Schlagzeug und die beiden Rhythmusgitarren sind fertig. Friere auch sie ein; danach rechnet nur noch, was du gerade spielst.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Es geht für jede Spur wie beim Bass: auswählen, **Strg+Umschalt+F**.",
+        "Die Rhythmusgitarren laufen durch eigene Amps; eingefroren rechnen auch die nicht mehr.",
+        "Klick auf **Drums (Rock)**, **Strg+Umschalt+F**, dann dasselbe bei beiden **Rhythmusgitarren**."
+      ],
+      "done": { "type": "increased", "query": { "id": "tracks.frozen" }, "atLeast": 4 },
+      "steps": [
+        {
+          "anchor": { "id": "track.name", "track": { "by": "index", "index": 1 } },
+          "say": "Das Schlagzeug: auswählen, Strg+Umschalt+F.",
+          "keys": [ { "key": "F", "ctrl": true, "shift": true, "alt": false } ],
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "index", "index": 1 } }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "index", "index": 1 } }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "track.name", "track": { "by": "index", "index": 3 } },
+          "say": "Die linke Rhythmusgitarre.",
+          "keys": [ { "key": "F", "ctrl": true, "shift": true, "alt": false } ],
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "index", "index": 3 } }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "index", "index": 3 } }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "track.name", "track": { "by": "index", "index": 4 } },
+          "say": "Und die rechte.",
+          "keys": [ { "key": "F", "ctrl": true, "shift": true, "alt": false } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "F", "ctrl": true, "shift": true, "alt": false } ],
+      "manual": { "section": "spuren-einfrieren-freeze" },
+      "reached": "Die ganze Begleitung ist eingefroren. Schau auf die Last unten rechts, während das Lied spielt.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.name", "track": { "by": "index", "index": 1 } } },
+        { "do": "key", "key": { "key": "F", "ctrl": true, "shift": true, "alt": false } },
+        { "do": "wait", "ms": 3000 },
+        { "do": "click", "anchor": { "id": "track.name", "track": { "by": "index", "index": 3 } } },
+        { "do": "key", "key": { "key": "F", "ctrl": true, "shift": true, "alt": false } },
+        { "do": "wait", "ms": 20000 },
+        { "do": "click", "anchor": { "id": "track.name", "track": { "by": "index", "index": 4 } } },
+        { "do": "key", "key": { "key": "F", "ctrl": true, "shift": true, "alt": false } },
+        { "do": "wait", "ms": 20000 }
+      ]
+    },
+    {
+      "id": "auftauen",
+      "title": "Den eingefrorenen Bass bearbeiten",
+      "text": "Eine eingefrorene Spur bleibt bearbeitbar: Wer Clips, Instrument, Effekte oder Tempo ändert, hört sofort wieder die Live-Kette. Dupliziere den Clip des Basses und achte auf das ❄.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Ein Klick auf den Clip wählt ihn aus, **Strg+D** legt eine Kopie dahinter.",
+        "Nach der Änderung ist das ❄ weg, und die Statuszeile meldet, dass die Spur aufgetaut ist.",
+        "Klick auf den Clip **E-Bass**, dann **Strg+D**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "changed", "query": { "id": "track.clips", "track": { "by": "remembered", "name": "bass" } } },
+          { "type": "compare", "query": { "id": "track.frozen", "track": { "by": "remembered", "name": "bass" } }, "op": "eq", "value": false }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "bass" } },
+          "say": "Clip auswählen, dann Strg+D.",
+          "keys": [ { "key": "D", "ctrl": true, "shift": false, "alt": false } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "D", "ctrl": true, "shift": false, "alt": false } ],
+      "manual": { "section": "spuren-einfrieren-freeze" },
+      "reached": "Der Bass spielt wieder live. Das kostet wieder Rechenleistung.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "bass" } } },
+        { "do": "key", "key": { "key": "D", "ctrl": true, "shift": false, "alt": false } },
+        { "do": "wait", "ms": 800 }
+      ]
+    },
+    {
+      "id": "rueckgaengig",
+      "title": "Rückgängig friert wieder ein",
+      "text": "Brauchst du die Kopie nicht, nimm sie zurück. Rückgängig stellt auch den eingefrorenen Zustand wieder her, ohne neu zu rechnen.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Rückgängig: der Pfeil nach links in der Werkzeugleiste oder **Strg+Z**.",
+        "Drück **Strg+Z**. Die Kopie ist weg, und der Bass hat wieder sein ❄."
+      ],
+      "done": { "type": "changed", "query": { "id": "track.frozen", "track": { "by": "remembered", "name": "bass" } } },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.undo" },
+          "say": "Rückgängig, oder Strg+Z.",
+          "keys": [ { "key": "Z", "ctrl": true, "shift": false, "alt": false } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "Z", "ctrl": true, "shift": false, "alt": false } ],
+      "reached": "Der Bass ist wieder eingefroren, ohne neu zu rechnen.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.undo" } },
+        { "do": "wait", "ms": 800 }
+      ]
+    },
+    {
+      "id": "umwandeln",
+      "title": "Eine Spur in Audio umwandeln",
+      "text": "**In Audio umwandeln** geht einen Schritt weiter als Einfrieren: Die Clips werden durch das gerechnete Ergebnis ersetzt, die Kette wird ausgeschaltet. Danach bearbeitest du die Spur wie eine Aufnahme. Wandle die **rechte Rhythmusgitarre** um.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Der Befehl steht im Kontextmenü der Spur, unter **Spur eingefroren**.",
+        "Die Noten sind danach keine Noten mehr, sondern Audio: Akkordänderungen erreichen die Spur nicht mehr. Strg+Z nimmt es zurück.",
+        "Rechtsklick auf den Spurkopf der rechten **Rhythmusgitarre** → **In Audio umwandeln**."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "decreased", "query": { "id": "tracks.count", "kind": "midi" }, "atLeast": 1 },
+          { "type": "decreased", "query": { "id": "clips.count", "kind": "midi" }, "atLeast": 1 },
+          { "type": "increased", "query": { "id": "clips.count", "kind": "audio" }, "atLeast": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.name", "track": { "by": "index", "index": 4 } },
+          "say": "Die rechte Rhythmusgitarre: auswählen, dann Rechtsklick.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.entry", "text": "In Audio umwandeln" },
+          "say": "Rechnet die Spur und ersetzt die Noten durch Audio.",
+          "before": [ { "id": "openMenu", "menu": "trackHeader" } ],
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "manual": { "section": "spuren-einfrieren-freeze" },
+      "reached": "Die Spur ist jetzt Audio. Sie lässt sich schneiden und verschieben wie eine Aufnahme.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.name", "track": { "by": "index", "index": 4 } } },
+        { "do": "action", "action": { "id": "openMenu", "menu": "trackHeader" } },
+        { "do": "click", "anchor": { "id": "menu.entry", "text": "In Audio umwandeln" } },
+        { "do": "wait", "ms": 5000 }
+      ]
+    },
+    {
+      "id": "schneeflocke",
+      "title": "Extra: mit der Schneeflocke auftauen",
+      "text": "Willst du an einer eingefrorenen Spur arbeiten, ohne erst etwas zu ändern, taust du sie auf. Tau das Schlagzeug auf.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Ein Klick auf das ❄ im Spurkopf taut die Spur auf.",
+        "Dasselbe geht mit **Strg+Umschalt+U** für die ausgewählte Spur. Die Spur bleibt live, bis du sie wieder einfrierst."
+      ],
+      "done": { "type": "decreased", "query": { "id": "tracks.frozen" }, "atLeast": 1 },
+      "steps": [
+        { "anchor": { "id": "track.thaw", "track": { "by": "index", "index": 1 } }, "say": "Das ❄ taut die Spur auf.", "advance": { "on": "goalDone" } }
+      ],
+      "keys": [ { "key": "U", "ctrl": true, "shift": true, "alt": false } ],
+      "manual": { "section": "spuren-einfrieren-freeze" },
+      "reached": "Das Schlagzeug spielt wieder live.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.thaw", "track": { "by": "index", "index": 1 } } },
+        { "do": "wait", "ms": 600 }
+      ]
+    }
+  ]
+}

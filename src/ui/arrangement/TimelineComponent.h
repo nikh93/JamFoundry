@@ -57,6 +57,10 @@ public:
 
     // Selection and commands (also reached through keyboard shortcuts).
     [[nodiscard]] int selectedTrack() const noexcept { return currentTrack; }
+    /** How many clips are selected. */
+    [[nodiscard]] int selectedClipCount() const noexcept { return selection.size(); }
+    /** The context menu of the first selected clip, at the clip, as a right click opens it (tutorials); false without a selection. */
+    bool openSelectedClipMenu();
     void selectTrack(int index);
     void selectAll();
     void splitAtPlayhead();
@@ -156,7 +160,7 @@ private:
     void paintMidi(juce::Graphics&, const daw::Clip&, const daw::Track&, juce::Rectangle<float> area);
     void showTakeMenu(const juce::Uuid& clipId);
     [[nodiscard]] juce::Rectangle<float> takeBadge(juce::Rectangle<float> clipBounds) const;
-    void showClipMenu(const daw::Clip&, juce::int64 at);
+    void showClipMenu(const daw::Clip&, juce::int64 at, std::optional<juce::Rectangle<int>> screenArea = std::nullopt);
     void showLaneMenu(int track, juce::int64 at);
     void showClipProperties(const juce::Uuid& id);
     void notifyView();

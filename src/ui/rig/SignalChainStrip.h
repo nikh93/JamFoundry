@@ -65,6 +65,8 @@ public:
     void setSelected(const juce::String& id);
     /** The "+" menu of the chain, under its button (a tutorial's walkthrough opens it). */
     void openAddMenu();
+    /** The context menu of a block or endpoint, at the block, as a right click opens it (tutorials). */
+    void openBlockMenu(const juce::String& id);
     /** The "+" of the chain or of the lower row; nothing if there is none. Local coordinates. */
     [[nodiscard]] std::optional<juce::Rectangle<int>> addArea(bool side) const;
     /** The block of the first VST3 plugin with this name, in the chain or beside it. */
@@ -97,7 +99,7 @@ private:
     [[nodiscard]] juce::String nameOf(const juce::String& id) const;
     void change(const chain::Layout&);
     void showAddMenu(bool side, bool atButton = false);
-    void showBlockMenu(const juce::String& id);
+    void showBlockMenu(const juce::String& id, bool atBlock = false);
     void showConnections(const juce::String& id);
     [[nodiscard]] int dropIndex(juce::Point<float>, bool& toSide) const;
     void paintLinks(juce::Graphics&);

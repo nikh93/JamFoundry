@@ -20,6 +20,9 @@ public:
     void setPowerVisible(bool shouldShow) { power.setVisible(shouldShow); resized(); }
     [[nodiscard]] bool isBypassed() const noexcept { return ! power.getToggleState(); }
     [[nodiscard]] Bands values() const noexcept { return gains; }
+    /** For tutorials: the list of presets and the slider of a band (0 = 31 Hz … 9 = 16 kHz). */
+    [[nodiscard]] juce::Component& presetBox() noexcept { return presets; }
+    [[nodiscard]] juce::Slider& bandSlider(size_t band) { return sliders.at(band); }
 
     std::function<void(bool bypassed, const Bands& db)> onChange;
 

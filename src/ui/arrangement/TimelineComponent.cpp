@@ -1503,7 +1503,23 @@ void TimelineComponent::showTakeMenu(const juce::Uuid& clipId)
                        });
 }
 
-void TimelineComponent::showClipMenu(const daw::Clip& clip, juce::int64 at)
+bool TimelineComponent::openSelectedClipMenu()
+{
+    const auto& state = controller.state();
+    for (size_t track = 0; track < state.tracks.size(); ++track)
+        for (const auto& clip : state.tracks[track].clips)
+            if (isSelected(clip.id))
+            {
+                revealTrack(static_cast<int>(track));
+                const auto bounds = clipBounds(clip, static_cast<int>(track)).toNearestInt().getIntersection(getLocalBounds());
+                const auto copy = clip; // the menu outlives nothing, but the state may change under it
+                showClipMenu(copy, clip.start, bounds.isEmpty() ? std::nullopt : std::optional<juce::Rectangle<int>>(localAreaToGlobal(bounds)));
+                return true;
+            }
+    return false;
+}
+
+void TimelineComponent::showClipMenu(const daw::Clip& clip, juce::int64 at, std::optional<juce::Rectangle<int>> screenArea)
 {
     const auto id = clip.id;
     juce::PopupMenu menu;
@@ -1560,7 +1576,8 @@ void TimelineComponent::showClipMenu(const daw::Clip& clip, juce::int64 at)
     menu.addSeparator();
     if (! clip.isGenerated())
         menu.addItem(text("Eigenschaften … (Gain, Time-Stretch, Transponieren)"), [this, id] { showClipProperties(id); });
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition());
+    auto options = juce::PopupMenu::Options().withTargetComponent(this);
+    menu.showMenuAsync(screenArea.has_value() ? options.withTargetScreenArea(*screenArea) : options.withMousePosition());
 }
 
 void TimelineComponent::showLaneMenu(int track, juce::int64 at)

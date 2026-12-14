@@ -89,6 +89,9 @@ private:
             { "mischen", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)|Gitarre" },
             { "export", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)|Gitarre|Return A" },
             { "ueben", "Gitarre (Rig)|DI / Mikro" },
+            { "schneller", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)|Gitarre" },
+            { "leistung", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)|Gitarre" },
+            { "projekte", "Drums (Rock)|E-Bass (Akkorde)|Rhythmusgitarre L (Akkorde)|Rhythmusgitarre R (Akkorde)|Gitarre|Return A" },
         };
         for (const auto& [id, names] : stands)
         {

@@ -30,6 +30,8 @@ public:
         // Catalog revision 3 (arrangement tutorials).
         std::function<double()> arrangementZoom;
         std::function<bool()> midiInput;
+        // Catalog revision 4.
+        std::function<int()> selectedClips;
     };
     explicit AppProbe(Sources sourceFunctions) : sources(std::move(sourceFunctions)) {}
 
@@ -48,6 +50,8 @@ public:
     // Catalog revision 3 (arrangement tutorials).
     double arrangementZoom() const override { return sources.arrangementZoom ? sources.arrangementZoom() : 0.0; }
     bool midiInput() const override { return sources.midiInput && sources.midiInput(); }
+    // Catalog revision 4.
+    int selectedClips() const override { return sources.selectedClips ? sources.selectedClips() : 0; }
 
 private:
     Sources sources;
