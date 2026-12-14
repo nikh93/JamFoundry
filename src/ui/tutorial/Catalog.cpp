@@ -464,6 +464,7 @@ Catalog::Catalog()
 
     addArrangementRevision3();
     addRevision4();
+    addRevision5();
 }
 
 // Revision 4: view filters (they change what a list offers, never project or sound) --
@@ -478,6 +479,13 @@ void Catalog::addRevision4()
                                  "gleicht, bis der Nutzer diese Datei importiert: Dann kommt der Eintrag wieder, statt dass ein zweiter entsteht. "
                                  "Gilt bis zum Ende des Tutorials; nur in einer Datei mit Beigaben."),
                             {}, "hide", "libraryLikeExtras" });
+}
+
+// Revision 5: edits in the window of a VST3 block ----------------------------------
+void Catalog::addRevision5()
+{
+    eventSpecs.push_back({ "rig.pluginParameter", text("Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins."),
+                           { textKey("name", text("Name des Plugins, genau wie angezeigt.")) } });
 }
 
 namespace

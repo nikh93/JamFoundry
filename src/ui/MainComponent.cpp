@@ -1988,7 +1988,11 @@ void MainComponent::openPluginEditor(const juce::String& blockId)
         return;
     }
     juce::String error;
-    if (auto window = nam::ui::chainblocks::openPluginWindow(audioEngine.rigChain(), blockId, error))
+    // Tutorials ask whether something was set in the plugin's own window ("rig.pluginParameter:BYOD").
+    const auto* node = currentSound.layout.find(blockId);
+    const auto name = node != nullptr ? node->name : juce::String();
+    if (auto window = nam::ui::chainblocks::openPluginWindow(audioEngine.rigChain(), blockId, error,
+                                                             [name] { tutorial::post("rig.pluginParameter:" + name); }))
         pluginEditors[blockId] = std::move(window);
     else
         status.setText(error, juce::dontSendNotification);
