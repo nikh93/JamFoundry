@@ -1,5 +1,6 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "automation/HelpIndex.h"
 #include "automation/McpServer.h"
 #include "automation/UiDriver.h"
 
@@ -185,6 +186,43 @@ public:
             expectEquals(body["result"]["structuredContent"]["word"].toString(), juce::String::fromUTF8("K\xc3\xbchl"), "UTF-8 both ways");
             const auto second = send(R"({"jsonrpc":"2.0","id":12,"method":"ping"})");
             expect(second.startsWith("HTTP/1.1 200"), "the same connection answers again");
+
+            // A reply much larger than the socket's send buffer, read only after a pause: the
+            // server must wait for room rather than cut it off (a screenshot on macOS did).
+            const auto word = juce::String::repeatedString("abcdefgh", 1 << 20);
+            const auto big = R"({"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"echo","arguments":{"word":")" + word + "\"}}}";
+            const auto request = "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nAccept: application/json\r\n"
+                                 "Content-Length: " + juce::String(big.length()) + "\r\n\r\n" + big;
+            for (int sent = 0; sent < request.length();)
+            {
+                const auto written = client.write(request.toRawUTF8() + sent, request.length() - sent);
+                if (written <= 0)
+                    break;
+                sent += written;
+            }
+            juce::Thread::sleep(600);
+            juce::MemoryOutputStream received;
+            juce::int64 expected = -1;
+            char chunk[65536];
+            for (const auto until = juce::Time::getMillisecondCounter() + 20000u; juce::Time::getMillisecondCounter() < until;)
+            {
+                if (expected >= 0 && static_cast<juce::int64>(received.getDataSize()) >= expected)
+                    break;
+                if (client.waitUntilReady(true, 200) <= 0)
+                    continue;
+                const auto read = client.read(chunk, sizeof(chunk), false);
+                if (read <= 0)
+                    break;
+                received.write(chunk, static_cast<size_t>(read));
+                if (expected < 0)
+                {
+                    const auto head = juce::String::fromUTF8(static_cast<const char*>(received.getData()), static_cast<int>(juce::jmin<size_t>(received.getDataSize(), 4096)));
+                    if (const auto split = head.indexOf("\r\n\r\n"); split >= 0)
+                        expected = split + 4 + head.substring(0, split).fromFirstOccurrenceOf("Content-Length:", false, true).upToFirstOccurrenceOf("\r\n", false, false).trim().getLargeIntValue();
+                }
+            }
+            expect(expected > 2 * word.length(), "the reply carries the word twice");
+            expectEquals(static_cast<juce::int64>(received.getDataSize()), expected, "the whole reply arrives");
             client.close();
             server.stop();
         }
@@ -240,6 +278,51 @@ public:
             expect(! picture.isValid(), "an empty area has no picture");
             label.setSize(80, 20);
             expect(ui::encode(label.createComponentSnapshot(label.getLocalBounds()), false).getSize() > 50);
+        }
+
+        beginTest("Handbook: sections with ids and outline, search, a section in full");
+        {
+            const auto markdown = juce::String::fromUTF8(
+                "# Arrangement\n\nIntro.\n\n"
+                "## Aufnehmen <!-- id: aufnehmen -->\nEine Spur scharf schalten und aufnehmen.\n\n"
+                "### Loop-Aufnahme mit Takes <!-- id: loop-takes -->\nJeder Durchlauf wird ein Take.\n"
+                "```\n# kein Kapitel\n```\n"
+                "## Spuren einfrieren (Freeze) <!-- id: freeze -->\nEine eingefrorene Spur spart Rechenzeit; "
+                "sie friert Effekte als Audio ein.\n\n"
+                "## Export\nMix und Stems als WAV oder FLAC. Auch Loop-Bereiche.\n");
+            const auto sections = help::parse(markdown);
+            expectEquals(static_cast<int>(sections.size()), 5, "a heading in a code fence is no section");
+            expectEquals(sections[1].id, juce::String("aufnehmen"));
+            expectEquals(sections[1].heading, juce::String("Aufnehmen"));
+            expectEquals(sections[2].level, 3);
+            expectEquals(sections[2].path.joinIntoString(" > "), juce::String("Arrangement > Aufnehmen"));
+            expect(sections[2].body.contains("# kein Kapitel"));
+            expect(! sections[3].heading.contains("<!--"));
+            expect(sections[4].id.isEmpty());
+
+            bool all = false;
+            auto hits = help::search(sections, "Einfrieren", 5, &all);
+            expect(all && ! hits.empty());
+            expectEquals(sections[static_cast<size_t>(hits.front().section)].id, juce::String("freeze"), "inflections meet: einfrieren, eingefrorene");
+            expect(hits.front().snippet.containsIgnoreCase("einfrieren") || hits.front().snippet.containsIgnoreCase("friert"));
+
+            hits = help::search(sections, "loop takes", 5, &all);
+            expect(all);
+            expectEquals(sections[static_cast<size_t>(hits.front().section)].id, juce::String("loop-takes"), "words in the heading count more");
+            hits = help::search(sections, "stems drumcomputer", 5, &all);
+            expect(! all && hits.size() == 1, "no section has both: those with some");
+            expect(help::search(sections, "  ", 5).empty());
+            expect(help::search(sections, "xyzzy", 5).empty());
+
+            expectEquals(help::find(sections, "freeze"), 3);
+            expectEquals(help::find(sections, "EXPORT"), 4);
+            expectEquals(help::find(sections, "## Aufnehmen"), 1);
+            expectEquals(help::find(sections, "einfrieren"), 3, "part of a heading");
+            expectEquals(help::find(sections, "gibt es nicht"), -1);
+            const auto text = help::fullText(sections, 1);
+            expect(text.startsWith("## Aufnehmen") && text.contains("### Loop-Aufnahme mit Takes"), "with its subsections");
+            expect(! text.contains("Freeze") && ! text.contains("<!--"), "up to the next section of its level, ids removed");
+            expect(help::fullText(sections, 9).isEmpty());
         }
     }
 };

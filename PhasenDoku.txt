@@ -318,3 +318,11 @@ Phase 87 abgeschlossen – MCP-Schnittstelle für Agenten und E2E-Tests
 - Für Clients ohne HTTP gibt es eine stdio-Brücke, die die App selbst startet (tools/mcp).
 - Grenzen: Native Dateidialoge lassen sich nicht bedienen (dafür Werkzeuge mit Pfaden); Bauteile in Plugin-Fenstern nur per Koordinate.
 - Geprüft unter Linux (Xvfb): Build, alle Unit-Tests, alle sechs Szenarien, stdio-Brücke. Windows und macOS prüft der neue CI-Lauf; ein Lauf mit Claude Code an der echten App auf dem Desktop ist nicht geprüft.
+
+Phase 88 abgeschlossen – MCP: Auskunft über die App, Mac-Läufe
+- Neues Werkzeug `about`: Steckbrief der App für Agenten (was sie kann, Version, System, Pfade, Bibliothek, Audiogerät, Tutorials).
+- Neues Werkzeug `help`: Antworten aus dem mitgelieferten Handbuch, als Inhaltsverzeichnis, Suche (auch gebeugte Wörter, mit Fundzeile) oder ganzer Abschnitt. Agenten antworten so aus dem Handbuch der installierten Version.
+- Behoben: Große Antworten (Bilder) brachen unter macOS ab; Menüs schlossen sich sofort und Felder bekamen keinen Text, wenn die App im Hintergrund lief. Eingabewerkzeuge holen die App jetzt nach vorn.
+- Behoben: Das Mac-Paket enthielt das Handbuch nicht, „Im Handbuch“ der Tutorials blieb dort leer.
+- Neues E2E-Szenario für Steckbrief und Handbuch.
+- Geprüft unter Linux: Build, alle Tests (der Socket-Test fängt den alten Abbruch), alle sieben Szenarien. Mac und Windows prüft die CI nach dem Push.

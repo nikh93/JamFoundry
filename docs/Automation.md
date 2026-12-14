@@ -38,6 +38,8 @@ sie sich mit einer laufenden App. Einzelaufruf zum Ausprobieren:
 
 | Werkzeug | Zweck |
 |---|---|
+| `about` | Steckbrief der App: was sie ist (Ansichten, Funktionen), Version, System, Pfade (Programm, Ressourcen, Einstellungen, Log, Dokumente, Handbuch, Profil), Größe der Bibliothek, Audiogerät, Tutorials, Werkzeuge dieser Schnittstelle |
+| `help` | Antworten aus dem mitgelieferten Handbuch (deutsch): ohne Argumente das Inhaltsverzeichnis mit Ids; `search` findet die passenden Abschnitte (alle Wörter, auch gebeugt, beste zuerst, mit der Fundzeile); `section` gibt einen Abschnitt mit Unterabschnitten im Wortlaut (`max_chars` kürzt) |
 | `get_state` | Ansicht, Projekt, Transport, Spuren (mit `clips: true` jeder Clip), Live-Sound, Audiogerät, Tutorial, offene Fenster, Fokus |
 | `get_ui` | Fenster und Bedienelemente: Pfad (`w0/4/2`), Typ, Barrierefreiheits-Rolle, Text, Wert, Tooltip, Anker, Bildschirmrechteck. Flach (Standard) oder als Baum; `filter`, `role`, `window`, `limit` |
 | `list_anchors` | Die Tutorial-Anker auf dem Bildschirm (stabile Namen wie `arrangement.record`, `chain.block/drive`, `track.arm/<uuid>`); `all: true` den ganzen Katalog mit Weg dorthin |
@@ -80,7 +82,8 @@ Dialog dann mit `click` oder `dismiss button=…`.
 | `src/config/AppPaths.h` | `setProfileFolder` für `--profile` |
 | `tools/mcp/jamfoundry_mcp.py` | Python-Client, Starter, stdio-Brücke (nur Standardbibliothek) |
 | `tools/mcp/e2e.py`, `tests/e2e/*.e2e.json` | E2E-Runner und Szenarien |
-| `tests/AutomationTests.cpp` | Unit-Tests: Protokoll, HTTP über einen echten Socket, Tastensyntax, Beschreibung der Bauteile |
+| `src/automation/HelpIndex.h` | Das Handbuch für `help`: Abschnitte mit Id und Gliederung, Suche, Abschnitt mit Unterabschnitten |
+| `tests/AutomationTests.cpp` | Unit-Tests: Protokoll, HTTP über einen echten Socket (auch eine Antwort größer als der Sendepuffer), Tastensyntax, Beschreibung der Bauteile, Handbuch-Suche |
 
 Ein neues Werkzeug: in `addAutomationTools` mit `add({ name, title, description, schema, run, readOnly })`
 eintragen. `run` bekommt die Argumente und ruft `reply` genau einmal auf, sofort oder später
@@ -121,6 +124,13 @@ Szenario (`tests/e2e/<name>.e2e.json`):
 CI: `.github/workflows/e2e.yml` baut die App auf Linux, macOS und Windows und führt alle Szenarien aus
 (bei jedem Push auf `main`, `claude/**`, `codex/**` und bei Pull Requests). Bericht, Bilder und Logs
 liegen als Artefakt `JamFoundry-e2e-<System>` bereit.
+
+Fragt ein Agent nach der App selbst („Was kann JamFoundry?“, „Wie friere ich eine Spur ein?“), nimmt er
+`about` und `help`. So antwortet er aus dem Handbuch der installierten Version statt aus dem Gedächtnis.
+Das Handbuch ist `docs/Arrangement.md`, in den Paketen `resources/Handbuch.md`.
+
+Eingabewerkzeuge holen die App zuerst nach vorn: macOS schließt Menüs einer App im Hintergrund und
+gibt ihren Feldern keine Tasten.
 
 ## Grenzen
 
