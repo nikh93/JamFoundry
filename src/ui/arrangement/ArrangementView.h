@@ -10,6 +10,7 @@
 #include "JamTrackPanel.h"
 #include "ChordProgressionEditor.h"
 #include "ChordTrackBar.h"
+#include "KeyTipDisplay.h"
 #include "DrumArrangementEditor.h"
 #include "ExportRangeBar.h"
 #include "LoopBar.h"
@@ -124,6 +125,8 @@ private:
     enum class ExportScope { song, loop, custom };
     ExportScope exportScope = ExportScope::song;
     ChordTrackBar chordBar { controller, timeline, headerWidth };
+    /** The key at the play position and its pentatonic, in the edit row of the toolbar. */
+    KeyTipDisplay keyTip;
     std::unique_ptr<HeaderColumn> headerColumn;
     std::vector<std::unique_ptr<TrackHeaderComponent>> headers;
     juce::ScrollBar horizontal { false }, vertical { true };

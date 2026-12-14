@@ -222,6 +222,12 @@ ChordProgressionEditor::ChordProgressionEditor(daw::ArrangementController& c, in
     tonicBox.setSelectedId(10, juce::dontSendNotification);
     modeBox.setSelectedId(static_cast<int>(harmony::Mode::aeolian) + 1, juce::dontSendNotification);
     lengthBox.setSelectedId(1, juce::dontSendNotification);
+    // The library starts in the song's key at the clicked bar, if the parts name one.
+    if (const auto songKey = harmony::keyAtBar(sections, clickedBar))
+    {
+        tonicBox.setSelectedId(songKey->tonic + 1, juce::dontSendNotification);
+        modeBox.setSelectedId(static_cast<int>(songKey->mode) + 1, juce::dontSendNotification);
+    }
     for (auto* box : { &tonicBox, &modeBox, &lengthBox })
     {
         box->onChange = [this] { refreshLibrary(); };

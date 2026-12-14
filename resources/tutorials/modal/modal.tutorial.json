@@ -1,0 +1,230 @@
+{
+  "format": 1,
+  "catalog": 7,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "modal",
+  "description": "Jammen in Kirchentonarten: Jam-Tracks in Dorisch, Mixolydisch und Phrygisch, der Pentatonik-Tipp über den Spuren und ein Song, der mittendrin die Tonart wechselt.",
+  "minutes": 15,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Modal jammen",
+  "chapter": "Weiterführend",
+  "order": 165,
+  "after": [ "jamfoundry.jamtrack" ],
+  "offer": "never",
+  "intro": "Dorisch, Mixolydisch, Phrygisch: Die Kirchentonarten klingen jede anders, aber für die Hand gibt es eine Abkürzung. Jede hat die Töne einer Dur-Tonleiter, und deren parallele Moll-Pentatonik passt immer. Welche das ist und in welchem Bund sie liegt, zeigt die Anzeige über den Spuren.\n\n- Du brauchst: die App, am besten deine Gitarre.\n- Du übst in einem neuen, leeren Projekt. Dein Projekt und dein Sound bleiben, wie sie sind.",
+  "outro": "Du hast in drei Kirchentonarten gejammt und einen Song gebaut, der im Refrain die Tonart wechselt. Die Anzeige über den Spuren sagt dir jederzeit, welche Pentatonik passt und wo sie liegt; beim Wechsel leuchtet sie auf.\n\nDie Pentatonik ist der Einstieg. Den eigenen Klang einer Tonart bringen die Töne, die ihr fehlen: bei Dorisch die große Sexte, bei Mixolydisch die große Terz, bei Phrygisch die kleine Sekunde. Probier aus, wie Lydisch, Lokrisch oder Ionisch klingen.",
+  "practice": { "project": { "from": "blank" }, "sound": { "from": "current" } },
+  "nudge": { "tipAfterSeconds": 45, "showMeAfterSeconds": 100, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "dorisch",
+      "title": "Ein Jam-Track in D Dorisch",
+      "text": "Dorisch ist Moll mit großer Sexte, der Klang vieler Funk- und Latin-Jams. Erzeuge im Jam-Track-Dialog **Akkorde + Schlagzeug** mit dem Grundton **D** und der Tonleiter **Dorisch**.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Den Dialog öffnest du links in der **AKKORDE**-Zeile mit **Jam-Track …** oder über **+ Spur**.",
+        "**Anpassen** rechts in der Zeile **Akkordfolge würfeln** klappt Grundton und Tonleiter auf. Unter der Vorschau steht schon der Pentatonik-Tipp.",
+        "**Jam-Track …** → **Akkorde + Schlagzeug** → bei **Akkordfolge würfeln** auf **Anpassen** → Grundton **D**, Tonleiter **Dorisch** → **Erzeugen**."
+      ],
+      "done": { "type": "compare", "query": { "id": "key.mode" }, "op": "eq", "value": "dorian" },
+      "steps": [
+        { "anchor": { "id": "jamtrack.scopeChoice", "scope": "chordsDrums" }, "say": "Akkorde und ein Schlagzeug, das reicht zum Jammen.", "advance": { "on": "click" } },
+        {
+          "anchor": { "id": "jamtrack.more", "block": "chords" },
+          "say": "Anpassen zeigt Grundton und Tonleiter.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "tonic" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "tonic" } }
+        },
+        { "anchor": { "id": "jamtrack.option", "option": "tonic" }, "say": "Grundton D.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.option", "option": "scale" }, "say": "Tonleiter Dorisch.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.generate" }, "say": "Erzeugen.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "jam-track-erstellen" },
+      "reached": "Der Song steht in D Dorisch, das Schlagzeug spielt mit.",
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "jamtrack.scopeChoice", "scope": "chordsDrums" } },
+        { "do": "click", "anchor": { "id": "jamtrack.more", "block": "chords" } },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "tonic" }, "item": "D" },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "scale" }, "item": "Dorisch" },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 4000 }
+      ]
+    },
+    {
+      "id": "tipp",
+      "title": "Den Bund-Tipp lesen und losjammen",
+      "text": "Über den Spuren, neben Rückgängig und Wiederholen, steht jetzt **D Dorisch · A-Moll-Pentatonik im 5. Bund**. D Dorisch hat dieselben Töne wie C-Dur, und deren parallele Molltonart ist A-Moll. Die A-Moll-Pentatonik passt also über den ganzen Track: Zeigefinger im 5. Bund der tiefen E-Saite, dort liegt ihr Grundton A.\n\nStarte die Wiedergabe und spiel die Pentatonik dazu. Lande am Ende deiner Phrasen auf D (5. Bund der A-Saite), dann klingt es nach D Dorisch und nicht nach A-Moll.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die Anzeige folgt der Abspielposition: Sie zeigt immer die Tonart des Songteils, der gerade läuft.",
+        "Den dorischen Klang bringt die große Sexte, das H. In der Pentatonik-Box liegt es im 7. Bund der tiefen E-Saite, zwischen A und D.",
+        "Drück **Play** oder die Leertaste."
+      ],
+      "done": { "type": "event", "event": { "id": "transport.started" }, "count": 1 },
+      "steps": [
+        { "anchor": { "id": "arrangement.keyTip" }, "say": "Tonart und Pentatonik mit Bund. Sie gilt für die Stelle, an der der Song gerade ist.", "advance": { "on": "next" } },
+        { "anchor": { "id": "arrangement.play" }, "say": "Play, und los.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "tonart-anzeige-und-pentatonik-tipp" },
+      "reached": "Die A-Moll-Pentatonik über D Dorisch: dieselben Töne, ein anderer Grundton.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.play" } },
+        { "do": "wait", "ms": 1500 },
+        { "do": "click", "anchor": { "id": "arrangement.stop" } }
+      ]
+    },
+    {
+      "id": "mixolydisch",
+      "title": "Neu würfeln in A Mixolydisch",
+      "text": "Mixolydisch ist Dur mit kleiner Septime, der Klang von Blues-Rock und Southern Rock. Würfle die Akkorde neu, diesmal in **A Mixolydisch**. Das Schlagzeug bleibt und folgt den neuen Songteilen.\n\nDanach zeigt die Anzeige **H-Moll-Pentatonik im 7. Bund**: A Mixolydisch hat die Töne von D-Dur, deren parallele Molltonart ist H-Moll. Deine Hand rutscht zwei Bünde höher.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Weil schon Akkorde da sind, ist **Akkordfolge würfeln** aus. **Nur Akkorde** schaltet es ein und alles andere aus: Die Akkorde werden ersetzt, das Schlagzeug zieht mit.",
+        "Lande auf A (7. Bund der D-Saite, mitten in der Box) und probier das Cis, die große Terz: 9. Bund der tiefen E-Saite.",
+        "**Jam-Track …** → **Nur Akkorde** → bei **Akkordfolge würfeln** auf **Anpassen** → Grundton **A**, Tonleiter **Mixolydisch** → **Erzeugen**."
+      ],
+      "done": { "type": "compare", "query": { "id": "key.mode" }, "op": "eq", "value": "mixolydian" },
+      "steps": [
+        { "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" }, "say": "Nur Akkorde: neue Akkorde, das Schlagzeug bleibt.", "advance": { "on": "click" } },
+        {
+          "anchor": { "id": "jamtrack.more", "block": "chords" },
+          "say": "Anpassen zeigt Grundton und Tonleiter.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "tonic" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "tonic" } }
+        },
+        { "anchor": { "id": "jamtrack.option", "option": "tonic" }, "say": "Grundton A.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.option", "option": "scale" }, "say": "Tonleiter Mixolydisch.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.generate" }, "say": "Erzeugen.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "tonart-anzeige-und-pentatonik-tipp" },
+      "reached": "A Mixolydisch: H-Moll-Pentatonik im 7. Bund. Spiel ruhig eine Runde dazu.",
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" } },
+        { "do": "click", "anchor": { "id": "jamtrack.more", "block": "chords" } },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "tonic" }, "item": "A" },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "scale" }, "item": "Mixolydisch" },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 4000 }
+      ]
+    },
+    {
+      "id": "phrygisch",
+      "title": "Dunkel: E Phrygisch",
+      "text": "Phrygisch klingt dunkel und spanisch, im Metal ist es zu Hause. Würfle die Akkorde noch einmal neu, in **E Phrygisch**.\n\nDie Anzeige zeigt wieder **A-Moll-Pentatonik im 5. Bund**, wie bei D Dorisch: E Phrygisch hat ebenfalls die Töne von C-Dur. Gleiche Box, anderer Grundton. Lande auf E und betone das F, den Halbton über dem Grundton (1. Bund der tiefen E-Saite).",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Wie eben: **Nur Akkorde**, dann Grundton und Tonleiter unter **Anpassen**.",
+        "Dass zwei Tonarten dieselbe Pentatonik zeigen, ist kein Fehler: D Dorisch, E Phrygisch, F Lydisch, G Mixolydisch und A Äolisch teilen sich die Töne von C-Dur.",
+        "**Jam-Track …** → **Nur Akkorde** → bei **Akkordfolge würfeln** auf **Anpassen** → Grundton **E**, Tonleiter **Phrygisch** → **Erzeugen**."
+      ],
+      "done": { "type": "compare", "query": { "id": "key.mode" }, "op": "eq", "value": "phrygian" },
+      "steps": [
+        { "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" }, "say": "Nur Akkorde.", "advance": { "on": "click" } },
+        {
+          "anchor": { "id": "jamtrack.more", "block": "chords" },
+          "say": "Anpassen.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "tonic" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "jamtrack.option", "option": "tonic" } }
+        },
+        { "anchor": { "id": "jamtrack.option", "option": "tonic" }, "say": "Grundton E.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.option", "option": "scale" }, "say": "Tonleiter Phrygisch.", "advance": { "on": "next" } },
+        { "anchor": { "id": "jamtrack.generate" }, "say": "Erzeugen.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "tonart-anzeige-und-pentatonik-tipp" },
+      "reached": "E Phrygisch, wieder die Box im 5. Bund, aber mit E als Ziel.",
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "jamtrack.scopeChoice", "scope": "chords" } },
+        { "do": "click", "anchor": { "id": "jamtrack.more", "block": "chords" } },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "tonic" }, "item": "E" },
+        { "do": "select", "anchor": { "id": "jamtrack.option", "option": "scale" }, "item": "Phrygisch" },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 4000 }
+      ]
+    },
+    {
+      "id": "wechsel",
+      "title": "Der Refrain wechselt die Tonart",
+      "text": "Jetzt bekommt der Song einen Tonartwechsel: Der Refrain soll in **E Dorisch** stehen, der Rest bleibt E Phrygisch. Gleicher Grundton, hellere Farbe.\n\nKlick auf die Anzeige der Tonart. Der Akkordfolgen-Editor öffnet sich, seine Bibliothek steht schon auf E Phrygisch. Wähl links den Songteil **Refrain 1**, stell rechts die **Tonart** auf **Dorisch** und schreib eine Folge mit **← In Songteil übernehmen** in den Refrain.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die Anzeige ist auch ein Knopf: Ein Klick öffnet den Akkordfolgen-Editor an der Stelle, an der der Song gerade ist.",
+        "Hat dein Song keinen „Refrain 1“, weil du eine andere Länge gewählt hast, nimm einen anderen Songteil in der Mitte.",
+        "Klick auf die Anzeige → links **Refrain 1** → rechts Tonart **Dorisch** → **← In Songteil übernehmen**."
+      ],
+      "done": { "type": "compare", "query": { "id": "song.keys" }, "op": "ge", "value": 2 },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.keyTip" },
+          "say": "Ein Klick öffnet den Akkordfolgen-Editor.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "progression.mode" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "progression.mode" } }
+        },
+        { "anchor": { "id": "progression.section", "name": "Refrain 1" }, "say": "Der Songteil, der die Tonart wechseln soll.", "advance": { "on": "click" } },
+        { "anchor": { "id": "progression.mode" }, "say": "Tonart Dorisch; der Grundton E bleibt.", "advance": { "on": "next" } },
+        { "anchor": { "id": "progression.library" }, "say": "Eine Folge aussuchen, die erste passt auch.", "advance": { "on": "next" } },
+        { "anchor": { "id": "progression.take" }, "say": "Übernehmen schreibt sie in den Refrain, mit ihrer Tonart.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "akkordfolgen-editor-und-bibliothek" },
+      "reached": "Der Refrain steht in E Dorisch, der Rest in E Phrygisch.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.keyTip" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "progression.section", "name": "Refrain 1" } },
+        { "do": "select", "anchor": { "id": "progression.key" }, "item": "E" },
+        { "do": "select", "anchor": { "id": "progression.mode" }, "item": "Dorisch" },
+        { "do": "click", "anchor": { "id": "progression.take" } },
+        { "do": "wait", "ms": 500 },
+        { "do": "action", "action": { "id": "closeWindow", "window": "progressionEditor" } }
+      ]
+    },
+    {
+      "id": "hoeren",
+      "title": "Über den Wechsel spielen",
+      "text": "Spiel in den Refrain hinein. Am Übergang springt die Anzeige auf **E Dorisch · H-Moll-Pentatonik im 7. Bund** und leuchtet dreimal auf: Zeit, mit der Hand zwei Bünde höher zu rutschen. Nach dem Refrain geht es zurück in den 5. Bund.\n\nDamit du nicht lange warten musst: Ein Doppelklick in der Loop-Spur über dem **Pre-Chorus** legt dort einen Loop. **Play** beginnt am Loop; schalte dann den **Loop** aus, und der Song läuft weiter in den Refrain.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die Loop-Spur ist der schmale Streifen über den Spuren. Läuft der Song schon, geht es auch ohne Loop: einfach weiterspielen bis zum Refrain.",
+        "Den Wechsel üben: Loop über Pre-Chorus und Refrain ziehen und mehrmals hintereinander die Box wechseln.",
+        "Doppelklick in der Loop-Spur über **Pre-Chorus** → **Play** → **Loop** aus → bis zum Refrain hören."
+      ],
+      "done": { "type": "event", "event": { "id": "key.changed" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "loopLane.section", "name": "Pre-Chorus" },
+          "say": "Doppelklick: ein Loop über den Pre-Chorus, kurz vor dem Refrain.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "transport.loop" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "transport.playing" }, "op": "eq", "value": true }
+        },
+        { "anchor": { "id": "arrangement.play" }, "say": "Play beginnt am Loop.", "advance": { "on": "click" }, "skipIf": { "type": "compare", "query": { "id": "transport.playing" }, "op": "eq", "value": true } },
+        { "anchor": { "id": "arrangement.loop" }, "say": "Loop aus: Der Song läuft weiter in den Refrain.", "advance": { "on": "click" } },
+        { "anchor": { "id": "arrangement.keyTip" }, "say": "Hier leuchtet gleich der Wechsel auf.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "tonart-anzeige-und-pentatonik-tipp" },
+      "reached": "Gesehen und gehört: Die Anzeige hat den Wechsel angekündigt.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.stop" } },
+        { "do": "doubleClick", "anchor": { "id": "loopLane.section", "name": "Pre-Chorus" } },
+        { "do": "click", "anchor": { "id": "arrangement.play" } },
+        { "do": "wait", "ms": 500 },
+        { "do": "click", "anchor": { "id": "arrangement.loop" } },
+        { "do": "wait", "ms": 15000 },
+        { "do": "click", "anchor": { "id": "arrangement.stop" } }
+      ]
+    }
+  ]
+}

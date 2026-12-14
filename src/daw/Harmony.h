@@ -42,6 +42,15 @@ struct PentatonicHint
 [[nodiscard]] std::optional<PentatonicHint> minorPentatonicFor(const Key&);
 /** The hint as a sentence for the user ("Tipp: … A-Moll-Pentatonik … 5. Bund"), empty without one. */
 [[nodiscard]] juce::String pentatonicTip(const Key&);
+/** The hint in short, for the toolbar: "A-Moll-Pentatonik im 5. Bund", or that there is none. */
+[[nodiscard]] juce::String pentatonicShort(const Key&);
+/** A key as keyName writes it ("A Äolisch (Moll)", "Bb Dorisch"; "B" is B flat, "H" B natural); nullopt otherwise. */
+[[nodiscard]] std::optional<Key> parseKey(const juce::String&);
+/** The key of the song at a bar (0-based, with fraction): that of the part there, else of the
+    last part before it that names one, else of the first part that names one. */
+[[nodiscard]] std::optional<Key> keyAtBar(const std::vector<ChordSection>&, double bar);
+/** How many different keys the parts name. */
+[[nodiscard]] int keyCount(const std::vector<ChordSection>&);
 
 struct DegreeChord
 {

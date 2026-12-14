@@ -2,6 +2,7 @@
 
 #include "DrumStyles.h"
 
+#include <algorithm>
 #include <map>
 
 #include "DawText.h"
@@ -160,6 +161,72 @@ juce::String pentatonicTip(const Key& key)
         return text("Tipp: ") + scale + text(", ") + where + text(".");
     return text("Tipp: ") + keyName(key) + text(" hat dieselben Töne wie ") + noteName(hint->root, key) + text("-Moll – spiel zur Orientierung die ")
          + scale + text(", ") + where + text(".");
+}
+
+juce::String pentatonicShort(const Key& key)
+{
+    const auto hint = minorPentatonicFor(key);
+    if (! hint)
+        return text("kein Pentatonik-Tipp (große Septime)");
+    return noteName(hint->root, key) + text("-Moll-Pentatonik im ") + juce::String(hint->fret) + text(". Bund")
+         + (hint->fret == 12 ? text(" (oder leer)") : juce::String());
+}
+
+std::optional<Key> parseKey(const juce::String& name)
+{
+    const auto trimmed = name.trim();
+    const auto space = trimmed.indexOfChar(' ');
+    if (space <= 0)
+        return std::nullopt;
+    static const std::pair<const char*, int> tonics[] { { "C", 0 }, { "C#", 1 }, { "Db", 1 }, { "D", 2 }, { "D#", 3 }, { "Eb", 3 }, { "E", 4 },
+                                                        { "F", 5 }, { "F#", 6 }, { "Gb", 6 }, { "G", 7 }, { "G#", 8 }, { "Ab", 8 }, { "A", 9 },
+                                                        { "A#", 10 }, { "Bb", 10 }, { "B", 10 }, { "H", 11 }, { "Cb", 11 } };
+    const auto tonicText = trimmed.substring(0, space);
+    std::optional<int> tonic;
+    for (const auto& [spelled, pitch] : tonics)
+        if (tonicText == spelled)
+            tonic = pitch;
+    if (! tonic)
+        return std::nullopt;
+    const auto modeText = trimmed.substring(space + 1).trim();
+    for (int index = 0; index < numModes; ++index)
+    {
+        const auto mode = static_cast<Mode>(index);
+        const auto full = modeName(mode);
+        // "Äolisch (Moll)" is also found as "Äolisch".
+        if (modeText.equalsIgnoreCase(full) || modeText.equalsIgnoreCase(full.upToFirstOccurrenceOf(" (", false, false)))
+            return Key { *tonic, mode };
+    }
+    return std::nullopt;
+}
+
+std::optional<Key> keyAtBar(const std::vector<ChordSection>& sections, double bar)
+{
+    const ChordSection* before = nullptr;
+    const ChordSection* first = nullptr;
+    for (const auto& section : sections)
+    {
+        if (! parseKey(section.key))
+            continue;
+        if (bar >= section.firstBar && bar < section.firstBar + section.bars)
+            return parseKey(section.key);
+        if (section.firstBar <= bar && (before == nullptr || section.firstBar > before->firstBar))
+            before = &section;
+        if (first == nullptr || section.firstBar < first->firstBar)
+            first = &section;
+    }
+    if (before != nullptr)
+        return parseKey(before->key);
+    return first != nullptr ? parseKey(first->key) : std::nullopt;
+}
+
+int keyCount(const std::vector<ChordSection>& sections)
+{
+    std::vector<Key> keys;
+    for (const auto& section : sections)
+        if (const auto key = parseKey(section.key); key && std::find(keys.begin(), keys.end(), *key) == keys.end())
+            keys.push_back(*key);
+    return static_cast<int>(keys.size());
 }
 
 std::optional<DegreeChord> resolve(const juce::String& token, const Key& key)

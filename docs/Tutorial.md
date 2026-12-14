@@ -129,6 +129,7 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `export.done:<mix\|stems\|track\|midi>` | Export fertig geschrieben |
 | `window.opened:organ` | `MainComponent::openOrganEditor` |
 | `transport.started`, `transport.stopped` | Timer von `ArrangementView` (Wechsel von `isPlaying`) |
+| `key.changed` | Timer von `ArrangementView`: Die Tonart-Anzeige (`KeyTipDisplay`) zeigt während der Wiedergabe eine andere Tonart und leuchtet auf |
 | `loop.counted` | `LoopBar` („zählt als“, Tempo angepasst) |
 | `clip.edited:<move\|trim\|stretch\|fade>` | `TimelineComponent::mouseUp` (Ziehen beendet); `stretch` auch beim OK der Clip-Eigenschaften |
 | `track.solo` | SOLO im Spurkopf |

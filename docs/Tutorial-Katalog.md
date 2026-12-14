@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **6** (Feld `catalog` einer Datei).
+Katalog-Revision: **7** (Feld `catalog` einer Datei).
 
 ## Anker
 
@@ -204,6 +204,7 @@ Katalog-Revision: **6** (Feld `catalog` einer Datei).
 | `jamtrack.scopeChoice` | `scope`: chords, chordsDrums, all | Fenster Jam-Track | Ein Knopf des Umfangs: Nur Akkorde, Akkorde + Schlagzeug, Ganze Band bzw. Alle Flächen. |
 | `jamtrack.block` | `block`: chords, drums, bass, guitars, organ, pad, subBass, shimmer, space | Fenster Jam-Track | Der Schalter eines Bausteins (Akkordfolge würfeln, Schlagzeug, E-Bass, Rhythmusgitarren, Orgel, Pad, Sub-Bass, Shimmer, Raum). Nur sichtbar, wenn der Baustein zum gewählten Stil gehört (Rock-Band: E-Bass, Rhythmusgitarren, Orgel; Sphärisch: Pad, Sub-Bass, Shimmer, Raum). |
 | `jamtrack.more` | `block`: chords, drums, bass, guitars, organ, pad, subBass, shimmer, space | Fenster Jam-Track | Knopf „Anpassen“ eines Bausteins: klappt seine Einstellungen auf (jamtrack.option). Nur sichtbar, wenn der Baustein zum gewählten Stil gehört und Einstellungen hat. |
+| `arrangement.keyTip` | – | ARRANGEMENT | Die Tonart an der Abspielposition mit dem Pentatonik-Tipp (Moll-Pentatonik derselben Töne, Bund auf der tiefen E-Saite); leuchtet beim Tonartwechsel während der Wiedergabe dreimal auf, Klick öffnet den Akkordfolgen-Editor. |
 
 ## Abfragen
 
@@ -310,6 +311,9 @@ Katalog-Revision: **6** (Feld `catalog` einer Datei).
 | `clips.selected` | number | – | Anzahl der ausgewählten Clips im Arrangement. |
 | `track.clipProps` | text | `track`: Spurauswahl | Kennzeichen der Clip-Eigenschaften der Spur (Gain, Transponieren, Time-Stretch jedes Clips): ändert sich mit jeder Änderung in den Clip-Eigenschaften. |
 | `tracks.frozen` | number | – | Anzahl der eingefrorenen Spuren (spielen eine fertige Datei statt Instrument und Effekten). |
+| `key.mode` | choice: ionian, dorian, phrygian, lydian, mixolydian, aeolian, locrian, harmonicMinor, melodicMinor, none | – | Die Tonart (Modus) an der Abspielposition, wie sie über den Spuren steht; none, wenn die Songteile keine nennen. |
+| `key.name` | text | – | Die Tonart an der Abspielposition als Text, z. B. „D Dorisch“; leer, wenn die Songteile keine nennen. |
+| `song.keys` | number | – | Wie viele verschiedene Tonarten die Songteile nennen (2 oder mehr: der Song wechselt die Tonart). |
 
 ## Aktionen
 
@@ -356,3 +360,4 @@ Katalog-Revision: **6** (Feld `catalog` einer Datei).
 | `import.done` | – | Ein Import ist fertig: die Datei liegt als Clip im Projekt. |
 | `rig.pluginParameter` | `name`: Text | Im Fenster eines VST3-Blocks der Kette wurde etwas verstellt: ein Regler, ein Preset oder der eigene Aufbau des Plugins. |
 | `project.opened` | – | Ein Projekt wurde über „Projekt öffnen …“ geöffnet. |
+| `key.changed` | – | Beim Abspielen hat die Tonart gewechselt: Die Anzeige über den Spuren zeigt die neue und leuchtet dreimal auf. |

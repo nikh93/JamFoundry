@@ -30,6 +30,7 @@ Lernabsicht fest, keine Klicks, Texte oder Bedingungen.
 | W1 | Weiterführend | Signalwege: neben der Kette | Block neben der Kette, Verbindungen, Pegel der Kette | 10 min | hilfreich |
 | W2 | Weiterführend | Feinschliff: Kompressor, EQ und Pedal | Kompressor vor/nach Amp, Graphic EQ, NAM-Pedal, Modulation, Vorgaben | 10 min | hilfreich |
 | W3 | Weiterführend | Jam-Tracks nach Maß | Tonart, Sphärisch, Anpassen, Stil ändern, Dynamik, Spur lösen | 12 min | nein |
+| W3b | Weiterführend | Modal jammen | Dorisch, Mixolydisch, Phrygisch, Pentatonik-Tipp über den Spuren, Tonartwechsel im Refrain | 15 min | hilfreich |
 | W4 | Weiterführend | Schneller arbeiten | Duplizieren, Wiederholen, Clip-Eigenschaften, Loop Teil für Teil, Tastenkürzel | 10 min | nein |
 | W5 | Weiterführend | Projekte verwalten | Sound im Projekt, Speichern, vollständiger Ordner, Neu, Öffnen | 8 min | nein |
 | W6 | Weiterführend | Leistung sparen: Einfrieren | Einfrieren, Bearbeiten taut auf, Rückgängig, In Audio umwandeln | 8 min | nein |
@@ -542,6 +543,15 @@ fünf Ziele und ein Extra und wurde mit `--tutorial-verify` durchgespielt.
   eine Spur lösen (`tracks.linked`); Extra: nur das Schlagzeug dazu.
 - Der Dialog öffnet jedes Mal mit Rock-Band und vollem Umfang. Wer nur einen Baustein will, geht über
   „Nur Akkorde“; das sagen Tipps und Vorführung.
+
+### W3b – Modal jammen (`modal`)
+
+- **Übung:** leeres Projekt. Braucht Katalog-Revision 7 (Anzeige `arrangement.keyTip`, `key.mode`, `song.keys`, Ereignis `key.changed`).
+- **Ziele:** Akkorde + Schlagzeug in D Dorisch (`key.mode`); den Bund-Tipp lesen und losspielen (`transport.started`);
+  neu würfeln in A Mixolydisch; in E Phrygisch (dieselbe Box wie D Dorisch); im Akkordfolgen-Editor den
+  Refrain 1 auf E Dorisch (`song.keys` ≥ 2); über den Wechsel spielen (`key.changed`), schnell über einen Loop
+  auf dem Pre-Chorus, der dann ausgeschaltet wird.
+- Kein Extra; der Wechsel ist das letzte Ziel. Die Tipps nennen die Töne, die den Klang der Tonart ausmachen.
 
 ### W4 – Schneller arbeiten (`schneller`)
 
