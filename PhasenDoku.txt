@@ -319,14 +319,22 @@ Phase 87 abgeschlossen – MCP-Schnittstelle für Agenten und E2E-Tests
 - Grenzen: Native Dateidialoge lassen sich nicht bedienen (dafür Werkzeuge mit Pfaden); Bauteile in Plugin-Fenstern nur per Koordinate.
 - Geprüft unter Linux (Xvfb): Build, alle Unit-Tests, alle sechs Szenarien, stdio-Brücke. Windows und macOS prüft der neue CI-Lauf; ein Lauf mit Claude Code an der echten App auf dem Desktop ist nicht geprüft.
 
-Phase 88 abgeschlossen – Pentatonik-Tipp zu den Kirchentonarten
+Phase 88 abgeschlossen – MCP: Auskunft über die App, Mac-Läufe
+- Neues Werkzeug `about`: Steckbrief der App für Agenten (was sie kann, Version, System, Pfade, Bibliothek, Audiogerät, Tutorials).
+- Neues Werkzeug `help`: Antworten aus dem mitgelieferten Handbuch, als Inhaltsverzeichnis, Suche (auch gebeugte Wörter, mit Fundzeile) oder ganzer Abschnitt. Agenten antworten so aus dem Handbuch der installierten Version.
+- Behoben: Große Antworten (Bilder) brachen unter macOS ab; Menüs schlossen sich sofort und Felder bekamen keinen Text, wenn die App im Hintergrund lief. Eingabewerkzeuge holen die App jetzt nach vorn.
+- Behoben: Das Mac-Paket enthielt das Handbuch nicht, „Im Handbuch“ der Tutorials blieb dort leer.
+- Neues E2E-Szenario für Steckbrief und Handbuch.
+- Geprüft unter Linux: Build, alle Tests (der Socket-Test fängt den alten Abbruch), alle sieben Szenarien. Mac und Windows prüft die CI nach dem Push.
+
+Phase 89 abgeschlossen – Pentatonik-Tipp zu den Kirchentonarten
 - Im Akkordfolgen-Editor steht unter Grundton und Tonart ein Tipp: welche Moll-Pentatonik dieselben Töne hat (die parallele Moll-Tonart der zugrunde liegenden Dur-Tonleiter) und in welchem Bund ihr Grundton auf der tiefen E-Saite liegt, z. B. D Dorisch → A-Moll-Pentatonik, 5. Bund.
 - Derselbe Tipp erscheint in „Jam-Track erstellen“ unter der Akkordfolge, passend zur gewürfelten Tonart.
 - Bei Ionisch und Äolisch zeigt er die bekannte Moll-Pentatonik; bei Harmonisch und Melodisch Moll gibt es keinen Tipp, weil der Pentatonik deren große Septime fehlt.
 - Grenze: nur die Lage auf der tiefen E-Saite, keine Griffbilder.
 - Geprüft unter Linux: Build, alle Unit-Tests, das erweiterte Arrangement-Szenario (E2E) und die Bilder beider Fenster. Nicht geprüft: Windows- und Mac-Build (macht die CI).
 
-Phase 89 abgeschlossen – Tonart-Anzeige über den Spuren und Tutorial „Modal jammen“
+Phase 90 abgeschlossen – Tonart-Anzeige über den Spuren und Tutorial „Modal jammen“
 - In der Werkzeugleiste über den Spuren steht immer die Tonart an der Abspielposition mit dem Pentatonik-Tipp, z. B. „D Dorisch · A-Moll-Pentatonik im 5. Bund“.
 - Läuft der Song in einen Teil mit anderer Tonart, wechselt die Anzeige und leuchtet dreimal auf; beim Springen oder Bearbeiten im Stillstand wechselt sie ohne Aufleuchten.
 - Ein Klick auf die Anzeige öffnet den Akkordfolgen-Editor; dessen Bibliothek beginnt jetzt in der Tonart der Stelle, an der er geöffnet wird.

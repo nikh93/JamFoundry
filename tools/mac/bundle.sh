@@ -32,6 +32,7 @@ mkdir -p "$res/licenses" "$plug"
 
 # The shipped models, IRs, drum and guitar samples (AppPaths::packageFolder).
 ditto resources "$res/resources"
+cp docs/Arrangement.md "$res/resources/Handbuch.md"   # the handbook the tutorials and the MCP tool help open
 cp packaging/LIESMICH.txt packaging/LIESMICH-Mac.txt "$res/"
 
 # Licences of the code inside the app.

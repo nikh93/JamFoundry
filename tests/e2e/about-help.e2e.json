@@ -1,0 +1,94 @@
+{
+  "name": "about-help",
+  "description": "Ein Agent fragt nach der App: Steckbrief mit Version, Pfaden, Bibliothek und Tutorials; das Handbuch als Inhalt, Suche und Abschnitt.",
+  "steps": [
+    {
+      "tool": "about",
+      "expect": {
+        "name": "JamFoundry",
+        "version": {
+          "exists": true
+        },
+        "interface_language": "de",
+        "views": {
+          "len": 3
+        },
+        "paths.handbook": {
+          "contains": ".md"
+        },
+        "paths.profile": {
+          "exists": true
+        },
+        "library.nam_models": {
+          "gt": 0
+        },
+        "library.irs": {
+          "gt": 0
+        },
+        "audio.simulated": true,
+        "tutorials.count": {
+          "ge": 15
+        },
+        "interface.tools": {
+          "ge": 29
+        }
+      }
+    },
+    {
+      "tool": "help",
+      "expect": {
+        "language": "de",
+        "sections.20.heading": {
+          "exists": true
+        },
+        "sections.1.id": {
+          "exists": true
+        }
+      }
+    },
+    {
+      "tool": "help",
+      "args": {
+        "search": "Spur einfrieren"
+      },
+      "expect": {
+        "all_words": true,
+        "hits.0.id": "spuren-einfrieren-freeze",
+        "hits.0.match": {
+          "exists": true
+        }
+      }
+    },
+    {
+      "tool": "help",
+      "args": {
+        "section": "spuren-einfrieren-freeze"
+      },
+      "expect": {
+        "heading": "Spuren einfrieren (Freeze)",
+        "text": {
+          "contains": "## Spuren einfrieren"
+        },
+        "truncated": false
+      }
+    },
+    {
+      "tool": "help",
+      "args": {
+        "section": "export",
+        "max_chars": 600
+      },
+      "expect": {
+        "id": "export",
+        "truncated": true
+      }
+    },
+    {
+      "tool": "help",
+      "args": {
+        "section": "gibt es nicht"
+      },
+      "error": "No section"
+    }
+  ]
+}

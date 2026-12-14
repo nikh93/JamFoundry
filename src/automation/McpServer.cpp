@@ -527,12 +527,21 @@ private:
     {
         const auto bytes = text.toUTF8();
         const auto total = static_cast<int>(std::strlen(bytes.getAddress()));
+        // Reading leaves the socket non-blocking: a full send buffer (small on macOS) refuses the
+        // rest for now, so wait until it takes more instead of cutting the reply off.
+        auto lastProgress = juce::Time::getMillisecondCounter();
         for (int sent = 0; sent < total;)
         {
             const auto written = socket->write(bytes.getAddress() + sent, total - sent);
-            if (written <= 0)
+            if (written > 0)
+            {
+                sent += written;
+                lastProgress = juce::Time::getMillisecondCounter();
+                continue;
+            }
+            if (threadShouldExit() || ! socket->isConnected() || juce::Time::getMillisecondCounter() - lastProgress > 30000u
+                || socket->waitUntilReady(false, 1000) < 0)
                 return false;
-            sent += written;
         }
         return true;
     }
