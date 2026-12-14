@@ -48,6 +48,9 @@ public:
     void pressSecondary() { secondaryPressed(); }
     /** Presses "Einrichtung überspringen" (for --intro-preview). */
     void pressSkip() { finish(false); }
+    /** Opens or closes the guide to a macOS aggregate device (input and output on different devices). */
+    void showAggregateGuide(bool shown);
+    [[nodiscard]] bool aggregateGuideShown() const noexcept { return aggregateGuide; }
 
     void paint(juce::Graphics&) override;
     void paintOverChildren(juce::Graphics&) override;
@@ -100,6 +103,7 @@ private:
 
     void paintStepper(juce::Graphics&, juce::Rectangle<int>) const;
     void paintInterfaceStep(juce::Graphics&, juce::Rectangle<float>) const;
+    void paintAggregateGuide(juce::Graphics&, juce::Rectangle<float>) const;
     void paintLatencyStep(juce::Graphics&, juce::Rectangle<float>) const;
     void paintLoopbackStep(juce::Graphics&, juce::Rectangle<float>) const;
     void paintLevelStep(juce::Graphics&, juce::Rectangle<float>) const;
@@ -112,6 +116,12 @@ private:
     [[nodiscard]] double latencyNow() const;
     [[nodiscard]] setup::KnownInterface knownInterface() const;
     [[nodiscard]] juce::String driverSummary() const;
+    /** Core Audio is among the drivers: the aggregate guide is offered. */
+    [[nodiscard]] bool offersAggregateGuide() const;
+    /** The chosen entry is an aggregate device that is open now. */
+    [[nodiscard]] bool aggregateOpen() const;
+    /** An aggregate plays through the last pair of outputs (the headphones) or the first. */
+    void routeAggregateOutput();
 
     AudioEngine& engine;
     juce::String ampName;
@@ -121,6 +131,8 @@ private:
     // Interface.
     std::vector<setup::Interface> interfaces;
     int preferred = -1;
+    bool aggregateGuide = false;     // the guide replaces the list
+    bool aggregateToLast = true;     // an aggregate's sound goes to its last output pair
 
     // Latency.
     bool tuning = false, tuned = false;
@@ -156,7 +168,7 @@ private:
     float leavingAlpha = 0.0f;
     int direction = 1;
 
-    std::unique_ptr<Button> primary, secondary, back, skip, rescan, loopPanel, driverChoice;
+    std::unique_ptr<Button> primary, secondary, back, skip, rescan, loopPanel, driverChoice, guide;
     std::array<std::unique_ptr<Button>, 3> tipButtons;
     std::unique_ptr<InterfaceList> list;
     juce::Viewport listView;

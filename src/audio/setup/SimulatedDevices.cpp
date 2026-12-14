@@ -217,12 +217,14 @@ std::unique_ptr<juce::AudioIODeviceType> createDeviceType(const juce::String& ty
 std::vector<std::unique_ptr<juce::AudioIODeviceType>> createDeviceTypes()
 {
    #if JUCE_MAC
-    // macOS has one driver for everything: an interface, the built-in halves and wireless headphones.
+    // macOS has one driver for everything: an interface, the built-in halves, wireless headphones and an aggregate device.
     std::vector<std::unique_ptr<juce::AudioIODeviceType>> macTypes;
     macTypes.push_back(createDeviceType("CoreAudio", {
         { "Scarlett 2i2 USB", "Scarlett 2i2 USB", { 32, 64, 128, 256, 512, 1024 }, 40, 46, 24, 64 },
         { "MacBook Pro Speakers", "MacBook Pro Microphone", { 64, 128, 256, 512, 1024 }, 70, 90, 40, 128 },
-        { "AirPods Pro", {}, { 256, 512, 1024 }, 512, 7200, 0, 0 } }));
+        { "AirPods Pro", {}, { 256, 512, 1024 }, 512, 7200, 0, 0 },
+        // The interface's input joined with headphones on another device.
+        { juce::String::fromUTF8("Aggregat-Ger\xc3\xa4t"), juce::String::fromUTF8("Aggregat-Ger\xc3\xa4t"), { 64, 128, 256, 512, 1024 }, 60, 120, 40, 128 } }));
     return macTypes;
    #else
     const juce::String scarlettOut = "Lautsprecher (Scarlett 2i2 USB)", scarlettIn = "Analogue 1 + 2 (Scarlett 2i2 USB)";

@@ -24,6 +24,15 @@ bool isGenericAsio(const juce::String& driverName);
 /** Software devices of other programs (BlackHole, Zoom, Teams, aggregate devices): never the first choice. */
 bool looksVirtual(const juce::String& deviceName);
 
+/** A macOS aggregate device: several devices joined into one, e.g. an interface's input
+    with headphones on another device as output. */
+bool looksAggregate(const juce::String& deviceName);
+
+/** The output channels to play through: the first pair, or the last pair. An aggregate
+    device lists its devices' channels one after the other, so with the interface added
+    first and the headphones last, the headphones are the last pair. */
+juce::BigInteger outputPair(int numOutputs, bool last);
+
 /** Wireless outputs add 100 ms and more, whatever the driver. */
 bool looksLikeBluetooth(const juce::String& deviceName);
 /** Interfaces whose controls the assistant explains for the cable measurement. */
@@ -64,6 +73,7 @@ struct Interface
     bool ownAsio = false;       // an ASIO driver written for this interface
     bool systemDefault = false; // the output the operating system currently plays through
     bool hasInput = true;
+    bool aggregate = false;     // a macOS aggregate device (looksAggregate)
     VendorLink vendor;
 };
 

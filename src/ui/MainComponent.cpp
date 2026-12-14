@@ -3901,6 +3901,8 @@ void MainComponent::exportSetupPreviews(const juce::File& folder, std::function<
     simulation.howl.store(0.0f);
 
     script->steps = {
+        [=] { if (auto* w = wizard()) w->showAggregateGuide(true); },
+        [=] { shot("setup-1-aggregate-guide"); if (auto* w = wizard()) w->showAggregateGuide(false); },
         [=] { shot("setup-1-interface"); if (auto* w = wizard()) w->pressPrimary(); },
         [=] { shot("setup-2-result"); if (auto* w = wizard()) w->pressPrimary(); },
         [=, &simulation] { shot("setup-3-cable"); simulation.cableLoop.store(true); if (auto* w = wizard()) w->pressPrimary(); },

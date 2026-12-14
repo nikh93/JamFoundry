@@ -18,6 +18,17 @@ using setup::Rating;
 // MSVC can interpret plain narrow literals using the active Windows code page.
 juce::String de(const char* utf8Text) { return juce::String::fromUTF8(utf8Text); }
 
+/** macOS's own tool for audio devices, where aggregate devices are made. */
+void openAudioMidiSetup()
+{
+    for (const auto* path : { "/System/Applications/Utilities/Audio MIDI Setup.app", "/Applications/Utilities/Audio MIDI Setup.app" })
+        if (const juce::File app(path); app.exists())
+        {
+            app.startAsProcess();
+            return;
+        }
+}
+
 /** "5,8": German decimal comma. */
 juce::String number(double value, int decimals = 1) { return juce::String(value, decimals).replaceCharacter('.', ','); }
 
@@ -156,6 +167,11 @@ public:
     }
 
     [[nodiscard]] int selected() const noexcept { return selectedIndex; }
+    void select(int index)
+    {
+        selectedIndex = index;
+        repaint();
+    }
     std::function<void()> onChange, onConfirm;
 
     void paint(juce::Graphics& g) override
@@ -191,6 +207,7 @@ public:
             };
             if (entry.bluetooth) tag(de("Bluetooth · zu langsam"), Theme::danger());
             else if (! entry.hasInput) tag(de("Kein Eingang"), Theme::amber());
+            else if (entry.aggregate) tag(de("Aggregat · Ein- und Ausgang getrennt"), Theme::amber());
             if (index == preferred && ! entry.bluetooth) tag(de("Empfohlen"), Theme::positive());
 
             // Name and the drivers that can open it.
@@ -265,6 +282,10 @@ SetupWizard::SetupWizard(AudioEngine& audio, const juce::String& amp) : engine(a
     addChildComponent(*loopPanel);
     driverChoice = std::make_unique<Button>(Button::Style::secondary);
     addChildComponent(*driverChoice);
+    guide = std::make_unique<Button>(Button::Style::secondary);
+    addChildComponent(*guide);
+    guide->setButtonText(de("Kopfhörer an anderem Gerät?"));
+    guide->onClick = [this] { showAggregateGuide(true); };
     driverChoice->setButtonText(de("Ändern"));
     driverChoice->onClick = [this] { showDriverMenu(); };
     loopPanel->setButtonText(de("Treiber-Panel"));
@@ -287,7 +308,9 @@ SetupWizard::SetupWizard(AudioEngine& audio, const juce::String& amp) : engine(a
     rescan->onClick = [this] { refreshInterfaces(); };
     back->onClick = [this]
     {
-        if (step != Step::interface)
+        if (step == Step::interface && aggregateGuide)
+            showAggregateGuide(false);
+        else if (step != Step::interface)
             goBackTo(static_cast<Step>(static_cast<int>(step) - 1));
     };
 
@@ -355,6 +378,51 @@ juce::String SetupWizard::driverSummary() const
          + number(kilohertz, std::abs(kilohertz - std::round(kilohertz)) < 0.01 ? 0 : 1) + " kHz";
 }
 
+bool SetupWizard::offersAggregateGuide() const
+{
+    for (const auto& entry : interfaces)
+        for (const auto& candidate : entry.candidates)
+            if (candidate.type == "CoreAudio")
+                return true;
+    return false;
+}
+
+bool SetupWizard::aggregateOpen() const
+{
+    const auto* target = selectedInterface();
+    auto* device = engine.deviceManager().getCurrentAudioDevice();
+    return target != nullptr && target->aggregate && device != nullptr && device->isOpen() && device->getName() == target->name;
+}
+
+void SetupWizard::routeAggregateOutput()
+{
+    if (! aggregateOpen())
+        return;
+    auto& manager = engine.deviceManager();
+    const auto outputs = manager.getCurrentAudioDevice()->getOutputChannelNames().size();
+    if (outputs <= 2)
+        return;
+    auto setup = manager.getAudioDeviceSetup();
+    setup.useDefaultOutputChannels = false;
+    setup.outputChannels = setup::outputPair(outputs, aggregateToLast);
+    const auto error = manager.setAudioDeviceSetup(setup, true);
+    engine.diagnosticLog().log(error.isEmpty() ? Logger::Level::info : Logger::Level::error,
+                               "[Setup] aggregate device plays through its " + juce::String(aggregateToLast ? "last" : "first")
+                                   + " output pair of " + juce::String(outputs) + (error.isEmpty() ? juce::String() : ": " + error));
+}
+
+void SetupWizard::showAggregateGuide(bool shown)
+{
+    if (step != Step::interface || aggregateGuide == shown)
+        return;
+    leaving = createComponentSnapshot(scaled(heading.getUnion(card).getUnion(footer).expanded(8)), true, 1.0f);
+    leavingAlpha = 1.0f;
+    direction = shown ? 1 : -1;
+    aggregateGuide = shown;
+    updateButtons();
+    repaint();
+}
+
 void SetupWizard::refreshInterfaces()
 {
     interfaces = setup::groupInterfaces(setup::listDrivers(engine.deviceManager()));
@@ -370,7 +438,7 @@ juce::String SetupWizard::title() const
 {
     switch (step)
     {
-        case Step::interface: return de("Willkommen bei JamFoundry");
+        case Step::interface: return aggregateGuide ? de("Eingang und Ausgang getrennt") : de("Willkommen bei JamFoundry");
         case Step::latency:   return tuning ? de("Wir suchen die schnellste Einstellung")
                                    : outcome.chosen >= 0 ? de("Deine Latenz") : de("Das hat noch nicht geklappt");
         case Step::loopback:  return de("Jetzt messen wir genau");
@@ -385,6 +453,8 @@ juce::String SetupWizard::subtitle() const
     switch (step)
     {
         case Step::interface:
+            if (aggregateGuide)
+                return de("Gitarre ins Interface, Ton auf Kopfhörer an einem anderen Gerät, etwa USB-C: so verbindest du am Mac beides.");
             return de("In zwei Minuten spielbereit. Wähle dein Audio-Interface – Treiber, Puffer und Pegel stellen wir gemeinsam ein.");
         case Step::latency:
             if (tuning)
@@ -393,6 +463,8 @@ juce::String SetupWizard::subtitle() const
                 return de("Kein Treiber dieses Interfaces ließ sich öffnen. Meist hält ein anderes Programm das Gerät fest.");
             return de("Die Zeit vom Anschlag bis zum Ton – gemessen mit ") + ampName + ".";
         case Step::loopback:
+            if (aggregateOpen() && aggregateToLast && loopState == LoopState::idle)
+                return de("Dein Aggregat-Gerät spielt auf die Kopfhörer – ein Kabel am Interface misst hier nichts. Einfach „Ohne Kabel weiter“.");
             if (knownInterface() == setup::KnownInterface::irigHdX && loopState == LoopState::idle)
                 return de("iRig HD X erkannt. So stellst du es ein, damit ein Kabel vom Amp Out in den Eingang die echte Latenz zeigt.");
             return de("Treiber geben ihre Latenz oft zu optimistisch an. Ein Kabel vom Ausgang in den Eingang zeigt den echten Wert.");
@@ -412,17 +484,24 @@ void SetupWizard::updateButtons()
         button.setVisible(visible);
         button.setEnabled(enabled);
     };
-    back->setVisible(step != Step::interface);
+    back->setVisible(step != Step::interface || aggregateGuide);
     back->setButtonText(tuning ? de("Abbrechen") : de("Zurück"));
     skip->setVisible(step != Step::done);
-    rescan->setVisible(step == Step::interface);
+    rescan->setVisible(step == Step::interface && ! aggregateGuide);
+    guide->setVisible(step == Step::interface && ! aggregateGuide && offersAggregateGuide());
     driverChoice->setVisible(step == Step::latency && ! tuning && tuned && outcome.chosen >= 0 && ! wrapperPanelShown
                              && selectableTrials().size() > 1);
     loopPanel->setVisible(step == Step::loopback && (loopState == LoopState::idle || loopState == LoopState::failed) && wrapperInDoubt());
-    listView.setVisible(step == Step::interface);
+    listView.setVisible(step == Step::interface && ! aggregateGuide);
     switch (step)
     {
         case Step::interface:
+            if (aggregateGuide)
+            {
+                set(*primary, de("Neu suchen"), true);
+                set(*secondary, de("Audio-MIDI-Setup öffnen"), true);
+                break;
+            }
             set(*primary, de("Latenz messen"), true, selectedInterface() != nullptr);
             set(*secondary, {}, false);
             break;
@@ -558,6 +637,19 @@ void SetupWizard::primaryPressed()
     switch (step)
     {
         case Step::interface:
+            if (aggregateGuide)
+            {
+                // Back to the list, with a freshly made aggregate device chosen.
+                refreshInterfaces();
+                for (int index = 0; index < static_cast<int>(interfaces.size()); ++index)
+                    if (interfaces[static_cast<size_t>(index)].aggregate)
+                    {
+                        list->select(index);
+                        break;
+                    }
+                showAggregateGuide(false);
+                break;
+            }
             goTo(Step::latency);
             startTuning();
             break;
@@ -582,7 +674,9 @@ void SetupWizard::secondaryPressed()
 {
     if (! secondary->isEnabled() || ! secondary->isVisible())
         return;
-    if (step == Step::latency)
+    if (step == Step::interface && aggregateGuide)
+        openAudioMidiSetup();
+    else if (step == Step::latency)
         startTuning();
     else if (step == Step::loopback)
         startLoopback(loopState != LoopState::success);
@@ -639,7 +733,10 @@ void SetupWizard::tuningDone(const setup::DeviceTuner::Outcome& result)
     tuned = true;
     engine.setProbeMode(setup::Probe::Mode::mute);
     if (outcome.applied)
+    {
+        routeAggregateOutput();
         engine.saveDeviceState();
+    }
     buildTips();
     updateButtons();
     repaint();
@@ -667,6 +764,31 @@ void SetupWizard::buildTips()
         tips.push_back({ de("Interface aus- und wieder einstecken, am besten direkt am Rechner statt an einem USB-Hub."), {}, {} });
         return;
     }
+    // An aggregate device: where the sound goes and what keeps it clean, however fast it is.
+    if (aggregateOpen())
+    {
+        const auto outputs = engine.deviceManager().getCurrentAudioDevice()->getOutputChannelNames().size();
+        if (outputs > 2)
+            tips.push_back({ aggregateToLast
+                                 ? de("Der Ton geht auf die Ausgänge ") + juce::String(outputs - 1) + "+" + juce::String(outputs)
+                                       + de(": das zuletzt angehakte Gerät, meist die Kopfhörer. Still? Dann wechseln.")
+                                 : de("Der Ton geht auf die Ausgänge 1+2: das zuerst angehakte Gerät, meist das Interface."),
+                             de("Ausgang wechseln"), [this]
+                             {
+                                 aggregateToLast = ! aggregateToLast;
+                                 routeAggregateOutput();
+                                 engine.saveDeviceState();
+                                 buildTips();
+                                 updateButtons();
+                                 repaint();
+                             } });
+        tips.push_back({ de("Knackst es nach einer Weile? In „Audio-MIDI-Setup“ das Interface als Taktquelle wählen und bei den Kopfhörern „Driftkorrektur“ anhaken."),
+                         de("Audio-MIDI-Setup"), [] { openAudioMidiSetup(); } });
+        tips.push_back({ de("Am schnellsten bleiben Kopfhörer direkt am Interface – das Aggregat-Gerät kostet ein paar Millisekunden."), {}, {} });
+        if (tips.size() > tipButtons.size())
+            tips.resize(tipButtons.size());
+        return;
+    }
     // Judged by the winner: after the wrapper's panel was opened, something else is open.
     if (setup::rate(outcome.trials[static_cast<size_t>(outcome.chosen)].latencyMs) == Rating::great)
         return;
@@ -685,16 +807,13 @@ void SetupWizard::buildTips()
     if (coreAudioOnly && ! target->bluetooth)
     {
         if (setup::looksVirtual(target->name))
-            tips.push_back({ de("Das ist ein Software-Gerät eines anderen Programms oder ein Aggregat-Gerät. Das Interface selbst wählen, dann „Erneut messen“."), {}, {} });
+            tips.push_back({ de("Das ist ein Software-Gerät eines anderen Programms. Das Interface selbst wählen, dann „Erneut messen“."), {}, {} });
         else if (target->vendor.found())
             tips.push_back({ de("Die meisten Interfaces laufen am Mac ohne Treiber. Bietet ") + target->vendor.vendor
                                  + de(" einen eigenen Mac-Treiber oder ein Control-Programm an, die neueste Version installieren und erneut messen."),
                              de("Seite von ") + target->vendor.vendor, open(target->vendor.url) });
         tips.push_back({ de("In „Audio-MIDI-Setup“ (Programme › Dienstprogramme) das Interface auf 48 kHz stellen und kein Aggregat-Gerät verwenden, dann erneut messen."),
-                         de("Audio-MIDI-Setup"), []
-                         {
-                             juce::File("/System/Applications/Utilities/Audio MIDI Setup.app").startAsProcess();
-                         } });
+                         de("Audio-MIDI-Setup"), [] { openAudioMidiSetup(); } });
     }
     if (! coreAudioOnly && ! target->ownAsio && ! target->bluetooth)
     {
@@ -773,6 +892,7 @@ void SetupWizard::chooseTrial(int index)
         return;
     }
     outcome.chosen = index;
+    routeAggregateOutput();
     // The cable measurement belonged to the other driver.
     loopState = LoopState::idle;
     measuredMs = -1.0;
@@ -813,8 +933,8 @@ void SetupWizard::restoreWinner()
     if (! wrapperPanelShown)
         return;
     wrapperPanelShown = false;
-    if (tuned && outcome.chosen >= 0)
-        juce::ignoreUnused(tuner.apply(outcome.trials[static_cast<size_t>(outcome.chosen)]));
+    if (tuned && outcome.chosen >= 0 && tuner.apply(outcome.trials[static_cast<size_t>(outcome.chosen)]).isEmpty())
+        routeAggregateOutput();
 }
 
 bool SetupWizard::wrapperInDoubt() const
@@ -1012,6 +1132,7 @@ void SetupWizard::layoutStep()
     listView.setBounds(inner);
     list->setSize(listView.getMaximumVisibleWidth(), juce::jmax(InterfaceList::rowHeight, static_cast<int>(interfaces.size()) * InterfaceList::rowHeight));
     rescan->setBounds(card.getRight() - 20 - 124, card.getBottom() - 46, 124, 32);
+    guide->setBounds(card.getX() + 20, card.getBottom() - 46, 236, 32);
 
     // Latency: a button at the right end of each tip.
     const auto right = card.reduced(26, 24).withTrimmedLeft(292);
@@ -1138,6 +1259,11 @@ void SetupWizard::paintStepper(juce::Graphics& g, juce::Rectangle<int> area) con
 
 void SetupWizard::paintInterfaceStep(juce::Graphics& g, juce::Rectangle<float> surface) const
 {
+    if (aggregateGuide)
+    {
+        paintAggregateGuide(g, surface);
+        return;
+    }
     const auto area = surface.toNearestInt().reduced(22, 0);
     Theme::drawCaption(g, "AUDIO-INTERFACE", area.withHeight(48));
     if (interfaces.empty())
@@ -1149,8 +1275,47 @@ void SetupWizard::paintInterfaceStep(juce::Graphics& g, juce::Rectangle<float> s
     }
     g.setColour(Theme::faintText());
     g.setFont(Theme::font(13.5f));
-    g.drawFittedText(de("Dein Interface fehlt? Anschließen und einschalten, dann neu suchen."),
-                     area.withTop(area.getBottom() - 54).withTrimmedRight(140), juce::Justification::centredLeft, 1, 0.9f);
+    if (guide->isVisible())
+        g.drawFittedText(de("Interface fehlt? Einschalten, neu suchen."),
+                         area.withTop(area.getBottom() - 54).withTrimmedLeft(250).withTrimmedRight(140), juce::Justification::centredRight, 1, 0.9f);
+    else
+        g.drawFittedText(de("Dein Interface fehlt? Anschließen und einschalten, dann neu suchen."),
+                         area.withTop(area.getBottom() - 54).withTrimmedRight(140), juce::Justification::centredLeft, 1, 0.9f);
+}
+
+void SetupWizard::paintAggregateGuide(juce::Graphics& g, juce::Rectangle<float> surface) const
+{
+    auto area = surface.toNearestInt().reduced(26, 0);
+    Theme::drawCaption(g, de("WOZU EIN AGGREGAT-GERÄT?"), area.removeFromTop(46));
+    g.setColour(Theme::text().withAlpha(0.92f));
+    g.setFont(Theme::font(14.0f));
+    g.drawFittedText(de("JamFoundry spielt und nimmt über ein einziges Gerät auf. Ein Aggregat-Gerät fasst zwei zu einem zusammen: "
+                        "die Gitarre kommt ins Interface, der Ton geht auf die Kopfhörer. Die Driftkorrektur gleicht die leicht "
+                        "verschiedenen Takte beider Geräte aus – ohne sie knackst es nach einer Weile."),
+                     area.removeFromTop(64), juce::Justification::topLeft, 3, 1.0f);
+    area.removeFromTop(4);
+    Theme::drawCaption(g, de("SO RICHTEST DU ES EIN"), area.removeFromTop(26));
+    const juce::String steps[] = {
+        de("„Audio-MIDI-Setup“ öffnen – mit dem Knopf unten oder unter Programme › Dienstprogramme."),
+        de("Unten links auf „+“ klicken und „Aggregat-Gerät erstellen“ wählen."),
+        de("Zuerst das Interface anhaken, danach die Kopfhörer. So liegt die Gitarre auf Eingang 1 und der Ton auf den Kopfhörern."),
+        de("Als Taktquelle das Interface wählen, bei den Kopfhörern „Driftkorrektur“ anhaken, oben 48 kHz einstellen."),
+        de("Hier „Neu suchen“ und das Aggregat-Gerät wählen. Am schnellsten bleiben aber Kopfhörer direkt am Interface."),
+    };
+    for (int index = 0; index < 5; ++index)
+    {
+        const auto row = area.removeFromTop(48).withTrimmedBottom(5);
+        Theme::drawInsetCard(g, row.toFloat(), 9.0f);
+        const auto dot = juce::Rectangle<float>(22.0f, 22.0f).withCentre({ static_cast<float>(row.getX()) + 22.0f, row.toFloat().getCentreY() });
+        g.setColour(Theme::amber().withAlpha(0.16f));
+        g.fillEllipse(dot);
+        g.setColour(Theme::amber());
+        g.setFont(Theme::font(12.5f, true));
+        g.drawText(juce::String(index + 1), dot, juce::Justification::centred, false);
+        g.setColour(Theme::text().withAlpha(0.92f));
+        g.setFont(Theme::font(13.5f));
+        g.drawFittedText(steps[index], row.withTrimmedLeft(44).withTrimmedRight(12), juce::Justification::centredLeft, 2, 0.9f);
+    }
 }
 
 void SetupWizard::paintGauge(juce::Graphics& g, juce::Rectangle<float> area) const
@@ -1337,7 +1502,7 @@ void SetupWizard::paintLatencyStep(juce::Graphics& g, juce::Rectangle<float> sur
             trialRow(outcome.trials[static_cast<size_t>(index)], rows.removeFromTop(25), index == outcome.chosen);
         return;
     }
-    Theme::drawCaption(g, outcome.chosen >= 0 ? de("SO WIRD ES SCHNELLER") : de("DAS HILFT"),
+    Theme::drawCaption(g, aggregateOpen() ? de("DEIN AGGREGAT-GERÄT") : outcome.chosen >= 0 ? de("SO WIRD ES SCHNELLER") : de("DAS HILFT"),
                        juce::Rectangle<int>(column.getX(), card.getY() + 24 + 152, column.getWidth(), 24));
     for (size_t index = 0; index < tips.size(); ++index)
     {
