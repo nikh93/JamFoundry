@@ -28,22 +28,24 @@ Mitgeliefert als Linux-Plugins: BYOD, Dragonfly Reverb (Hall, Room,
 Plate, Early Reflections) und TONE3000 (offizielles NAM-Plugin). Gesucht wird ausserdem in ~/.vst3, /usr/lib/vst3
 und /usr/local/lib/vst3 (z. B. Vital, Surge XT).
 
-Windows-Plugins (Valhalla Supermassive und eigene)
--------------------------------------------------
+Windows-Plugins
+---------------
 Laufen ueber yabridge und Wine. yabridge liegt dem Programm bei, Wine muss
 installiert sein - am besten Wine Staging:
   Ubuntu/Debian/Mint: Wine Staging aus den WineHQ-Paketquellen
                       (https://wiki.winehq.org/Download)
   Arch/Fedora:        Paket "wine-staging"
-Danach in der Plugin-Verwaltung ("+" -> "Plugins verwalten") auf "Alle neu
-suchen" klicken: yabridge wird nach ~/.local/share/yabridge kopiert, das
-mitgelieferte Supermassive eingerichtet und unter ~/.vst3/yabridge als
-normales Plugin gefunden. Der erste Start eines Windows-Plugins dauert
-etwas, weil Wine seinen Ordner ~/.wine anlegt.
+Windows-Plugins mit Wine installieren (wine Installer.exe), dann in der
+Plugin-Verwaltung ("+" -> "Plugins verwalten") "Windows-Plugins ..." und
+den Ordner waehlen, meist ~/.wine/drive_c/Program Files/Common Files/VST3.
+yabridge wird dabei nach ~/.local/share/yabridge kopiert; die Plugins
+erscheinen unter ~/.vst3/yabridge als normale Plugins. Der erste Start
+eines Windows-Plugins dauert etwas, weil Wine seinen Ordner ~/.wine anlegt.
 
-Eigene Windows-Plugins: mit Wine installieren (wine Installer.exe), dann in
-der Plugin-Verwaltung "Windows-Plugins ..." und den Ordner waehlen,
-meist ~/.wine/drive_c/Program Files/Common Files/VST3.
+Valhalla Supermassive (kostenlos, nur fuer Windows und Mac) liegt nicht
+mehr bei, weil seine Lizenz die Weitergabe nicht erlaubt. Wer es moechte,
+installiert die Windows-Version wie oben beschrieben. Ohne Supermassive
+nimmt der "Atmo-Hall" der Begleitung Dragonfly Hall.
 
 Windows-Plugins laufen nicht immer so stabil wie unter Windows; Plugin-
 Fenster koennen anders skaliert sein. Hilfe: https://github.com/robbert-vdh/yabridge

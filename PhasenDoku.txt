@@ -327,14 +327,23 @@ Phase 88 abgeschlossen – MCP: Auskunft über die App, Mac-Läufe
 - Neues E2E-Szenario für Steckbrief und Handbuch.
 - Geprüft unter Linux: Build, alle Tests (der Socket-Test fängt den alten Abbruch), alle sieben Szenarien. Mac und Windows prüft die CI nach dem Push.
 
-Phase 89 abgeschlossen – Pentatonik-Tipp zu den Kirchentonarten
+Phase 89 abgeschlossen – Valhalla Supermassive nicht mehr mitgeliefert
+- Supermassive und seine Werks-Presets liegen keinem Paket mehr bei (Windows, Linux, Mac), weil die Lizenz die Weitergabe verbietet; der Installer fragt nicht mehr nach den Presets.
+- Fehlt Supermassive unter Windows oder macOS, erscheint beim Start unter der oberen Leiste „Plugins installieren“: Der Knopf öffnet die Download-Seite von Valhalla (die Leiste sagt, dass Supermassive ganz unten steht), danach findet „Neu suchen“ das Plugin und die Leiste verschwindet; „Später“ blendet sie bis zum nächsten Start aus. Liegt es schon in einem Suchordner, wird es still nachgesucht.
+- Unter Linux keine Leiste (es gibt nur die Windows-Version); LIESMICH-Linux erklärt den Weg über Wine und yabridge.
+- Tutorials: „Plugins“ setzt als mitgeliefertes Plugin Dragonfly Hall Reverb ein, „Signalwege“ nimmt Dragonfly vor Supermassive; Hinweise nennen keinen „Installer“ mehr, sondern „Alle neu suchen“ oder Neuinstallation.
+- Wer eine ältere Version installiert hatte, behält dort das alte Supermassive; es wird weiter gefunden.
+- Geprüft unter Linux: Build und alle Tests (neuer Test für die Erkennung), Dateiprüfung der geänderten Tutorials.
+- Nicht geprüft: die Leiste unter Windows und auf einem echten Mac (Browser, Installation, „Neu suchen“), Windows-Installer und Release-Pakete ohne Supermassive.
+
+Phase 90 abgeschlossen – Pentatonik-Tipp zu den Kirchentonarten
 - Im Akkordfolgen-Editor steht unter Grundton und Tonart ein Tipp: welche Moll-Pentatonik dieselben Töne hat (die parallele Moll-Tonart der zugrunde liegenden Dur-Tonleiter) und in welchem Bund ihr Grundton auf der tiefen E-Saite liegt, z. B. D Dorisch → A-Moll-Pentatonik, 5. Bund.
 - Derselbe Tipp erscheint in „Jam-Track erstellen“ unter der Akkordfolge, passend zur gewürfelten Tonart.
 - Bei Ionisch und Äolisch zeigt er die bekannte Moll-Pentatonik; bei Harmonisch und Melodisch Moll gibt es keinen Tipp, weil der Pentatonik deren große Septime fehlt.
 - Grenze: nur die Lage auf der tiefen E-Saite, keine Griffbilder.
 - Geprüft unter Linux: Build, alle Unit-Tests, das erweiterte Arrangement-Szenario (E2E) und die Bilder beider Fenster. Nicht geprüft: Windows- und Mac-Build (macht die CI).
 
-Phase 90 abgeschlossen – Tonart-Anzeige über den Spuren und Tutorial „Modal jammen“
+Phase 91 abgeschlossen – Tonart-Anzeige über den Spuren und Tutorial „Modal jammen“
 - In der Werkzeugleiste über den Spuren steht immer die Tonart an der Abspielposition mit dem Pentatonik-Tipp, z. B. „D Dorisch · A-Moll-Pentatonik im 5. Bund“.
 - Läuft der Song in einen Teil mit anderer Tonart, wechselt die Anzeige und leuchtet dreimal auf; beim Springen oder Bearbeiten im Stillstand wechselt sie ohne Aufleuchten.
 - Ein Klick auf die Anzeige öffnet den Akkordfolgen-Editor; dessen Bibliothek beginnt jetzt in der Tonart der Stelle, an der er geöffnet wird.

@@ -6,7 +6,7 @@
   "description": "Die Kette um Geräte anderer Hersteller erweitern: ein mitgeliefertes VST3-Plugin einsetzen, kostenlose Plugins finden, herunterladen, importieren oder installieren und in den eigenen Sound bringen.",
   "minutes": 15,
   "difficulty": "intermediate",
-  "version": 2,
+  "version": 3,
   "keepsProgressFrom": 1,
   "language": "de",
   "title": "Plugins: mehr Geräte für die Kette",
@@ -22,20 +22,20 @@
     {
       "id": "mitgeliefert",
       "title": "Ein mitgeliefertes Plugin einsetzen",
-      "text": "Ein Plugin ist ein Block wie jeder andere, nur mit eigenem Fenster. JamFoundry bringt einige mit. Setz **ValhallaSupermassive**, ein Hall und Delay, hinter den Amp und öffne sein Fenster.",
+      "text": "Ein Plugin ist ein Block wie jeder andere, nur mit eigenem Fenster. JamFoundry bringt einige mit. Setz **Dragonfly Hall Reverb**, einen Hall, hinter den Amp und öffne sein Fenster.",
       "reached": "Hinter dem Amp liegt jetzt ein weiter Hall; im Fenster stellst du ihn ein.",
       "optional": false,
       "baseline": "tutorialStart",
       "requires": [
         {
-          "check": { "type": "compare", "query": { "id": "plugins.available", "name": "ValhallaSupermassive" }, "op": "eq", "value": true },
-          "reason": "Valhalla Supermassive wurde von der Plugin-Suche nicht gefunden. Es liegt dem Installer von JamFoundry bei."
+          "check": { "type": "compare", "query": { "id": "plugins.available", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": true },
+          "reason": "Dragonfly Hall Reverb wurde von der Plugin-Suche nicht gefunden. JamFoundry bringt es mit: In der Plugin-Verwaltung hilft meist **Alle neu suchen**, sonst JamFoundry neu installieren."
         }
       ],
       "tips": [
         "Neue Blöcke kommen über das **+** rechts am Ende der Kette. Was dort landet, sitzt hinter dem Amp.",
         "Im Menü des **+** stehen die Effekt-Plugins unter **Effekt / Audio → MIDI**. Ein Klick auf den neuen Block öffnet sein Fenster.",
-        "**+** → **Effekt / Audio → MIDI** → **ValhallaSupermassive**, dann auf den neuen Block klicken und im Fenster an **MIX** drehen."
+        "**+** → **Effekt / Audio → MIDI** → **Dragonfly Hall Reverb**, dann auf den neuen Block klicken und im Fenster an einem Regler drehen."
       ],
       "listen": [
         { "label": "Lick durch deinen Sound", "file": "media/di-lick.wav", "play": "throughRig" }
@@ -43,8 +43,8 @@
       "done": {
         "type": "all",
         "of": [
-          { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" },
-          { "type": "compare", "query": { "id": "rig.plugin.open", "name": "ValhallaSupermassive" }, "op": "eq", "value": true }
+          { "type": "compare", "query": { "id": "rig.plugin.position", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": "afterAmp" },
+          { "type": "compare", "query": { "id": "rig.plugin.open", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": true }
         ]
       },
       "steps": [
@@ -52,22 +52,22 @@
           "anchor": { "id": "chain.add" },
           "say": "Das + fügt einen Block ein.",
           "advance": { "on": "click" },
-          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" }
+          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": "afterAmp" }
         },
         {
           "anchor": { "id": "menu.chainAdd.effect" },
           "say": "Hier stehen die Effekt-Plugins.",
-          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" } } },
-          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" }
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "menu.chainAdd.plugin", "name": "Dragonfly Hall Reverb" } } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": "afterAmp" }
         },
         {
-          "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" },
-          "say": "Wähl ValhallaSupermassive.",
-          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" } },
-          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "ValhallaSupermassive" }, "op": "eq", "value": "afterAmp" }
+          "anchor": { "id": "menu.chainAdd.plugin", "name": "Dragonfly Hall Reverb" },
+          "say": "Wähl Dragonfly Hall Reverb.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": "afterAmp" } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.plugin.position", "name": "Dragonfly Hall Reverb" }, "op": "eq", "value": "afterAmp" }
         },
         {
-          "anchor": { "id": "chain.plugin", "name": "ValhallaSupermassive" },
+          "anchor": { "id": "chain.plugin", "name": "Dragonfly Hall Reverb" },
           "say": "Ein Klick auf den Block öffnet sein Fenster.",
           "advance": { "on": "goalDone" }
         }
@@ -75,8 +75,8 @@
       "solution": [
         { "do": "click", "anchor": { "id": "chain.add" } },
         { "do": "click", "anchor": { "id": "menu.chainAdd.effect" } },
-        { "do": "click", "anchor": { "id": "menu.chainAdd.plugin", "name": "ValhallaSupermassive" } },
-        { "do": "click", "anchor": { "id": "chain.plugin", "name": "ValhallaSupermassive" } }
+        { "do": "click", "anchor": { "id": "menu.chainAdd.plugin", "name": "Dragonfly Hall Reverb" } },
+        { "do": "click", "anchor": { "id": "chain.plugin", "name": "Dragonfly Hall Reverb" } }
       ]
     },
     {
