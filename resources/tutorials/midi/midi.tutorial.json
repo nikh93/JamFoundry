@@ -1,0 +1,297 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "midi",
+  "description": "Noten statt Aufnahmen: eine Stimme in der Piano-Roll zeichnen, bearbeiten und einem Instrument geben, bis hin zur Orgel mit Zugriegeln.",
+  "minutes": 12,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Tasten und MIDI",
+  "chapter": "Vertiefung",
+  "order": 120,
+  "after": [ "jamfoundry.band" ],
+  "offer": "never",
+  "intro": "Eine MIDI-Spur nimmt keinen Klang auf, sie speichert Noten und lässt ein Instrument sie spielen. Du zeichnest eine kleine Stimme, bearbeitest sie und gibst sie zum Schluss einer Orgel. Damit sie im Zusammenhang klingt, spielt die Band aus „Deine Band“ mit.\n\n- Du brauchst: nur die App, keine Gitarre. Ein MIDI-Keyboard brauchst du nur für das Extra.\n- Du übst im Lied „Abendlicht“ mit fertiger Band; deine eigene Arbeit aus früheren Tutorials wird nicht übernommen. Dein Projekt und dein Sound bleiben, wie sie sind.",
+  "outro": "Über der Band liegt jetzt deine eigene Stimme: gezeichnet, ohne eine Taste zu spielen, und als Orgel mit deiner eigenen Registrierung. Du kannst eine MIDI-Spur anlegen, in der Piano-Roll Noten setzen, verschieben, verlängern und quantisieren und dieselben Noten jedem Instrument geben.\n\nAls Nächstes formst du in „Groove nach Maß“ das Schlagzeug, oder du nimmst in „Der beste Take“ deine Gitarre dazu auf.",
+  "practice": {
+    "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" },
+    "sound": { "from": "project" }
+  },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "spur",
+      "title": "Eine MIDI-Spur anlegen",
+      "text": "Die Band spielt schon auf vier Spuren. Für deine eigene Stimme brauchst du eine weitere: eine **MIDI-Spur**, die Noten an ein Instrument schickt. Leg eine an.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Neue Spuren kommen über den Knopf **+ Spur** links über den Spurköpfen.",
+        "Im Menü von **+ Spur** stehen alle Arten: Audio, Drums, MIDI und Return.",
+        "Klick auf **+ Spur** und dann auf **MIDI-Spur**. Sie erscheint unter den Spuren der Band."
+      ],
+      "done": { "type": "increased", "query": { "id": "tracks.count", "kind": "midi" }, "atLeast": 1 },
+      "remember": [ { "name": "stimme", "track": { "by": "added" } } ],
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.addTrack" },
+          "say": "Klick auf + Spur.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "showing", "anchor": { "id": "menu.addTrack.midi" } }
+        },
+        {
+          "anchor": { "id": "menu.addTrack.midi" },
+          "say": "Wähl MIDI-Spur.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Unten liegt deine neue MIDI-Spur. Im Spurkopf steht ihr Instrument: der eingebaute Synth mit dem Klang Pad.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.addTrack" } },
+        { "do": "click", "anchor": { "id": "menu.addTrack.midi" } }
+      ]
+    },
+    {
+      "id": "noten",
+      "title": "Ein paar Noten setzen",
+      "text": "Noten leben in einem Clip, und den Clip öffnest du in der **Piano-Roll**: links die Tasten, rechts die Zeit. Leg in deiner Spur einen Clip an und setz ein paar Noten.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Ein Doppelklick in die leere MIDI-Spur legt einen Clip über vier Takte an und öffnet die Piano-Roll.",
+        "In der Piano-Roll setzt ein Klick ins Raster eine Note; je höher, desto höher der Ton. Ziehst du beim Setzen nach rechts, wird sie länger.",
+        "Doppelklick in deine Spur beim **Refrain** (Takt 13), dann in der Piano-Roll ein paar Mal ins Raster klicken. Mit der **Leertaste** hörst du sie mit der Band."
+      ],
+      "done": { "type": "compare", "query": { "id": "track.noteCount", "track": { "by": "remembered", "name": "stimme" } }, "op": "gt", "value": 0 },
+      "steps": [
+        {
+          "anchor": { "id": "track.lane", "track": { "by": "remembered", "name": "stimme" } },
+          "say": "Doppelklick in die leere Spur legt einen Clip an.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "pianoroll.grid" } } },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              { "type": "showing", "anchor": { "id": "pianoroll.grid" } },
+              { "type": "compare", "query": { "id": "track.clips", "track": { "by": "remembered", "name": "stimme" } }, "op": "gt", "value": 0 }
+            ]
+          }
+        },
+        {
+          "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "stimme" } },
+          "say": "Doppelklick auf den Clip öffnet die Piano-Roll.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "pianoroll.grid" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "pianoroll.grid" } }
+        },
+        {
+          "anchor": { "id": "pianoroll.grid" },
+          "say": "Klick ins Raster setzt eine Note.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "manual": { "section": "midi-spuren-und-piano-roll" },
+      "reached": "Deine Noten stehen im Clip. Drück die **Leertaste**: Sie spielen mit der Band.",
+      "solution": [
+        { "do": "doubleClick", "anchor": { "id": "track.lane", "track": { "by": "remembered", "name": "stimme" } } },
+        { "do": "wait", "ms": 1000 },
+        { "do": "click", "anchor": { "id": "pianoroll.grid" } }
+      ]
+    },
+    {
+      "id": "bearbeiten",
+      "title": "Noten verschieben und quantisieren",
+      "text": "Eine Note sitzt falsch? Du verschiebst sie, statt neu zu spielen. Zieh eine Note an eine andere Stelle oder mach sie länger. **Quantisieren** rückt danach alles aufs Raster.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Alles geht in der Piano-Roll. Ist sie zu, öffnet ein Doppelklick auf deinen Clip sie wieder.",
+        "Die Mitte einer Note ziehen verschiebt sie in Zeit und Tonhöhe, ihr rechter Rand ändert die Länge. Mit gedrückter **Alt**-Taste geht es auch neben das Raster.",
+        "Zieh eine Note mit der Maus oder an ihrem rechten Rand. Dann klick oben auf **Quantisieren** oder drück **Q**: Die Noten springen aufs Raster."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "changed", "query": { "id": "track.notes", "track": { "by": "remembered", "name": "stimme" } } },
+          { "type": "event", "event": { "id": "pianoRoll.quantized" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "stimme" } },
+          "say": "Doppelklick auf deinen Clip öffnet die Piano-Roll.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "pianoroll.grid" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "pianoroll.grid" } }
+        },
+        {
+          "anchor": { "id": "pianoroll.grid" },
+          "say": "Zieh eine Note, am rechten Rand wird sie länger.",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "pianoroll.quantize" },
+          "say": "Quantisieren rückt die Noten aufs Raster.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "Q", "ctrl": false, "shift": false, "alt": false } ],
+      "reached": "Die Stimme ist geändert, ohne dass du neu spielen musstest. Jeder Schritt lässt sich mit **Strg+Z** zurücknehmen.",
+      "solution": [
+        { "do": "doubleClick", "anchor": { "id": "track.clip", "track": { "by": "remembered", "name": "stimme" } } },
+        { "do": "wait", "ms": 1000 },
+        { "do": "click", "anchor": { "id": "pianoroll.quantize" } }
+      ]
+    },
+    {
+      "id": "instrument",
+      "title": "Ein anderes Instrument wählen",
+      "text": "Die Spur speichert nur Noten, den Klang macht das Instrument. Gib deiner Stimme ein anderes, zum Beispiel **Keys** oder den **E-Bass**, und hör, wie dieselben Noten jetzt klingen.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Das Instrument wählst du im Spurkopf deiner Spur oder oben in der Piano-Roll.",
+        "Der Knopf zeigt das Instrument (**Synth: Pad**) und öffnet eine Liste: Orgel, gesampelte Instrumente, eingebauter Synth und VST3-Instrumente.",
+        "Klick im Spurkopf auf **Synth: Pad** und wähl unter **Eingebauter Synth** zum Beispiel **Keys**. Die Orgel kommt im nächsten Ziel dran."
+      ],
+      "done": { "type": "changed", "query": { "id": "track.sound", "track": { "by": "remembered", "name": "stimme" } } },
+      "steps": [
+        {
+          "anchor": { "id": "pianoroll.instrument" },
+          "say": "Hier wählst du das Instrument.",
+          "advance": { "on": "goalDone" },
+          "skipIf": { "type": "not", "condition": { "type": "showing", "anchor": { "id": "pianoroll.instrument" } } }
+        },
+        {
+          "anchor": { "id": "track.instrument", "track": { "by": "remembered", "name": "stimme" } },
+          "say": "Klick auf das Instrument und wähl ein anderes.",
+          "advance": { "on": "click" }
+        },
+        {
+          "anchor": { "id": "menu.instrument.synth", "preset": "keys" },
+          "say": "Zum Beispiel Keys.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Dieselben Noten, ein anderer Klang: Das Instrument lässt sich jederzeit tauschen.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.instrument", "track": { "by": "remembered", "name": "stimme" } } },
+        { "do": "click", "anchor": { "id": "menu.instrument.synth", "preset": "keys" } },
+        { "do": "wait", "ms": 800 }
+      ]
+    },
+    {
+      "id": "orgel",
+      "title": "Die Orgel mit Zugriegeln formen",
+      "text": "Die Hammond-Orgel stellt man mit **Zugriegeln** ein: Jeder ist ein Oberton, je weiter heraus, desto lauter. Gib deiner Stimme die Orgel und zieh in der Reihe **Voll – Refrain**, bis sie dir gefällt.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die Orgel steht ganz oben im Instrument-Menü deiner Spur.",
+        "**Zugriegel, Leslie und Zerre einstellen …** wählt die Orgel und öffnet ihr Fenster. Deine gezeichneten Noten spielen die Reihe **Voll – Refrain**; unter **Registrierung** gibt es fertige Einstellungen.",
+        "Instrument-Knopf → **Zugriegel, Leslie und Zerre einstellen …**, dann in **Voll – Refrain** einen Zugriegel mit der Maus ziehen. **Anspielen (halten)** lässt dich den Klang hören."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "track.instrument", "track": { "by": "remembered", "name": "stimme" } }, "op": "eq", "value": "organ" },
+          { "type": "compare", "query": { "id": "track.drawbars", "track": { "by": "remembered", "name": "stimme" } }, "op": "ne", "value": "888800000" },
+          { "type": "compare", "query": { "id": "track.drawbars", "track": { "by": "remembered", "name": "stimme" } }, "op": "ne", "value": "888888888" },
+          { "type": "compare", "query": { "id": "track.drawbars", "track": { "by": "remembered", "name": "stimme" } }, "op": "ne", "value": "888000008" },
+          { "type": "compare", "query": { "id": "track.drawbars", "track": { "by": "remembered", "name": "stimme" } }, "op": "ne", "value": "688600000" },
+          { "type": "compare", "query": { "id": "track.drawbars", "track": { "by": "remembered", "name": "stimme" } }, "op": "ne", "value": "888000220" },
+          { "type": "compare", "query": { "id": "track.drawbars", "track": { "by": "remembered", "name": "stimme" } }, "op": "ne", "value": "668848588" }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "pianoroll.instrument" },
+          "say": "Klick auf das Instrument.",
+          "advance": { "on": "click" },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              { "type": "not", "condition": { "type": "showing", "anchor": { "id": "pianoroll.instrument" } } },
+              { "type": "showing", "anchor": { "id": "organ.drawbars" } }
+            ]
+          }
+        },
+        {
+          "anchor": { "id": "track.instrument", "track": { "by": "remembered", "name": "stimme" } },
+          "say": "Klick auf das Instrument.",
+          "advance": { "on": "click" },
+          "skipIf": {
+            "type": "any",
+            "of": [
+              { "type": "showing", "anchor": { "id": "organ.drawbars" } },
+              { "type": "showing", "anchor": { "id": "menu.instrument.organ" } }
+            ]
+          }
+        },
+        {
+          "anchor": { "id": "menu.instrument.organ" },
+          "say": "Ganz oben: Zugriegel, Leslie und Zerre einstellen.",
+          "advance": { "on": "condition", "until": { "type": "showing", "anchor": { "id": "organ.drawbars" } } },
+          "skipIf": { "type": "showing", "anchor": { "id": "organ.drawbars" } }
+        },
+        {
+          "anchor": { "id": "organ.drawbars" },
+          "say": "Zieh einen Zugriegel: weiter heraus ist lauter.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Deine Stimme ist jetzt eine Orgel mit eigener Registrierung. Spiel den Song ab und hör sie im Refrain mit der Band.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.instrument", "track": { "by": "remembered", "name": "stimme" } } },
+        { "do": "click", "anchor": { "id": "menu.instrument.organ" } },
+        { "do": "wait", "ms": 1000 },
+        { "do": "click", "anchor": { "id": "organ.drawbars" } }
+      ]
+    },
+    {
+      "id": "keyboard",
+      "title": "Extra: Mit dem MIDI-Keyboard einspielen",
+      "text": "Mit einem MIDI-Keyboard spielst du die Noten selbst ein, statt sie zu zeichnen. Schalte deine Spur scharf, starte die Aufnahme und spiel zur Band.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "requires": [
+        {
+          "check": { "type": "compare", "query": { "id": "system.midiInput" }, "op": "eq", "value": true },
+          "reason": "Für dieses Extra brauchst du ein angeschlossenes MIDI-Keyboard."
+        }
+      ],
+      "tips": [
+        "Eine scharf geschaltete MIDI-Spur hört auf dein Keyboard. Scharf schaltest du sie mit dem roten Punkt in ihrem Spurkopf.",
+        "Roter Punkt im Spurkopf deiner Spur, dann **REC** oder **F9** und spielen. Die gespielten Noten werden zu einem Clip, auf ganze Takte gerundet."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "track.armed", "track": { "by": "remembered", "name": "stimme" } }, "op": "eq", "value": true },
+          { "type": "compare", "query": { "id": "transport.recording" }, "op": "eq", "value": true }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.arm", "track": { "by": "remembered", "name": "stimme" } },
+          "say": "Schalte deine Spur scharf.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "track.armed", "track": { "by": "remembered", "name": "stimme" } }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "track.armed", "track": { "by": "remembered", "name": "stimme" } }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "arrangement.record" },
+          "say": "REC drücken und auf dem Keyboard spielen.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "F9", "ctrl": false, "shift": false, "alt": false } ],
+      "reached": "Die Aufnahme läuft: Was du jetzt spielst, wird zu Noten in deiner Spur. Die **Leertaste** hält an, danach bearbeitest du die Noten in der Piano-Roll.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.arm", "track": { "by": "remembered", "name": "stimme" } } },
+        { "do": "click", "anchor": { "id": "arrangement.record" } },
+        { "do": "wait", "ms": 1500 },
+        { "do": "key", "key": { "key": "space", "ctrl": false, "shift": false, "alt": false } }
+      ]
+    }
+  ]
+}

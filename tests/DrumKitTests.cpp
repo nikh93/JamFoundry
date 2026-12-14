@@ -1,7 +1,9 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_core/juce_core.h>
 
+#include "daw/ArrangementController.h"
 #include "daw/SampleKit.h"
+#include "ui/arrangement/DrumMachineComponent.h"
 
 namespace
 {
@@ -138,6 +140,27 @@ public:
         beginTest("New drum tracks use the acoustic kit");
         expectEquals(SampleKit::settingsFor(SampleKit::defaultKitId())["type"].toString(), juce::String("kit"));
         expect(SampleKit::findKit(SampleKit::defaultKitId()) != nullptr);
+
+        beginTest("The drum machine opens a pattern past H (the grooves of a jam track)");
+        {
+            const juce::ScopedJuceInitialiser_GUI gui;
+            juce::AudioDeviceManager devices;
+            daw::ArrangementEngine engine;
+            daw::ArrangementController controller(engine, devices, [] { return 0; });
+            juce::Uuid trackId;
+            controller.perform("Drums", [&trackId](daw::ArrangementState& state)
+            {
+                auto track = daw::edit::makeDrumTrack(state, "Drums");
+                while (track.patterns.size() < 11)
+                    track.patterns.push_back(track.patterns.front());
+                trackId = track.id;
+                daw::edit::addTrack(state, std::move(track));
+            });
+            nam::ui::DrumMachineComponent machine(controller, trackId, 9, {});
+            expectEquals(machine.selectedPattern(), 9, "the clip's pattern, not H");
+            nam::ui::DrumMachineComponent tooFar(controller, trackId, 40, {});
+            expectEquals(tooFar.selectedPattern(), 10, "limited to the track's patterns");
+        }
     }
 };
 

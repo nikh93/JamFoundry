@@ -1,5 +1,6 @@
 #include "MainComponent.h"
 #include "tutorial/TutorialPackage.h"
+#include "tutorial/Catalog.h"
 #include "daw/Accompaniment.h"
 #include "daw/GuitarSampler.h"
 #include "daw/Organ.h"
@@ -460,6 +461,8 @@ MainComponent::MainComponent()
         sound.pitchFormantPreserved = settings.formantPreserved;
         sound.pitchHighQuality = settings.highQuality;
         sound.pitchAnalogOctave = settings.analogOctave;
+        tutorial::post("rig.parameter");
+        tutorial::post("rig.blockParameter:pitch");
         audioEngine.setPitch(sound.pitchBypassed, settings.semitones, settings.mix, settings.formantPreserved, settings.highQuality, settings.analogOctave);
     };
     pitchEditor.latencyMs = [this]
@@ -470,7 +473,12 @@ MainComponent::MainComponent()
     };
     graphicEqEditor.setPowerVisible(false);
     graphicEqEditor.getProperties().set("editorHeight", 340);
-    graphicEqEditor.onChange = [this](bool, const std::array<float, 10>& bands) { applyGraphicEq(currentSound.graphicEqBypassed, bands); };
+    graphicEqEditor.onChange = [this](bool, const std::array<float, 10>& bands)
+    {
+        applyGraphicEq(currentSound.graphicEqBypassed, bands);
+        tutorial::post("rig.parameter");
+        tutorial::post("rig.blockParameter:geq");
+    };
     addAndMakeVisible(namBrowser); addAndMakeVisible(irBrowser);
     namBrowser.setVisible(false); irBrowser.setVisible(false);
     addAndMakeVisible(namEnabled); addAndMakeVisible(irEnabled); configureMainControls();
@@ -478,6 +486,12 @@ MainComponent::MainComponent()
     effectParameters.onStateChanged = [this](const SoundState& state)
     {
         tutorial::post("rig.parameter");
+        // Which block's controls moved: tutorials can ask for one ("rig.blockParameter:drive").
+        for (const auto* block : { "drive", "autoWah", "chorus", "delay", "reverb", "compressor", "wah" })
+            if (tutorial::blockSettings(currentSound, block) != tutorial::blockSettings(state, block))
+                tutorial::post(juce::String("rig.blockParameter:") + block);
+        if (state.namInputTrimDb != currentSound.namInputTrimDb)
+            tutorial::post("rig.blockParameter:amp"); // AMP PUSH sits on the drive card
         const auto ampState = captureSoundState(false);
         // The panel moves only the compressor (pedal or studio position); the
         // rest of the chain stays as edited in the signal chain.
@@ -560,11 +574,16 @@ MainComponent::MainComponent()
             if (!nam && currentSound.irId == item.id.toString()) audioEngine.loadIr(file);
         };
         callbacks.onRename = [this, nam](const LibraryItem&, const juce::String&)
-        { if (nam) audioEngine.appSettings().saveNamLibrary(namLibrary.toValueTree()); else audioEngine.appSettings().saveIrLibrary(irLibrary.toValueTree()); refreshModelSelectors(); };
+        {
+            if (nam) audioEngine.appSettings().saveNamLibrary(namLibrary.toValueTree()); else audioEngine.appSettings().saveIrLibrary(irLibrary.toValueTree());
+            refreshModelSelectors();
+            tutorial::post(nam ? "library.renamed:models" : "library.renamed:irs");
+        };
         callbacks.onTagsEdited = [this, nam](const LibraryItem&, const juce::StringArray&)
         {
             if (nam) audioEngine.appSettings().saveNamLibrary(namLibrary.toValueTree());
             else audioEngine.appSettings().saveIrLibrary(irLibrary.toValueTree());
+            tutorial::post(nam ? "library.tagged:models" : "library.tagged:irs");
         };
         callbacks.onDelete = [this, nam](const LibraryItem&)
         {
@@ -858,6 +877,7 @@ void MainComponent::configurePresetBrowser()
             applySoundState(preset->sound);
             persistPresetState();
             status.setText("Sound geladen: " + preset->name, juce::dontSendNotification);
+            tutorial::post("sound.loaded:own");
         }
     };
     presetBrowser.onRename = [this] (const juce::Uuid& id, juce::String name)
@@ -1148,7 +1168,11 @@ void MainComponent::configureMainControls()
 {
     const auto setup = [](nam::ui::RotaryParameterControl& c) { c.setRange(-24.0, 24.0, 0.1); c.setValue(0.0, juce::dontSendNotification); c.setValueFormatter([](double v) { return juce::String(v, 1) + " dB"; }); };
     setup(inputGain); setup(bass); setup(mid); setup(treble); setup(outputGain);
-    inputGain.onValueChange = [this](double v) { audioEngine.setInputGainDb((float) v); }; bass.onValueChange = [this](double v) { audioEngine.setBassDb((float) v); }; mid.onValueChange = [this](double v) { audioEngine.setMidDb((float) v); }; treble.onValueChange = [this](double v) { audioEngine.setTrebleDb((float) v); }; outputGain.onValueChange = [this](double v) { audioEngine.setOutputGainDb((float) v); };
+    inputGain.onValueChange = [this](double v) { audioEngine.setInputGainDb((float) v); tutorial::post("rig.blockParameter:amp"); };
+    bass.onValueChange = [this](double v) { audioEngine.setBassDb((float) v); tutorial::post("rig.blockParameter:ampEq"); };
+    mid.onValueChange = [this](double v) { audioEngine.setMidDb((float) v); tutorial::post("rig.blockParameter:ampEq"); };
+    treble.onValueChange = [this](double v) { audioEngine.setTrebleDb((float) v); tutorial::post("rig.blockParameter:ampEq"); };
+    outputGain.onValueChange = [this](double v) { audioEngine.setOutputGainDb((float) v); tutorial::post("rig.blockParameter:amp"); };
 }
 
 juce::File MainComponent::drumKitsDirectory() const
@@ -1433,6 +1457,7 @@ void MainComponent::loadRig(int index)
     applySoundState(sound);
     presetBrowser.setSelectedFactory(index);
     status.setText("Sound geladen: "+rig.name+uiText(" – Zusatz-Effekte sind aus"),juce::dontSendNotification);
+    tutorial::post("sound.loaded:rig");
 }
 
 void MainComponent::applyCuratedModel(const CuratedAmpModel& model)
@@ -1650,6 +1675,12 @@ void MainComponent::importModels(const juce::Array<juce::File>& selection, bool 
     if (result.imported.isEmpty() && result.failed.isEmpty())
         summary = nam ? uiText("Keine .nam-Dateien gefunden.") : uiText("Keine .wav-Dateien gefunden.");
     status.setText(summary, juce::dontSendNotification);
+    if (! result.imported.isEmpty())
+    {
+        tutorial::post(nam ? "library.imported:models" : "library.imported:irs");
+        if (std::any_of(selection.begin(), selection.end(), [](const juce::File& file) { return file.isDirectory(); }))
+            tutorial::post("library.importedFolder");
+    }
 }
 
 bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files)
@@ -1661,7 +1692,7 @@ bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files)
     if (view == View::arrangement)
         return false; // the arrangement takes audio drops itself
     for (const auto& path : files)
-        if (juce::File(path).isDirectory() || juce::File(path).hasFileExtension("nam"))
+        if (juce::File(path).isDirectory() || juce::File(path).hasFileExtension("nam;wav"))
             return true;
     return false;
 }
@@ -1676,8 +1707,28 @@ void MainComponent::filesDropped(const juce::StringArray& paths, int, int)
     }
     if (! tutorials.isEmpty())
         importTutorials(tutorials);
-    if (! files.isEmpty() && view != View::arrangement)
-        importModels(files, true);
+    if (files.isEmpty() || view == View::arrangement)
+        return;
+    // Models (.nam) and cabinets (.wav) each into their list; a folder into the lists it has files for.
+    juce::Array<juce::File> models, irs;
+    for (const auto& file : files)
+    {
+        if (file.isDirectory())
+        {
+            const auto has = [&file](const char* pattern) { return ! file.findChildFiles(juce::File::findFiles, true, pattern, juce::File::FollowSymlinks::no).isEmpty(); };
+            const auto withModels = has("*.nam"), withIrs = has("*.wav");
+            if (withModels || ! withIrs)
+                models.add(file);
+            if (withIrs)
+                irs.add(file);
+        }
+        else
+            (file.hasFileExtension("wav") ? irs : models).add(file);
+    }
+    if (! models.isEmpty())
+        importModels(models, true);
+    if (! irs.isEmpty())
+        importModels(irs, false);
 }
 
 std::vector<juce::Component*> MainComponent::rigComponents()
@@ -1739,6 +1790,7 @@ void MainComponent::configureArrangement()
     // A project keeps the live sound and the view: saved with it, restored when it is opened.
     arrangementController.setSessionHooks([this] { return captureProjectSession(); },
                                           [this](const juce::ValueTree& session) { restoreProjectSession(session); });
+    arrangementController.onOpening = [this](juce::ValueTree& project) { localiseProjectModels(project); };
     arrangementView.beforeAutosave = [this] { checkProjectSound(); };
     arrangementController.setReturnDefaults([](int slot)
     {
@@ -1857,6 +1909,16 @@ nam::ui::SignalChainStrip::Block MainComponent::describeBlock(const chain::Node&
 
 void MainComponent::applyLayout(const chain::Layout& layout)
 {
+    // The same blocks in another order: one was dragged elsewhere (tutorials ask for it).
+    juce::StringArray before, after;
+    for (const auto& node : currentSound.layout.serial)
+        before.add(node.id);
+    for (const auto& node : layout.serial)
+        after.add(node.id);
+    auto sortedBefore = before, sortedAfter = after;
+    sortedBefore.sort(false);
+    sortedAfter.sort(false);
+    const auto moved = before != after && sortedBefore == sortedAfter;
     currentSound.layout = layout;
     closePluginEditors(false); // editors go before their plugins
     audioEngine.rigChain().setLayout(layout);
@@ -1867,6 +1929,8 @@ void MainComponent::applyLayout(const chain::Layout& layout)
     chainStrip.setLayout(layout);
     resized(); // the chain may need a second row
     repaint(); // the panels behind may have moved
+    if (moved)
+        tutorial::post("rig.blockMoved");
 }
 
 void MainComponent::closePluginEditors(bool all)
@@ -2001,6 +2065,37 @@ juce::ValueTree MainComponent::captureProjectSession()
     soundNode.addChild(sound.toValueTree(), -1, nullptr);
     session.addChild(soundNode, -1, nullptr);
 
+    // The models of the tracks' chains: their library ids differ between computers, their
+    // files tell another one which of its own they are (localiseProjectModels).
+    juce::ValueTree models("Models");
+    std::set<juce::String> seen;
+    const auto note = [&](const juce::ValueTree& tree)
+    {
+        if (! tree.isValid())
+            return;
+        for (const auto& [prefix, library] : { std::pair<juce::String, LibraryManager*> { "nam", &namLibrary }, { "ir", &irLibrary } })
+        {
+            const auto id = tree.getProperty(prefix + "Id").toString();
+            if (id.isEmpty() || ! seen.insert(id).second)
+                continue;
+            if (const auto* item = library->find(juce::Uuid(id)); item != nullptr)
+            {
+                juce::ValueTree model("Model");
+                model.setProperty("id", id, nullptr).setProperty("kind", prefix, nullptr).setProperty("file", item->linkedFile.getFullPathName(), nullptr);
+                if (item->linkedFile.isAChildOf(resources))
+                    model.setProperty("shipped", item->linkedFile.getRelativePathFrom(resources).replaceCharacter('\\', '/'), nullptr);
+                models.appendChild(model, nullptr);
+            }
+        }
+    };
+    for (const auto& track : arrangementController.state().tracks)
+    {
+        note(track.fx->settings);
+        note(track.recordedSound);
+    }
+    if (models.getNumChildren() > 0)
+        session.addChild(models, -1, nullptr);
+
     juce::ValueTree viewNode("View");
     viewNode.setProperty("view", view == View::rig ? "rig" : view == View::library ? "library" : "arrangement", nullptr);
     session.addChild(viewNode, -1, nullptr);
@@ -2040,6 +2135,60 @@ std::optional<SoundState> MainComponent::soundFromProject(const juce::ValueTree&
     resolve("nam", namLibrary, sound->namId, sound->namBypassed, uiText("Amp-Modell"));
     resolve("ir", irLibrary, sound->irId, sound->irBypassed, uiText("Box/IR"));
     return sound;
+}
+
+void MainComponent::localiseProjectModels(juce::ValueTree& project)
+{
+    const auto models = project.getChildWithName("Session").getChildWithName("Models");
+    if (! models.isValid())
+        return;
+    const auto resources = defaultAssetsDirectory().getParentDirectory();
+    std::map<juce::String, juce::String> here; // id in the file -> id of the same file here
+    for (const auto& model : models)
+    {
+        auto& library = model.getProperty("kind").toString() == "ir" ? static_cast<LibraryManager&>(irLibrary) : static_cast<LibraryManager&>(namLibrary);
+        const auto id = model.getProperty("id").toString();
+        if (const auto* item = library.find(juce::Uuid(id)); item != nullptr && ! item->isMissing())
+            continue; // saved here
+        juce::Array<juce::File> candidates;
+        if (const auto shipped = model.getProperty("shipped").toString(); shipped.isNotEmpty())
+            candidates.add(resources.getChildFile(shipped));
+        if (const auto file = model.getProperty("file").toString(); juce::File::isAbsolutePath(file))
+            candidates.add(juce::File(file));
+        for (const auto& candidate : candidates)
+            for (const auto& item : library.items())
+                if (item.linkedFile == candidate && ! item.isMissing() && here.count(id) == 0)
+                    here[id] = item.id.toString();
+    }
+    if (here.empty())
+        return;
+    const auto localise = [&here](juce::ValueTree sound)
+    {
+        auto changed = false;
+        for (const auto* property : { "namId", "irId" })
+            if (const auto found = here.find(sound.getProperty(property).toString()); found != here.end())
+            {
+                sound.setProperty(property, found->second, nullptr);
+                changed = true;
+            }
+        return changed;
+    };
+    for (auto track : project)
+    {
+        if (! track.hasType("Track"))
+            continue;
+        if (const auto fx = track.getChildWithName("Fx"); fx.getNumChildren() > 0)
+            localise(fx.getChild(0));
+        // A recording keeps its sound: its clips know it by a key, which follows.
+        if (const auto recorded = track.getChildWithName("RecordedSound"); recorded.getNumChildren() > 0)
+        {
+            const auto before = daw::ArrangementController::soundKey(recorded.getChild(0));
+            if (localise(recorded.getChild(0)))
+                for (auto clip : track)
+                    if (clip.hasType("Clip") && clip.getProperty("soundKey").toString() == before)
+                        clip.setProperty("soundKey", daw::ArrangementController::soundKey(recorded.getChild(0)), nullptr);
+        }
+    }
 }
 
 void MainComponent::restoreProjectSession(const juce::ValueTree& session)
@@ -2276,6 +2425,7 @@ void MainComponent::openInstrumentEditor(const juce::Uuid& trackId)
 
 void MainComponent::openOrganEditor(const juce::Uuid& trackId)
 {
+    tutorial::post("window.opened:organ");
     if (const auto existing = instrumentEditors.find(trackId); existing != instrumentEditors.end() && dynamic_cast<OrganEditorWindow*>(existing->second.get()) != nullptr)
     {
         existing->second->setVisible(true);
@@ -2471,6 +2621,9 @@ void MainComponent::scanPlugins(const juce::StringArray& only, std::function<voi
                 return;
             self->scanningPlugins = false;
             auto& catalog = self->pluginCatalog;
+            juce::StringArray knownBefore;
+            for (const auto& description : catalog.plugins)
+                knownBefore.add(description.createIdentifierString());
             catalog.bridgeStatus = bridgeStatus;
             if (everything)
             {
@@ -2480,6 +2633,12 @@ void MainComponent::scanPlugins(const juce::StringArray& only, std::function<voi
             }
             catalog.merge(files, result);
             self->savePluginCatalog();
+            for (const auto& description : catalog.plugins)
+                if (! knownBefore.contains(description.createIdentifierString()))
+                {
+                    tutorial::post("plugins.added");
+                    break;
+                }
             auto message = juce::String(result.found.size()) + uiText(" VST3-Plugin(s) gefunden");
             if (! result.failures.empty())
                 message << uiText(", ") << static_cast<int>(result.failures.size()) << uiText(" Datei(en) fehlerhaft – siehe „Plugins verwalten“");

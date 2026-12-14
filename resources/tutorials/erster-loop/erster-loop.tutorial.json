@@ -1,0 +1,198 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "erster-loop",
+  "description": "Ohne Tempo und ohne Klick losspielen: JamFoundry macht aus deiner Runde einen Loop mit Takt und Tempo.",
+  "minutes": 8,
+  "difficulty": "beginner",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Der erste Loop",
+  "chapter": "Aufnehmen",
+  "order": 40,
+  "after": ["jamfoundry.pedalboard"],
+  "intro": "Du spielst einfach los, ohne Tempo und ohne Klick. JamFoundry hört zu, macht aus deiner Runde einen Loop und rechnet Takte und Tempo selbst aus.\n\n- Du brauchst: deine Gitarre am Interface, der Eingang ist offen.\n- Du übst in einem leeren Übungsprojekt; dein Projekt und dein Sound bleiben, wie sie sind.",
+  "outro": "Du hast deinen ersten Loop: frei gespielt, Takte und Tempo stehen, und das Metronom läuft im Tempo deiner Runde. Darüber kannst du jetzt spielen und üben.\n\nAls Nächstes schreibst du in „Dein Song in Akkorden“ ein Lied auf, zu dem später eine Band spielt.",
+  "offer": "never",
+  "practice": {
+    "project": { "from": "blank" },
+    "sound": { "from": "current" }
+  },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "requires": [
+    {
+      "check": { "type": "compare", "query": { "id": "system.audioInput" }, "op": "eq", "value": true },
+      "reason": "Für dieses Tutorial brauchst du einen offenen Eingang: Schließ die Gitarre an und wähl in den Einstellungen dein Interface."
+    }
+  ],
+  "goals": [
+    {
+      "id": "aufnahme",
+      "title": "Eine Aufnahme starten",
+      "text": "Im leeren Projekt steht im Display **AUTO** statt eines Tempos: Die App wartet auf deinen ersten Ton. Starte die Aufnahme.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Aufnahme startest du oben in der Transportleiste.",
+        "Der rote Punkt ist **REC**. Er nimmt sofort auf, ohne Vorzähler.",
+        "Klick auf **REC** (roter Punkt) oder drück **F9**. Unter der Werkzeugleiste erscheint **FREIE AUFNAHME**."
+      ],
+      "done": { "type": "compare", "query": { "id": "transport.freeRecording" }, "op": "eq", "value": true },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.record" },
+          "say": "Klick auf REC oder drück F9.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "F9", "ctrl": false, "shift": false, "alt": false } ],
+      "manual": { "section": "einfach-losspielen-der-erste-loop-bestimmt-tempo-und-takte" },
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.record" } }
+      ]
+    },
+    {
+      "id": "loop",
+      "title": "Den Loop schließen",
+      "text": "Spiel eine Runde, zum Beispiel vier Takte. Auf der Eins der nächsten Runde drückst du noch einmal REC: Damit steht die Länge, und daraus werden Takte und Tempo.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Spiel etwas, das sich wiederholen lässt: ein Riff oder ein paar Akkorde.",
+        "Der zweite Druck auf **REC** schließt den Loop. Drückst du etwas zu früh oder zu spät, rundet die App auf ganze Takte.",
+        "Spiel vier Takte, dann auf der nächsten Eins **REC** oder **F9**. Die Loop-Leiste zeigt danach Takte und Tempo."
+      ],
+      "done": { "type": "event", "event": { "id": "freeLoop" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.record" },
+          "say": "Spiel eine Runde, dann noch einmal REC.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "F9", "ctrl": false, "shift": false, "alt": false } ],
+      "reached": "Aus deiner Runde ist ein Loop geworden: Die App hat die Takte gezählt und das Tempo daraus berechnet.",
+      "solution": [
+        { "do": "playInput", "file": "media/a1-free-loop.wav", "ms": 10600 },
+        { "do": "click", "anchor": { "id": "arrangement.record" } },
+        { "do": "wait", "ms": 1500 }
+      ]
+    },
+    {
+      "id": "transport",
+      "title": "Stoppen und wieder abspielen",
+      "text": "Der Loop läuft gleich weiter, damit du darüber spielen kannst. Halte ihn an und starte ihn wieder: Die Leertaste macht beides.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Stopp und Play sind die Knöpfe neben **REC**.",
+        "Die **Leertaste** hält an und startet wieder, egal wo die Maus ist.",
+        "Drück die **Leertaste** zum Anhalten und noch einmal zum Abspielen. Oder klick auf das Quadrat und dann auf das Dreieck."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "event", "event": { "id": "transport.stopped" }, "count": 1 },
+          { "type": "event", "event": { "id": "transport.started" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.stop" },
+          "say": "Anhalten: Stopp oder Leertaste.",
+          "advance": { "on": "condition", "until": { "type": "event", "event": { "id": "transport.stopped" }, "count": 1 } }
+        },
+        {
+          "anchor": { "id": "arrangement.play" },
+          "say": "Und wieder abspielen: Play oder Leertaste.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "space", "ctrl": false, "shift": false, "alt": false } ],
+      "solution": [
+        { "do": "key", "key": { "key": "space", "ctrl": false, "shift": false, "alt": false } },
+        { "do": "wait", "ms": 600 },
+        { "do": "key", "key": { "key": "space", "ctrl": false, "shift": false, "alt": false } }
+      ]
+    },
+    {
+      "id": "zaehlen",
+      "title": "Festlegen, wie viele Takte es sind",
+      "text": "Die App schätzt die Takte. Zählst du anders, sagst du es ihr: Das Tempo passt sich an, deine Aufnahme bleibt, wie sie ist.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die Zahlen stehen in der Loop-Leiste unter der Werkzeugleiste, hinter **zählt als**.",
+        "Eine größere Zahl macht das Tempo schneller, eine kleinere langsamer. Probier es aus und sieh auf das Tempo im Display.",
+        "Klick hinter **zählt als** auf die Zahl der Takte, die du gespielt hast, zum Beispiel **4**."
+      ],
+      "done": { "type": "event", "event": { "id": "loop.counted" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "loopBar.count", "bars": "4" },
+          "say": "Klick auf die Zahl deiner Takte.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Takte und Tempo stehen jetzt so, wie du gezählt hast.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "loopBar.count", "bars": "2" } },
+        { "do": "wait", "ms": 500 },
+        { "do": "click", "anchor": { "id": "loopBar.count", "bars": "4" } }
+      ]
+    },
+    {
+      "id": "metronom",
+      "title": "Das Metronom dazuschalten",
+      "text": "Ab jetzt hat das Projekt ein Raster. Schalte das Metronom ein und hör, ob der Klick zu deiner Runde passt.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Das Metronom sitzt in der Transportleiste, rechts neben Tempo und Taktart.",
+        "Es ist der Knopf mit dem Pendel. Er klickt, solange der Loop läuft.",
+        "Klick auf den Knopf mit dem **Metronom** (Pendel) neben dem Loop-Knopf. Passt der Klick nicht, ändere die Zahl hinter **zählt als**."
+      ],
+      "done": { "type": "compare", "query": { "id": "transport.metronome" }, "op": "eq", "value": true },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.metronome" },
+          "say": "Klick auf das Metronom.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Der Klick läuft jetzt im Tempo deines Loops mit.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.metronome" } }
+      ]
+    },
+    {
+      "id": "verwerfen",
+      "title": "Extra: Alles verwerfen und neu spielen",
+      "text": "Nichts ist endgültig: Mit Rückgängig ist das Projekt wieder leer. Für eine neue freie Aufnahme schaltest du danach das Metronom wieder aus.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "**Rückgängig** ist der gebogene Pfeil links in der Werkzeugleiste, die Taste **Strg+Z**.",
+        "Drück **Strg+Z**, bis die Spur leer ist. Dann Metronom aus, **REC** und neu spielen."
+      ],
+      "done": { "type": "compare", "query": { "id": "project.blank" }, "op": "eq", "value": true },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.undo" },
+          "say": "Rückgängig, bis die Spur leer ist.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "Z", "ctrl": true, "shift": false, "alt": false } ],
+      "reached": "Das Projekt ist wieder leer. Metronom aus, und die nächste Runde bestimmt Tempo und Takte neu.",
+      "solution": [
+        { "do": "key", "key": { "key": "Z", "ctrl": true, "shift": false, "alt": false } },
+        { "do": "key", "key": { "key": "Z", "ctrl": true, "shift": false, "alt": false } },
+        { "do": "key", "key": { "key": "Z", "ctrl": true, "shift": false, "alt": false } },
+        { "do": "key", "key": { "key": "Z", "ctrl": true, "shift": false, "alt": false } }
+      ]
+    }
+  ]
+}

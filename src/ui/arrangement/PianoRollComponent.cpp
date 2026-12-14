@@ -4,6 +4,7 @@
 
 #include "daw/DawText.h"
 #include "ui/components/AmberTheme.h"
+#include "ui/tutorial/Anchors.h"
 
 namespace nam::ui
 {
@@ -99,6 +100,14 @@ PianoRollComponent::PianoRollComponent(daw::ArrangementController& c, const juce
     firstBeat = firstClipBeat();
     setSize(1100, 620);
     startTimerHz(30);
+
+    // Tutorials point at the parts of this window (Catalog: pianoroll.*).
+    auto& anchors = tutorial::anchors();
+    anchors.add("pianoroll.snap", gridChoice);
+    anchors.add("pianoroll.quantize", quantizeButton);
+    anchors.add("pianoroll.instrument", instrumentButton);
+    anchors.add("pianoroll.grid", *this, [this](const juce::String&) -> std::optional<juce::Rectangle<int>> { return gridArea(); });
+    anchors.add("pianoroll.velocity", *this, [this](const juce::String&) -> std::optional<juce::Rectangle<int>> { return velocityArea(); });
 }
 
 PianoRollComponent::~PianoRollComponent()
@@ -443,6 +452,7 @@ void PianoRollComponent::quantizeSelected()
             note.length = end - note.start;
         }
     commit(std::move(list), text("Quantisieren"));
+    tutorial::post("pianoRoll.quantized");
 }
 
 void PianoRollComponent::transposeSelected(int semitones)

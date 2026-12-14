@@ -1,5 +1,7 @@
 #include "PresetManagementComponent.h"
 
+#include "ui/tutorial/Anchors.h"
+
 #include "../components/AmberTheme.h"
 
 namespace nam::ui
@@ -168,6 +170,10 @@ void PresetManagementComponent::requestName(const juce::String& title, const juc
     dialog->addTextEditor("name", initial, "Name");
     dialog->addButton("OK", 1, juce::KeyPress(juce::KeyPress::returnKey));
     dialog->addButton("Abbrechen", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    if (auto* field = dialog->getTextEditor("name"))
+        tutorial::anchors().add("dialog.text", *field);
+    if (auto* ok = dialog->getButton("OK"))
+        tutorial::anchors().add("dialog.ok", *ok);
     dialog->enterModalState(true,
         juce::ModalCallbackFunction::create(
             [dialog, completion = std::move(completion)] (int result)

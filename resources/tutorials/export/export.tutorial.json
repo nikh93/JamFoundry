@@ -1,0 +1,149 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "export",
+  "description": "Das Lied sichern und herausgeben: unter eigenem Namen speichern, den Export-Bereich wählen und den Mix als Datei exportieren.",
+  "minutes": 8,
+  "difficulty": "beginner",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Fertig machen",
+  "chapter": "Mischen und abgeben",
+  "order": 90,
+  "after": ["jamfoundry.mischen"],
+  "intro": "Zum Schluss sicherst du „Abendlicht“ und machst daraus eine Datei, die du verschicken kannst.\n\n- Du brauchst: nur die App. Das Übungsprojekt bringt den fertigen Mix mit, mit abgestimmten Lautstärken und Hall.\n- Deine eigene Arbeit aus „Mischen und nachträglich formen“ wird nicht übernommen.\n- Wichtig: Die App löscht die Übung, wenn das Tutorial fertig ist. Das Lied bleibt nur, wenn du es mit **Speichern unter** an einen eigenen Ort legst.",
+  "outro": "„Abendlicht“ ist fertig: gesichert in deinem eigenen Ordner und als Datei, die jeder abspielen kann. Damit hast du den ganzen Weg vom ersten Ton bis zum fertigen Lied einmal gemacht.\n\nDein Weg bis hier:\n- „Dein Amp, dein Ton“: einen Grundklang aus Amp und Box gebaut.\n- „Dein Pedalboard“: Effekte geschaltet und einen eigenen Sound gespeichert.\n- „Der erste Loop“: frei gespielt, und die App hat Takt und Tempo gefunden.\n- „Dein Song in Akkorden“: ein Lied mit Strophe und Refrain aufgeschrieben.\n- „Deine Band“: eine Band erzeugt, die deinen Akkorden folgt.\n- „Der beste Take“: im Loop aufgenommen und aus den besten Takes eine Spur gebaut.\n- „Mischen und nachträglich formen“: ausbalanciert, den Sound nachträglich geändert, Hall dazu.\n- „Fertig machen“: gesichert und exportiert.\n\nZum Vertiefen: „Groove nach Maß“ für das Schlagzeug, „Üben zu einem Song“ für Stücke, die du selbst mitbringst, und „Tasten und MIDI“ für Noten und Orgel. Neue Amps und Boxen holst du dir in „Neue Amps und Boxen“, danach erweitern „Plugins: mehr Geräte für die Kette“ dein RIG.",
+  "offer": "never",
+  "practice": { "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" }, "sound": { "from": "project" } },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "speichern",
+      "title": "Das Lied unter eigenem Namen speichern",
+      "text": "Die Übung löscht die App am Ende des Tutorials. Leg das Lied mit **Speichern unter** an einen eigenen Ort: Dann bleibt es, mit allen Aufnahmen.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Speichern findest du im Menü des Projektknopfs **Abendlicht** in der Werkzeugleiste.",
+        "**Speichern unter …** fragt in einem Dateidialog nach Ort und Namen. Dort entsteht ein Ordner mit der Projektdatei und dem Ordner **Audio** für die Aufnahmen. Das automatische Speichern sichert nur die Übung.",
+        "Klick auf **Abendlicht** → **Speichern unter …** (oder **Strg+Umschalt+S**). Im Dialog einen Ort wählen, etwa **Dokumente → JamFoundry → Projekte**, einen Namen eintippen und **Speichern** drücken."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "event", "event": { "id": "project.savedAs" }, "count": 1 },
+          { "type": "changed", "query": { "id": "project.name" } }
+        ]
+      },
+      "steps": [
+        { "anchor": { "id": "arrangement.project" }, "say": "Der Projektknopf öffnet das Menü Projekt.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.project.saveAs" }, "say": "Speichern unter: Ort und Namen wählen.", "advance": { "on": "goalDone" } }
+      ],
+      "keys": [{ "key": "S", "ctrl": true, "shift": true, "alt": false }],
+      "manual": { "section": "projekte" },
+      "reached": "Das Lied liegt jetzt in deinem eigenen Ordner; ab hier sichert jedes Speichern dorthin.",
+      "solution": [{ "do": "post", "event": { "id": "project.savedAs" } }]
+    },
+    {
+      "id": "bereich",
+      "title": "Festlegen, was exportiert wird",
+      "text": "Exportiert wird der **Ganze Song**, der **Loop-Bereich** oder ein **Eigener Bereich**. Für eine kurze Hörprobe reicht der Refrain: Leg den Loop auf den Refrain und wähl im Menü **Export** den Loop-Bereich.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Den Bereich wählst du oben im Menü **Export**, unter **Bereich**.",
+        "**Loop-Bereich** geht erst, wenn ein Loop gesetzt ist: Ein Doppelklick in der Loop-Spur über dem **Refrain** legt ihn genau auf diesen Teil. **Eigener Bereich** zeigt unter den Spuren einen Balken, dessen Enden du ziehst.",
+        "Doppelklick in der Loop-Spur über **Refrain**, dann **Export** → **Loop-Bereich**. Für das ganze Lied nimmst du später wieder **Ganzer Song**."
+      ],
+      "done": { "type": "changed", "query": { "id": "export.scope" } },
+      "steps": [
+        {
+          "anchor": { "id": "loopLane.section", "name": "Refrain" },
+          "say": "Doppelklick legt den Loop auf den Refrain.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "transport.loopSection" }, "op": "eq", "value": "Refrain" } },
+          "skipIf": { "type": "compare", "query": { "id": "transport.loopSection" }, "op": "eq", "value": "Refrain" }
+        },
+        { "anchor": { "id": "arrangement.export" }, "say": "Export zeigt oben die Bereiche.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.export.loopRange" }, "say": "Loop-Bereich: nur der Refrain.", "advance": { "on": "goalDone" } }
+      ],
+      "manual": { "section": "export" },
+      "reached": "Der nächste Export nimmt jetzt nur diesen Bereich, nicht das ganze Lied.",
+      "solution": [
+        { "do": "doubleClick", "anchor": { "id": "loopLane.section", "name": "Refrain" } },
+        { "do": "wait", "ms": 500 },
+        { "do": "click", "anchor": { "id": "arrangement.export" } },
+        { "do": "click", "anchor": { "id": "menu.export.loopRange" } }
+      ]
+    },
+    {
+      "id": "mix",
+      "title": "Den Mix exportieren",
+      "text": "Der Mix ist dein Lied in einer Datei, so wie du es hörst: zum Anhören, Verschicken und Hochladen. Wähl den Bereich, den du willst, und exportier den Mix.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Der Mix steht im Menü **Export**, unter den Bereichen.",
+        "**Mix exportieren …** fragt in einem Dateidialog nach Ort und Namen. Das Format (WAV, FLAC, MP3 …) wählst du im selben Menü unter **Format**.",
+        "Für das ganze Lied erst **Export** → **Ganzer Song**, dann **Export** → **Mix exportieren …**, einen Ort wählen und **Speichern** drücken. Die Statuszeile meldet **Export fertig**."
+      ],
+      "done": { "type": "event", "event": { "id": "export.done", "export": "mix" }, "count": 1 },
+      "steps": [
+        { "anchor": { "id": "arrangement.export" }, "say": "Export öffnet das Menü.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.export.mix" }, "say": "Mix exportieren: Ort und Namen wählen.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Dein Lied ist jetzt eine Datei, die jeder Player abspielt.",
+      "solution": [{ "do": "post", "event": { "id": "export.done", "export": "mix" } }]
+    },
+    {
+      "id": "sichern",
+      "title": "Zum Schluss sichern",
+      "text": "Bereich, Lautstärken und Hall gehören zum Projekt. Sichere den letzten Stand: Seit **Speichern unter** schreibt **Speichern** in deine eigene Datei.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "**Speichern** steht im Menü des Projektknopfs, gleich über **Speichern unter …**.",
+        "Am schnellsten geht es mit **Strg+S**. Beim Beenden speichert die App zwar selbst, aber so entscheidest du, wann.",
+        "Drück **Strg+S**, oder klick auf den Projektknopf und dann auf **Speichern**. Die Statuszeile zeigt **Gespeichert:** und den Pfad."
+      ],
+      "done": { "type": "event", "event": { "id": "project.saved" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.project" },
+          "say": "Der Projektknopf, oder gleich Strg+S.",
+          "keys": [{ "key": "S", "ctrl": true, "shift": false, "alt": false }],
+          "advance": { "on": "click" }
+        },
+        { "anchor": { "id": "menu.project.save" }, "say": "Speichern sichert in deine Datei.", "advance": { "on": "goalDone" } }
+      ],
+      "keys": [{ "key": "S", "ctrl": true, "shift": false, "alt": false }],
+      "reached": "Der letzte Stand liegt jetzt in deinem Ordner.",
+      "solution": [{ "do": "key", "key": { "key": "S", "ctrl": true, "shift": false, "alt": false } }]
+    },
+    {
+      "id": "stems",
+      "title": "Extra: Stems oder MIDI exportieren",
+      "text": "Stems sind alle Spuren einzeln, jede als eigene Datei, gleich lang ab demselben Start: für Mitmusiker oder ein anderes Programm. Die MIDI-Datei enthält nur die Noten von Band und Schlagzeug. Exportier eins von beiden.",
+      "optional": true,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Beides steht im Menü **Export**, unter **Mix exportieren …**.",
+        "**Alle Spuren einzeln (Stems) …** fragt nach einem Ordner; **MIDI-Datei …** zeigt erst die Spuren zum Anhaken. Der gewählte Bereich gilt auch hier."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "event", "event": { "id": "export.done", "export": "stems" }, "count": 1 },
+          { "type": "event", "event": { "id": "export.done", "export": "midi" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        { "anchor": { "id": "arrangement.export" }, "say": "Export öffnet das Menü.", "advance": { "on": "click" } },
+        { "anchor": { "id": "menu.export.stems" }, "say": "Stems: jede Spur als eigene Datei.", "advance": { "on": "goalDone" } }
+      ],
+      "reached": "Die Dateien liegen bereit, zum Weitergeben oder für ein anderes Programm.",
+      "solution": [{ "do": "post", "event": { "id": "export.done", "export": "stems" } }]
+    }
+  ]
+}

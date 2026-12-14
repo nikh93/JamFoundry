@@ -1,0 +1,198 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "band",
+  "description": "Aus Akkorden wird Begleitung: Eine Band spielt, was in der AKKORDE-Zeile steht, mit Dynamik je Songteil, und folgt jeder Änderung.",
+  "minutes": 12,
+  "difficulty": "beginner",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Deine Band",
+  "chapter": "Song und Band",
+  "order": 60,
+  "after": [ "jamfoundry.akkorde" ],
+  "offer": "never",
+  "intro": "Die Band spielt, was oben in der AKKORDE-Zeile steht, und folgt jeder Änderung. Hier bekommt „Abendlicht“ Schlagzeug, Bass und Rhythmusgitarren.\n\n- Du brauchst: nur die App. Mit Gitarre am Eingang kannst du gleich mitspielen.\n- Du übst in einem Übungsprojekt, in dem Akkorde und Songteile schon stehen; deine eigene Arbeit aus „Dein Song in Akkorden“ wird nicht übernommen. Dein Projekt und dein Sound bleiben, wie sie sind.",
+  "outro": "Dein Song hat jetzt eine Band: Schlagzeug, Bass und Gitarren spielen deine Akkorde, die Strophe ruhig, der Refrain voll, und für deine eigene Gitarre ist Platz. Du kannst eine Begleitung erzeugen, ihre Dynamik je Songteil setzen und Akkorde ändern, ohne neu zu erzeugen.\n\nAls Nächstes, in **Der beste Take**, nimmst du dich selbst dazu auf.",
+  "practice": {
+    "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" },
+    "sound": { "from": "project" }
+  },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "goals": [
+    {
+      "id": "jamtrack",
+      "title": "Einen Jam-Track mit ganzer Band erzeugen",
+      "text": "Ein Jam-Track ist eine Begleitung, die aus deinen Akkorden entsteht. Wähl im Dialog den Stil und als Umfang **Ganze Band** und erzeuge sie. Das dauert einen Moment.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Den Dialog öffnest du links in der **AKKORDE**-Zeile mit **Jam-Track …** oder über **+ Spur**.",
+        "Oben wählst du den **Stil**, darunter den **Umfang**: wie viel entstehen soll. Deine Akkorde bleiben stehen.",
+        "**Jam-Track …**, Stil **Rock-Band**, Umfang **Ganze Band**, dann **Erzeugen**. Nach ein paar Sekunden stehen die neuen Spuren da."
+      ],
+      "done": { "type": "compare", "query": { "id": "tracks.linked" }, "op": "gt", "value": 0 },
+      "steps": [
+        {
+          "anchor": { "id": "jamtrack.style" },
+          "say": "Der Stil: Rock-Band spielt Gitarren, Bass und Drums.",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "jamtrack.scope" },
+          "say": "Umfang: Ganze Band.",
+          "advance": { "on": "next" }
+        },
+        {
+          "anchor": { "id": "jamtrack.generate" },
+          "say": "Erzeugen. Das dauert einen Moment.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Die Band steht: Jede neue Spur trägt das Schild AKKORDE oder SONGTEILE und hängt an deinem Lied.",
+      "manual": { "section": "jam-track-erstellen" },
+      "solution": [
+        { "do": "action", "action": { "id": "openWindow", "window": "jamTrack" } },
+        { "do": "wait", "ms": 800 },
+        { "do": "click", "anchor": { "id": "jamtrack.generate" } },
+        { "do": "wait", "ms": 8000 }
+      ]
+    },
+    {
+      "id": "anhoeren",
+      "title": "Anhören und mitspielen",
+      "text": "Die Band ist dein Übungspartner. Spiel das Lied ab und hör zu; mit Gitarre spielst du ein Stück mit, die Akkorde liest du oben mit.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Play sitzt oben in der Transportleiste.",
+        "Die **Leertaste** startet und hält an, egal wo die Maus ist.",
+        "Drück die **Leertaste** oder klick auf **Play** (Dreieck). Die Akkorde zum Mitspielen stehen in der **AKKORDE**-Zeile."
+      ],
+      "done": { "type": "event", "event": { "id": "transport.started" }, "count": 1 },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.play" },
+          "say": "Abspielen: Play oder Leertaste.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "space", "ctrl": false, "shift": false, "alt": false } ],
+      "reached": "Die Band spielt dein Lied: Schlagzeug, Bass und zwei Rhythmusgitarren auf deinen Akkorden.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.play" } },
+        { "do": "wait", "ms": 600 }
+      ]
+    },
+    {
+      "id": "dynamik",
+      "title": "Strophe leiser, Refrain kräftiger",
+      "text": "Dynamik gehört zum Songteil, nicht zur Spur: Ein Wert ändert die ganze Band. Mach die Strophe leiser und den Refrain kräftiger.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Die Songteile stehen als Kästen in der Zeile **SONGTEILE** über den Akkorden. Ihre Füllung zeigt die Dynamik.",
+        "Ein Klick auf einen Songteil öffnet sein Menü mit den Stufen von **Sehr leise** bis **Volle Kraft**.",
+        "Klick auf **Strophe** → **Leise**, dann auf **Refrain** → **Laut**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "section.level", "name": "Strophe" }, "op": "lt", "value": 0.5 },
+          { "type": "compare", "query": { "id": "section.level", "name": "Refrain" }, "op": "gt", "value": 0.5 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chords.section", "name": "Strophe" },
+          "say": "Klick auf die Strophe.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "section.level", "name": "Strophe" }, "op": "lt", "value": 0.5 }
+        },
+        {
+          "anchor": { "id": "menu.section.soft" },
+          "say": "Leise: Die Band spielt zurückhaltend.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "section.level", "name": "Strophe" }, "op": "lt", "value": 0.5 } },
+          "skipIf": { "type": "compare", "query": { "id": "section.level", "name": "Strophe" }, "op": "lt", "value": 0.5 }
+        },
+        {
+          "anchor": { "id": "chords.section", "name": "Refrain" },
+          "say": "Jetzt der Refrain.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "compare", "query": { "id": "section.level", "name": "Refrain" }, "op": "gt", "value": 0.5 }
+        },
+        {
+          "anchor": { "id": "menu.section.loud" },
+          "say": "Laut: Die Band legt los.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Die Strophe klingt jetzt ruhiger und der Refrain voller: Schlagzeug, Bass und Gitarren folgen der Dynamik.",
+      "manual": { "section": "dynamik-eine-kurve-ueber-dem-song" },
+      "solution": [
+        { "do": "click", "anchor": { "id": "chords.section", "name": "Strophe" } },
+        { "do": "click", "anchor": { "id": "menu.section.soft" } },
+        { "do": "click", "anchor": { "id": "chords.section", "name": "Refrain" } },
+        { "do": "click", "anchor": { "id": "menu.section.loud" } }
+      ]
+    },
+    {
+      "id": "akkord",
+      "title": "Einen Akkord ändern",
+      "text": "Die Spuren hängen an der AKKORDE-Zeile. Ändere einen Akkord, zum Beispiel Em in Takt 3 zu Am, und hör, wie Bass und Gitarren sofort mitgehen.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die Akkorde stehen in der **AKKORDE**-Zeile über dem Takt-Lineal.",
+        "Ein Klick in einen Takt öffnet das Feld. Neuen Akkord tippen, **Enter** übernimmt.",
+        "Klick in Takt 3 der **AKKORDE**-Zeile, tipp **Am** und drück **Enter**. Dann abspielen und hinhören."
+      ],
+      "done": { "type": "changed", "query": { "id": "chords.text" } },
+      "steps": [
+        {
+          "anchor": { "id": "chords.bar", "bar": "3" },
+          "say": "Klick hier und tipp einen anderen Akkord, z. B. Am.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Bass und Gitarren spielen den neuen Akkord: Die Band folgt der AKKORDE-Zeile, ohne dass du neu erzeugst.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chords.bar", "bar": "3" } },
+        { "do": "type", "anchor": { "id": "chords.bar", "bar": "3" }, "text": "Am", "enter": true }
+      ]
+    },
+    {
+      "id": "platz",
+      "title": "Stil wechseln oder Platz machen",
+      "text": "Dieselben Akkorde, eine andere Band: Wechsle den Stil einer Spur, oder schalte ein Instrument stumm, zum Beispiel eine Rhythmusgitarre, damit Platz für deine eigene Gitarre ist.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Beides geht im Kopf der Spur links.",
+        "**M** schaltet eine Spur stumm. Ein Klick auf das Schild **AKKORDE** öffnet **Stil ändern** für diese Spur.",
+        "Klick bei **Rhythmusgitarre L** auf **M**. Oder klick auf ihr Schild **AKKORDE**, wähl ein anderes **Riff** und drück **Übernehmen**."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "changed", "query": { "id": "band.sound" } },
+          { "type": "increased", "query": { "id": "tracks.muted" }, "atLeast": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.mute", "track": { "by": "index", "index": 3 } },
+          "say": "M schaltet diese Gitarre stumm.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Die Band klingt anders, mit denselben Akkorden. Mit stummer Spur ist jetzt Platz für deine eigene Gitarre.",
+      "manual": { "section": "begleitung-aus-akkorden" },
+      "solution": [
+        { "do": "click", "anchor": { "id": "track.mute", "track": { "by": "index", "index": 2 } } }
+      ]
+    }
+  ]
+}

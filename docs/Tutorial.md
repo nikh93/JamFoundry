@@ -4,10 +4,13 @@ Tutorials sind JSON-Dateien im **Format 1**, genau beschrieben in `docs/Tutorial
 Diese Seite beschreibt die Seite der App: wie Dateien geladen und ausgeführt werden und wie man
 der Datei neue Anker, Abfragen, Aktionen und Ereignisse zur Verfügung stellt.
 
-- Mitgelieferte Tutorials: `resources/tutorials/*.tutorial.json` (bisher der „Rundgang“).
+- Mitgelieferte Tutorials: `resources/tutorials/rundgang.tutorial.json` und `resources/tutorials/<id>/<id>.tutorial.json`
+  (die 13 Tutorials des Quest-Plans, mit Medien, Beigaben und Übungsprojekten im selben Ordner).
 - Vertrag für Autoren: `docs/Tutorial-Format.md`, dazu erzeugt `docs/tutorial-1.schema.json` und
   `docs/Tutorial-Katalog.md`.
-- Quest-Plan (welche Tutorials es geben soll, noch nicht umgesetzt): `docs/Tutorial-Quest-Plan.md`.
+- Quest-Plan (welche Tutorials es gibt und warum sie so aufgebaut sind): `docs/Tutorial-Quest-Plan.md`.
+- Übungsprojekte neu erzeugen: `--tutorial-build-projects` (siehe „Ausprobieren und prüfen“); Audio der
+  Tutorials: Konsolenziel `TutorialMedia` (`tests/TutorialMedia.cpp`).
 
 **Grundregel:** Ein Tutorial ändert nie Projekt- oder Sound-Daten. Aktionen navigieren nur:
 Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
@@ -26,9 +29,9 @@ Ansicht wechseln, Fenster, Menüs und Block-Editoren öffnen oder schließen.
 | `TutorialSidebar.h` | Sidebar rechts (angedockt oder schwebend, einklappbar) |
 | `Markup.h`, `RichText.h`, `GifDecoder.h` | Auszeichnung der Texte (Prüfung ohne Oberfläche), ihr Satz für Sidebar und Sprechblase, GIF-Dekoder |
 | `TutorialHost.h` | Verbindung zur App, gehört `MainComponent`: Takt, Anstöße, Pause bei Dialogen, Hinweise, Hörbeispiele; meldet über `onProgress` und `onEnded` |
-| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`; ohne Oberfläche |
+| `TutorialPackage.h` | Pakete (`<autor>.<id>.tutorial.zip` oder Tutorial-Datei mit Ordner): `readPackages` (entpacken, jedes Tutorial prüfen, Dateiliste; ein Archiv kann mehrere Tutorials und ein `package.json` enthalten), `writePackages`, `importPlan`, `installPackages` (ganz oder gar nicht) nach `tutorials/<autor>.<id>/`, `removeInstalled`, `provideExtras` (Beigaben in einen Ordner kopieren); ohne Oberfläche |
 | `UsageLog.h` | Nutzungsprotokoll `tutorial-log.jsonl` im Einstellungsordner (JSON-Zeilen, höchstens 512 KB); kommt in den Problembericht |
-| `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify` |
+| `src/ui/MainComponentTutorials.cpp` | Die App-Seite: Anker und Aktionen des Hauptfensters, Menü, Import und Entfernen (`importTutorials`, auch für abgelegte Dateien und das Startargument), Übung, Handbuch-Fenster, Angebot nach der Einrichtung, Neu laden, `--tutorial-preview`, `--tutorial-anchors`, `--tutorial-verify`, `--tutorial-build-projects` |
 
 Ablauf: `MainComponent::startTutorial(id)` → `TutorialManager::load` → bei Fehlern Dialog mit den
 Befunden; sonst Voraussetzungen prüfen → laufendes Tutorial beenden → `enterPractice` (Projekt und
@@ -75,6 +78,11 @@ Eintrag ändert das Format nicht. Danach:
    Gibt es dieselbe Id mit demselben Schlüssel mehrfach, gilt die zuletzt registrierte, die
    sichtbar ist.
 
+3. Für `--tutorial-anchors`: Anker mit Textschlüssel nennen `examples` (Werte, die das Prüfprojekt
+   hat: Songteile Intro/Strophe/Refrain auf Akkord- und Drum-Spur), Spuranker `trackKinds` (Arten,
+   auf deren erster Spur er da sein muss; Standard `audio`). Anker mit `shownWhen` werden nur
+   gemeldet, nicht verlangt.
+
 Eindeutig wird ein Anker so: Eine Id meint eine Rolle, der Schlüssel genau ein Exemplar.
 Spuren werden über ihre Uuid registriert; die Datei wählt sie über eine Spurauswahl, die
 `Context::concreteAnchor` zur Laufzeit in `track.arm/<uuid>` übersetzt.
@@ -108,9 +116,23 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | Ereignis | Stelle |
 |---|---|
 | `sound.savedAs`, `sound.ab`, `rig.parameter` | `MainComponent` (Sound-Leiste, Block-Editor) |
+| `rig.blockParameter:<block>` | `MainComponent`: Karten des Block-Editors (welcher Block, aus dem Vergleich von `tutorial::blockSettings` vorher/nachher), PITCH, GRAPHIC EQ, Regler der Amp-Karte (`amp`, `ampEq`) |
+| `rig.blockMoved` | `MainComponent::applyLayout`: dieselben Blöcke der Kette in anderer Reihenfolge |
+| `sound.loaded:<own\|rig>` | Sound-Auswahl: eigener Sound (`onLoad`), Werks-Sound (`loadRig`) |
+| `plugins.added` | `MainComponent::scanPlugins`: nach einer Suche kennt der Katalog ein Plugin mehr (Import, Ordner, Alle neu suchen) |
+| `library.imported:<models\|irs>`, `library.importedFolder` | `MainComponent::importModels` (Dialog, Ordner, Ablegen, Import-Eintrag der Auswahlfelder) |
+| `library.renamed:<list>`, `library.tagged:<list>` | Rückrufe der `LibraryBrowser` in `MainComponent` |
 | `freeLoop` | freie Aufnahme schließt ihren Loop |
 | `window.opened:<window>` | `open*`-Methoden in `ArrangementView` |
 | `export.done:<mix\|stems\|track\|midi>` | Export fertig geschrieben |
+| `window.opened:organ` | `MainComponent::openOrganEditor` |
+| `transport.started`, `transport.stopped` | Timer von `ArrangementView` (Wechsel von `isPlaying`) |
+| `loop.counted` | `LoopBar` („zählt als“, Tempo angepasst) |
+| `clip.edited:<move\|trim\|stretch\|fade>` | `TimelineComponent::mouseUp` (Ziehen beendet); `stretch` auch beim OK der Clip-Eigenschaften |
+| `track.solo` | SOLO im Spurkopf |
+| `pianoRoll.quantized` | `PianoRollComponent::quantizeSelected` |
+| `project.saved`, `project.savedAs` | `ArrangementView::saveProject` |
+| `import.done` | `ArrangementController::onImported` (Clip nach dem Laden eingefügt) |
 
 ## Startzustand: Projekt mit Sound und Ansicht
 
@@ -123,10 +145,30 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
   `startup` nur die Arrangement-Ansicht (der Sound vom Beenden bleibt), `tutorial` zusätzlich die
   Ansicht (Rig, Arrangement, Bibliothek). `soundFromProject` findet Modelle über Id, mitgelieferte
   Datei oder gespeicherten Pfad.
+- Die Bibliotheks-Ids der Modelle sind je Rechner anders. `captureProjectSession` schreibt darum
+  `Models` (je Id der Spur-Effekte und der `RecordedSound`s: Datei, bei mitgelieferten `shipped`);
+  `ArrangementController::onOpening` ruft vor dem Lesen `localiseProjectModels`, das unbekannte
+  Ids durch die hiesigen derselben Datei ersetzt (und den `soundKey` der Aufnahmen mitführt, damit
+  sie sich unverändert wieder einfrieren lassen).
 - `checkProjectSound` (4 Hz und vor jedem Autosave) markiert das Projekt als ungespeichert, wenn
   sich der Sound geändert hat.
 - `enterPractice` merkt sich den Sound des Nutzers immer, sobald sich Projekt oder Sound ändern, und
   setzt ihn beim Verlassen zurück.
+
+## Beigaben
+
+Dateien, die der Nutzer selbst importieren soll (`extras`, Spezifikation: `docs/Tutorial-Format.md`, 13a):
+- Modell: `Tutorial::extras` (`Extra`: Datei, Beschriftung), `Goal::extras` (Indizes darauf). Der Loader
+  liest `extras` vor `prepare` und den Zielen, damit diese sie nennen können; `showExtras` ohne Beigaben
+  ist ein Fehler.
+- `provideExtras` (`TutorialPackage.h`) kopiert flach nach Dateinamen; gleicher Inhalt bleibt liegen.
+  `namedFiles` zählt die Beigaben mit, also nehmen Pakete sie mit.
+- `MainComponent::tutorialExtrasFolder` (`Dokumente/JamFoundry/Tutorial-Dateien/<autor>.<id>`, bei
+  `--tutorial-verify` und `--tutorial-preview` über `tutorialExtrasRoot` im Ausgabeordner),
+  `provideTutorialExtras` (in `launchTutorial` und vor Vorschau und Prüfung), `showTutorialExtra`
+  (kopiert erneut, dann `revealToUser` bzw. den Ordner öffnen; bei `tutorialPreviewRunning` nur kopieren).
+- Die Aktion `show:extras` registriert `MainComponent`; die Knöpfe der Sidebar (`onExtra`) gehen über
+  `TutorialHost::showExtra`.
 
 ## Fortsetzen, Neu beginnen, Rücksprung
 
@@ -193,11 +235,34 @@ Was sich nicht am Zustand ablesen lässt, meldet das Bauteil mit `tutorial::post
 | `--tutorial-preview=<Ordner> [--tutorial-file=<Datei>]` | Tutorial auf simuliertem Interface vorführen, Bilder und `report.json` (schreibt die echten Einstellungen: vorher sichern) |
 | `--tutorial-verify=<Ordner> [--tutorial-file=<Datei>]` | Lösungswege mit künstlicher Maus und Tastatur ausführen, `verify.json`, Exit 1, wenn ein Ziel nicht erreicht wird |
 | `--tutorial-anchors=<Ordner>` | Jeden Katalog-Anker mit jedem Wert über seinen Weg öffnen, `anchors.json`, Exit 1, wenn einer fehlt |
+| `--tutorial-build-projects=<Ordner> --tutorial-build-media=<Ordner> [--tutorial-report=<Datei>]` | Die Übungsprojekte A2–A9 neu bauen (siehe unten), Bericht, Exit 1 bei Problemen (schreibt die echten Einstellungen) |
 | `--tutorial-language=<sprache>` | Sprache für die Schalter oben |
 | `--tutorial=<Kennung oder Datei>` | Tutorial direkt starten (Kennung: `autor.id`, z. B. `jamfoundry.rundgang`) |
 
+Was Verify und Preview vorweg tun:
+- Einmal alle Plugins suchen (wie nach einer Installation), damit `requires` auf mitgelieferte Plugins
+  gilt. Entwickler-Builds legen dafür neben die Exe `plugins/` an: Ton Tuner, die Windows-Plugins aus
+  `packaging/plugins/windows` und den **JamFoundry Test Synth** (CMake-Schalter
+  `JAMFOUNDRY_DEV_PLUGINS`, Standard an; die Release-Workflows schalten ihn ab). Der Test Synth ist das
+  Instrument für Lösungswege, die ein VST3-Instrument laden.
+- Das Fenster hat immer die Aufteilung von 1440 × 900 (Sidebar angedockt); ist der Arbeitsbereich des
+  Bildschirms kleiner, wird alles verkleinert gezeichnet, nichts ragt über den Bildschirm. Vor jedem
+  Schritt mit einem Spuranker wird die Spur ins Bild gescrollt (Aktion `reveal`, nicht im Katalog).
+- Jeder Klick steht im Log (`[Verify] <Ziel> step N: click <Anker> at <Punkt> on <Komponente>`), ebenso
+  ein Anker, der nicht erschien: So sieht man, wenn etwas über dem Ziel liegt.
+- Neue Projekte (Prüfprojekt der Anker, verlassene Übung) landen im Ausgabeordner unter `Projekte`.
+- `system.midiInput` ist auf den simulierten Geräten immer falsch.
+- Ein `wait` als letzter Schritt wird abgewartet, danach höchstens 3 s auf das Ziel.
+
 Ein neuer Anker ist erst fertig, wenn `--tutorial-anchors` ihn findet. Ein Anker, der nur in einem
 Zustand erscheint, den der Nutzer herstellt, bekommt `shownWhen` statt eines Wegs.
+
+Ablegen (`drop`): `verifyTutorial` gibt die Beigabe aus dem Verify-Ordner der Beigaben dem Fenster
+unter dem Anker über `ComponentPeer::handleDragMove`/`handleDragDrop`, also durch dieselbe
+Ablage-Verteilung wie ein echtes Ziehen (das `FileDragAndDropTarget` unter dem Punkt nimmt sie an).
+Namensdialoge (Sound speichern unter, Umbenennen, Tags) melden ihr Textfeld und „OK“ als
+`dialog.text` und `dialog.ok`; Enter im Textfeld bestätigt nur bei echter Tastatur, der Lösungsweg
+klickt deshalb `dialog.ok`.
 
 Künstliche Klicks (`clickAt` in `MainComponentTutorials.cpp`) bewegen den Zeiger und geben dem
 Fenster Drücken und Loslassen über `ComponentPeer::handleMouseEvent`. Sie setzen dabei
@@ -206,6 +271,24 @@ Fenster Drücken und Loslassen über `ComponentPeer::handleMouseEvent`. Sie setz
 Tests: `tests/TutorialTests.cpp` (Logik, Rückfall und Projektwechsel, Protokoll, jeder Fehlercode
 mit Pfad, Übersetzungen, Katalog, Schema und Doku aktuell, Handbuch-Abschnitte, mitgelieferte
 Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprache).
+
+## Übungsprojekte des Lieds (A2–A9)
+
+A2 bis A9 spielen im selben Lied „Abendlicht“ (96 BPM, 4/4, G-Dur, Intro/Strophe/Refrain, 20 Takte).
+Ihre Startzustände liegen in `resources/tutorials/<id>/uebung/Abendlicht.tonproj` (mit `Audio/`) für
+`akkorde`, `band`, `takes`, `groove`, `midi`, `mischen`, `export` und `ueben`. Sie werden nicht
+von Hand gebaut, sondern von `MainComponent::buildTutorialProjects` (`--tutorial-build-projects`)
+mit der Logik der App: Akkordfolgen wie der Akkordfolgen-Editor (`harmony::setSections`),
+„Ganze Band“ wie der Jam-Track-Dialog (`JamTrackPanel::request`), Dynamik wie das Menü der
+Songteile, gespeichert mit `saveAs(…, collectAll)` samt Sound und Ansicht (Arrangement, Takt 1,
+ganzes Lied). Die Gitarre in `mischen` und `export` entsteht wie eine Aufnahme des Rigs: aus
+den trockenen Takes (`song-guitar-*.wav`, erzeugt von `TutorialMedia`) rechnet die Kette des
+Sounds den gehörten Klang, beide liegen nebeneinander (FLAC, 16 Bit), der Refrain als
+Loop-Aufnahme mit drei Takes, geteilt und gecomped. Eingefrorene Renders werden nicht
+mitgespeichert. Am Ende liest der Schalter jedes Projekt wieder ein, auch als „anderer
+Rechner“ mit fremden Bibliotheks-Ids. Neu bauen (aus dem Projektordner, über das Sperrskript):
+
+    JamFoundry.exe --tutorial-build-projects=resources/tutorials --tutorial-build-media=<Ordner mit song-guitar-*.wav>
 
 ## Grenzen
 
@@ -219,6 +302,8 @@ Dateien gültig, Rundgang, Manager mit Reihenfolge, Angebot, Neu laden und Sprac
   `asIs` schaltet im Audiothread (`AudioEngine::setFilePassesRig`) nur das Rig aus: Das Mono-Signal
   des Players geht unverändert auf beide Kanäle; ein atomarer Schalter, ohne Zuteilung.
 - Videos öffnet die Sidebar nur mit `File::startAsProcess()` im Systemprogramm; eingebettet wird nichts.
+- Beigaben zeigt die App im Dateimanager des Systems; dort gibt es kein Spotlight, und
+  `--tutorial-verify` kann keine Datei von dort ins Programm ziehen.
 - GIFs liest `GifDecoder` (alle Bilder voll komponiert, Grenzen in `GifDecoder.h`); die Sidebar spielt
   sie mit einem eigenen Takt (30 Hz) und hält ihn an, wenn pausiert, eingeklappt oder nicht sichtbar.
 - Auszeichnung: `Markup` zerlegt und prüft Texte (reine Daten, mit Tests), `RichText` setzt sie für

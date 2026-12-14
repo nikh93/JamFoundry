@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<JamFoundryProject version="1" sampleRate="48000.0" bpm="96.0" tempoSet="1" beatsPerBar="4"
+                   beatUnit="4" loopEnabled="0" loopStart="0" loopEnd="0" masterDb="0.0"
+                   metronome="0" countIn="1" latencyOffsetMs="0.0">
+  <Chords>
+    <c bar="0.0" length="1.0" name="G"/>
+    <c bar="1.0" length="1.0" name="D"/>
+    <c bar="2.0" length="1.0" name="Em"/>
+    <c bar="3.0" length="1.0" name="C"/>
+    <c bar="4.0" length="1.0" name="G"/>
+    <c bar="5.0" length="1.0" name="D"/>
+    <c bar="6.0" length="1.0" name="Em"/>
+    <c bar="7.0" length="1.0" name="C"/>
+    <c bar="8.0" length="1.0" name="G"/>
+    <c bar="9.0" length="1.0" name="D"/>
+    <c bar="10.0" length="1.0" name="Em"/>
+    <c bar="11.0" length="1.0" name="C"/>
+    <c bar="12.0" length="1.0" name="C"/>
+    <c bar="13.0" length="1.0" name="D"/>
+    <c bar="14.0" length="1.0" name="G"/>
+    <c bar="15.0" length="1.0" name="Em"/>
+    <c bar="16.0" length="1.0" name="C"/>
+    <c bar="17.0" length="1.0" name="D"/>
+    <c bar="18.0" length="1.0" name="G"/>
+    <c bar="19.0" length="1.0" name="G"/>
+  </Chords>
+  <ChordSections>
+    <s name="Intro" firstBar="0" bars="4" text="G | D | Em | C" key="G Ionisch (Dur)"/>
+    <s name="Strophe" firstBar="4" bars="8" text="G | D | Em | C | G | D | Em | C"
+       key="G Ionisch (Dur)"/>
+    <s name="Refrain" firstBar="12" bars="8" text="C | D | G | Em | C | D | G | G"
+       key="G Ionisch (Dur)"/>
+  </ChordSections>
+  <Session>
+    <Sound namFile="D:\JamFoundry-tut-song\resources\defaults\Phillipe P VOXAC15-JonAr2.nam"
+           namShipped="defaults/Phillipe P VOXAC15-JonAr2.nam" irFile="D:\JamFoundry-tut-song\resources\defaults\Jester Emerald - Nacho Guacamole 48k.wav"
+           irShipped="defaults/Jester Emerald - Nacho Guacamole 48k.wav">
+      <soundState namId="6ad14ef08d664490a018c924114daa14" irId="10de99f39fb242869b7d26b2292de7bd"
+                  inputGainDb="0.0" outputGainDb="13.0" bassDb="0.0" midDb="0.0"
+                  trebleDb="0.0" namBypassed="0" irBypassed="0" autoWahBypassed="1"
+                  chorusBypassed="1" delayBypassed="1" reverbBypassed="1" autoWahSensitivity="0.5"
+                  autoWahAttackMs="10.0" autoWahReleaseMs="150.0" autoWahMinimumHz="250.0"
+                  autoWahMaximumHz="1800.0" autoWahQ="2.0" autoWahMix="1.0" autoWahUpward="1"
+                  chorusRateHz="0.800000011920929" chorusDepthMs="3.0" chorusDelayMs="12.0"
+                  chorusFeedback="0.0" chorusMix="0.300000011920929" delayTimeMs="380.0"
+                  delayFeedback="0.3499999940395355" delayMix="0.25" delayLowCutHz="80.0"
+                  delayHighCutHz="7000.0" reverbSize="0.5" reverbDecay="0.5" reverbDamping="0.5"
+                  reverbPreDelayMs="0.0" reverbMix="0.2000000029802322" reverbLowCutHz="80.0"
+                  reverbHighCutHz="12000.0" ampId="vox-ac15" rigId="" configurationId="jon-ar-2"
+                  namInputTrimDb="0.0" namPedalPath="" namPedalBypassed="1" namPedalInputDb="0.0"
+                  namPedalOutputDb="0.0" graphicEqBypassed="1" graphicEqDb="0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00"
+                  compressorBypassed="1" compressorThresholdDb="-18.0" compressorRatio="4.0"
+                  compressorAttackMs="10.0" compressorReleaseMs="150.0" compressorKneeDb="6.0"
+                  compressorMakeupDb="0.0" compressorMix="1.0" pedalWahBypassed="1"
+                  pedalWahMouse="0" pedalWahPosition="0.5" pedalWahHeelHz="350.0"
+                  pedalWahToeHz="2200.0" pedalWahQ="6.0" pedalWahMix="1.0" pitchBypassed="1"
+                  pitchSemitones="-12.0" pitchMix="1.0" pitchFormantPreserved="0"
+                  pitchHighQuality="0" pitchAnalogOctave="0" driveBypassed="1"
+                  driveType="0" driveAmount="0.3499999940395355" driveTone="0.5"
+                  driveWarmth="0.5" drivePresence="0.5" driveSustain="0.5" driveBias="0.3499999940395355"
+                  driveLevel="0.800000011920929" driveMix="1.0">
+        <chainLayout>
+          <serial>
+            <node id="pitch" kind="pitch"/>
+            <node id="wah" kind="wah"/>
+            <node id="drive" kind="drive"/>
+            <node id="pedal" kind="pedal"/>
+            <node id="amp" kind="amp"/>
+            <node id="ir" kind="ir"/>
+            <node id="ampEq" kind="ampEq"/>
+            <node id="geq" kind="geq"/>
+            <node id="compressor" kind="compressor"/>
+            <node id="autoWah" kind="autoWah"/>
+            <node id="chorus" kind="chorus"/>
+            <node id="delay" kind="delay"/>
+            <node id="reverb" kind="reverb"/>
+          </serial>
+          <side/>
+          <links/>
+        </chainLayout>
+      </soundState>
+    </Sound>
+    <View view="arrangement"/>
+    <ArrangementView position="0" zoom="3157.517899761337" viewStart="0.0" trackHeight="92"
+                     snap="3"/>
+  </Session>
+</JamFoundryProject>

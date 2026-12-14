@@ -32,6 +32,8 @@ public:
     ~DrumMachineComponent() override;
 
     void selectPattern(int index);
+    /** The pattern shown (also one under "Weitere", past A-H). */
+    [[nodiscard]] int selectedPattern() const noexcept { return selected; }
 
     void paint(juce::Graphics&) override;
     void resized() override;

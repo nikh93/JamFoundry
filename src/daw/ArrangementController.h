@@ -180,6 +180,8 @@ public:
     [[nodiscard]] bool isRecordingLoop() const noexcept { return recordLoopEnd > recordLoopStart && audio.isRecording(); }
     /** Called when a free recording became the first loop: bars and tempo as counted. */
     std::function<void(int bars, double bpm)> onFreeLoop;
+    /** An imported file has arrived in the project as a clip. */
+    std::function<void()> onImported;
     /** The range exports render (both 0: the whole song). */
     void setExportRange(juce::int64 start, juce::int64 end);
     /** Re-amping: plays this track into the live rig instead of the guitar (null: off). */
@@ -205,8 +207,19 @@ public:
         restoreSession = std::move(restore);
     }
 
+    /** Called with the tree of a project file before it is read (openProject): the app puts
+        what differs between computers in its place, e.g. the library ids of the models its
+        track chains use. */
+    std::function<void(juce::ValueTree& project)> onOpening;
+    /** Tells recordings made with different sounds apart: Clip::soundKey of a recording
+        made with this sound (SoundState tree). */
+    [[nodiscard]] static juce::String soundKey(const juce::ValueTree& sound);
+
     // Project.
     void newProject();
+    /** Where new projects go (Documents/JamFoundry/Projekte if not set). Checks and previews
+        (--tutorial-verify, --tutorial-anchors, ...) set their output folder: no user data. */
+    static void setNewProjectFolder(const juce::File& folder);
     juce::Result openProject(const juce::File& file);
     juce::Result save();
     /** Writes the project as it is now to another file without changing which

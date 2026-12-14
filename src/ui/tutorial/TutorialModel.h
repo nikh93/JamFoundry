@@ -36,6 +36,33 @@ struct Transport
     juce::int64 position = 0;   // samples
     bool hasProjectFile = false;
     bool unsaved = false;
+    // Catalog revision 3 (arrangement tutorials).
+    bool metronome = false;
+    bool countIn = false;
+    bool loopRecording = false; // recording in the loop: every pass becomes a take
+};
+
+/** The live rig beyond its sound, as far as tutorials read it. */
+struct RigExtras
+{
+    int knownPlugins = 0;                // VST3 plugins the plugin search knows
+    juce::StringArray openPluginWindows; // names of the chain's plugins whose window is open
+    int ownSounds = 0;                   // sounds in the user's list
+};
+
+/** One list of the library (NAM models or IRs). */
+struct LibraryList
+{
+    int count = 0;       // entries
+    int shown = 0;       // entries the search lets through
+    juce::String search; // the search text
+};
+
+/** The library view: both lists and the one the action buttons act on ("models" or "irs"). */
+struct LibraryState
+{
+    LibraryList models, irs;
+    juce::String active { "models" };
 };
 
 /** Read-only view of the app. The app implements it; tests fake it. */
@@ -62,6 +89,16 @@ public:
     [[nodiscard]] virtual juce::String projectIdentity() const { return {}; }
     /** The open project's file, stable across restarts (the identity above is not); empty if it has none. */
     [[nodiscard]] virtual juce::String projectPath() const { return {}; }
+    /** Plugins known and open, own sounds. */
+    [[nodiscard]] virtual RigExtras rigExtras() const { return {}; }
+    /** The NAM and IR lists of the library. */
+    [[nodiscard]] virtual LibraryState library() const { return {}; }
+
+    // Catalog revision 3 (arrangement tutorials) -------------------------------
+    /** The zoom of the arrangement's timeline in pixels per second; 0 if unknown. */
+    [[nodiscard]] virtual double arrangementZoom() const { return 0.0; }
+    /** A MIDI input device (a keyboard) is connected. */
+    [[nodiscard]] virtual bool midiInput() const { return false; }
 };
 
 /** What a running tutorial keeps about the project: the tracks that were added
@@ -287,6 +324,14 @@ struct Listen
     bool asIs = false;
 };
 
+/** A file the tutorial brings for the user to import himself (an NAM model, an IR, a
+    piece of music): the app copies it into a folder the user sees and shows it there. */
+struct Extra
+{
+    juce::File file;
+    juce::String label;  // what it is, for the user
+};
+
 /** When help offers itself while a goal stays open. */
 struct Nudge
 {
@@ -299,9 +344,9 @@ struct Nudge
     prove the goal can be reached. Never run for users. */
 struct SolutionStep
 {
-    enum class Kind { click, doubleClick, type, key, select, set, action, post, playInput, wait };
+    enum class Kind { click, doubleClick, type, key, select, set, action, post, playInput, wait, drop };
     Kind kind = Kind::wait;
-    AnchorRef anchor;            // click, doubleClick, type, select, set
+    AnchorRef anchor;            // click, doubleClick, type, select, set, drop (where the file is dropped)
     juce::String text;           // type: the text; select: the item's text
     bool enter = false;          // type: press Enter afterwards
     KeyCombo key;                // key
@@ -309,6 +354,7 @@ struct SolutionStep
     juce::String action;         // action (runtime form, "view:rig")
     juce::String event;          // post (runtime form)
     juce::File file;             // playInput
+    int extra = -1;              // drop: the extra (index into Tutorial::extras) dragged from its folder
     int ms = 0;                  // wait, playInput: how long
 };
 
@@ -346,6 +392,8 @@ struct Goal
     Video video;
     std::vector<Listen> listen;
     juce::String manualSection;  // a heading of the handbook
+    /** The tutorial's extras this goal is about (indices into Tutorial::extras): a button each. */
+    std::vector<int> extras;
     /** For --tutorial-verify only. */
     std::vector<SolutionStep> solution;
 };
@@ -408,6 +456,8 @@ struct Tutorial
     /** Actions run when the tutorial starts (e.g. "view:rig"). */
     std::vector<juce::String> prepare;
     std::vector<Goal> goals;
+    /** Files for the user to import himself; their names differ (they share one folder). */
+    std::vector<Extra> extras;
 };
 
 /** Where an anchor is on screen, if it is (screen coordinates). */

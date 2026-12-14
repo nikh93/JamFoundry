@@ -4,6 +4,8 @@
 
 #include "ui/MainComponent.h"
 #include "ui/tutorial/TutorialFormat.h"
+#include "ui/tutorial/TutorialManager.h"
+#include "daw/ArrangementController.h"
 #include "ui/tutorial/TutorialPackage.h"
 #include "audio/plugins/PluginInstrument.h"
 #include "audio/setup/SimulatedDevices.h"
@@ -74,7 +76,8 @@ public:
             juce::Array<juce::File> files;
             if (target.isDirectory())
             {
-                files = target.findChildFiles(juce::File::findFiles, false, juce::String("*") + tutorial::fileSuffix);
+                // The files the app would read there (one folder down too), and packages.
+                files = tutorial::TutorialManager::filesIn(target);
                 files.addArray(target.findChildFiles(juce::File::findFiles, false, juce::String("*") + tutorial::packageSuffix));
             }
             else
@@ -232,8 +235,20 @@ public:
         const auto tutorialPreview = argument("--tutorial-preview").isNotEmpty();
         const auto tutorialAnchors = argument("--tutorial-anchors");
         const auto tutorialVerify = argument("--tutorial-verify");
-        if (setupPreview || introPreview || setupDemo || tutorialPreview || tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty())
+        // The practice projects of A2-A9, built and saved by the app (--tutorial-build-projects=folder
+        // --tutorial-build-media=folder with the dry guitar takes [--tutorial-report=file]); exit 1 on problems.
+        const auto buildProjects = argument("--tutorial-build-projects");
+        if (setupPreview || introPreview || setupDemo || tutorialPreview || tutorialAnchors.isNotEmpty() || tutorialVerify.isNotEmpty()
+            || buildProjects.isNotEmpty())
             setup::simulation::enable();
+        // New projects of a check or preview (the anchor test project, a practice left) go to its
+        // output folder, not into the user's documents.
+        for (const auto* outputSwitch : { "--tutorial-preview", "--tutorial-anchors", "--tutorial-verify", "--tutorial-build-projects" })
+            if (const auto output = argument(outputSwitch); output.isNotEmpty())
+            {
+                daw::ArrangementController::setNewProjectFolder(juce::File::getCurrentWorkingDirectory().getChildFile(output).getChildFile("Projekte"));
+                break;
+            }
         mainWindow = std::make_unique<MainWindow>(getApplicationName());
         if (args.size() == 1 && args[0].endsWithIgnoreCase(".tonproj"))
             if (auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent()))
@@ -268,6 +283,30 @@ public:
                     c->auditTutorialAnchors(here.getChildFile(tutorialAnchors), finish);
                 else
                     c->verifyTutorial(here.getChildFile(tutorialVerify), file, finish);
+            });
+            return;
+        }
+        if (buildProjects.isNotEmpty())
+        {
+            const auto here = juce::File::getCurrentWorkingDirectory();
+            const auto media = here.getChildFile(argument("--tutorial-build-media"));
+            const auto reportFile = argument("--tutorial-report").isNotEmpty() ? here.getChildFile(argument("--tutorial-report")) : juce::File();
+            juce::Timer::callAfterDelay(1800, [this, here, buildProjects, media, reportFile] {
+                auto* c = dynamic_cast<MainComponent*>(mainWindow->getContentComponent());
+                if (c == nullptr)
+                {
+                    setApplicationReturnValue(1);
+                    quit();
+                    return;
+                }
+                c->buildTutorialProjects(here.getChildFile(buildProjects), media, [this, reportFile](bool ok, const juce::var& report) {
+                    const auto text = juce::JSON::toString(report);
+                    std::fputs(text.toRawUTF8(), stdout);
+                    if (reportFile != juce::File())
+                        reportFile.replaceWithText(text);
+                    setApplicationReturnValue(ok ? 0 : 1);
+                    quit();
+                });
             });
             return;
         }

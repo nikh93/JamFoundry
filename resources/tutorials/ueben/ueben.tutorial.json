@@ -1,0 +1,217 @@
+{
+  "format": 1,
+  "catalog": 3,
+  "author": { "id": "jamfoundry", "name": "JamFoundry" },
+  "id": "ueben",
+  "description": "JamFoundry als Übewerkzeug: ein Stück hineinziehen, die schwere Stelle einkreisen, langsamer machen und die Gitarre in seine Tonart bringen.",
+  "minutes": 10,
+  "difficulty": "intermediate",
+  "version": 1,
+  "keepsProgressFrom": 1,
+  "language": "de",
+  "title": "Üben zu einem Song",
+  "chapter": "Vertiefung",
+  "order": 110,
+  "after": ["jamfoundry.erster-loop"],
+  "intro": "Ein Stück mit einer schweren Stelle, zu schnell und in einer fremden Tonart: Hier machst du JamFoundry zum Übewerkzeug. Du holst das Stück ins Projekt, kreist die Stelle ein, machst sie langsamer und bringst deine Gitarre in seine Tonart.\n\n- Du brauchst: nur die App. Ein kurzes Übungsstück liegt bei; mit Gitarre am Interface spielst du gleich mit.\n- Du übst in einem leeren Übungsprojekt mit 96 BPM; dein Projekt und dein Sound bleiben, wie sie sind.",
+  "outro": "Das Stück liegt im Projekt, der schnelle Lauf wiederholt sich langsamer im Loop, und deine Gitarre klingt in seiner Tonart. So übst du jedes Stück: hineinziehen, Stelle einkreisen, Tempo herunter, und wenn sie sitzt, wieder schneller.\n\nPITCH gilt nur in dieser Übung; dein eigener Sound kommt unverändert zurück. Das Übungsstück bleibt in Dokumente → JamFoundry → Tutorial-Dateien. Es ist mit den mitgelieferten Klängen der App gebaut und frei.\n\nWillst du dich selbst zu einem Stück aufnehmen, zeigt **Der beste Take** Loop-Aufnahme und Takes.",
+  "offer": "never",
+  "practice": {
+    "project": { "from": "file", "file": "uebung/Abendlicht.tonproj" },
+    "sound": { "from": "project" }
+  },
+  "nudge": { "tipAfterSeconds": 40, "showMeAfterSeconds": 90, "missedClicks": 3 },
+  "extras": [
+    { "file": "beigaben/Uebungsstueck-112bpm-a-Moll.flac", "label": "Übungsstück (112 BPM, a-Moll)" }
+  ],
+  "goals": [
+    {
+      "id": "importieren",
+      "title": "Ein Stück ins Projekt holen",
+      "text": "Zum Üben braucht das Projekt das Stück. Zieh das beiliegende Übungsstück auf die Spur **Gitarre**: Es wird ein Clip, den du wie eine Aufnahme bearbeitest.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "extras": ["beigaben/Uebungsstueck-112bpm-a-Moll.flac"],
+      "tips": [
+        "Das Stück liegt in dem Ordner, den der Knopf **Übungsstück (112 BPM, a-Moll)** hier in der Sidebar öffnet. Eigene Stücke gehen genauso: WAV, FLAC, MP3, mit FFmpeg auch der Ton aus Videos.",
+        "Zieh die Datei aus dem Ordner auf eine Spur; der Clip beginnt dort, wo du loslässt. Ohne Ziehen: **Import** rechts in der Werkzeugleiste (**Strg+I**), im Dialog Dokumente → JamFoundry → Tutorial-Dateien.",
+        "Klick auf **Übungsstück (112 BPM, a-Moll)** und zieh „Uebungsstueck-112bpm-a-Moll.flac“ ganz links auf die Spur **Gitarre**."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "increased", "query": { "id": "clips.count", "kind": "audio" }, "atLeast": 1 },
+          { "type": "event", "event": { "id": "import.done" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "track.lane", "track": { "by": "index", "index": 1 } },
+          "say": "Zieh das Stück aus dem Ordner auf diese Spur.",
+          "advance": { "on": "goalDone" },
+          "before": [ { "id": "showExtras" } ]
+        }
+      ],
+      "keys": [ { "key": "I", "ctrl": true, "shift": false, "alt": false } ],
+      "reached": "Das Stück liegt als Clip auf der Spur. Mit der **Leertaste** hörst du es dir an.",
+      "solution": [
+        { "do": "drop", "extra": "beigaben/Uebungsstueck-112bpm-a-Moll.flac", "anchor": { "id": "track.lane", "track": { "by": "index", "index": 1 } } },
+        { "do": "wait", "ms": 1500 }
+      ]
+    },
+    {
+      "id": "stelle",
+      "title": "Die schwere Stelle einkreisen",
+      "text": "Gegen Ende kommt ein schneller Lauf, etwa 30 Sekunden nach Beginn des Stücks. Zoom heran, bis du ihn in der Wellenform erkennst, und leg den Loop darauf: Dann wiederholt die App nur diese Stelle.",
+      "optional": false,
+      "baseline": "goalCurrent",
+      "tips": [
+        "Die Lupen stehen in der Werkzeugleiste; **Strg + Mausrad** zoomt um die Maus herum. Der Lauf ist die laute, dichte Stelle kurz vor dem ruhigen Schluss.",
+        "Den Loop setzt du in der Loop-Spur über dem Takt-Lineal: Ziehen legt einen Bereich an, ein Doppelklick nimmt einen Takt. Die Enden des Balkens lassen sich nachziehen.",
+        "Klick zweimal auf die Lupe **+**, dann zieh in der Loop-Spur über den Lauf, zwei bis drei Takte. Die **Leertaste** spielt den Loop."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "increased", "query": { "id": "arrangement.zoom" }, "atLeast": 1 },
+          { "type": "compare", "query": { "id": "transport.loop" }, "op": "eq", "value": true },
+          { "type": "compare", "query": { "id": "transport.loopBars" }, "op": "le", "value": 8 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.zoomIn" },
+          "say": "Zoom heran, bis du den Lauf erkennst.",
+          "advance": { "on": "condition", "until": { "type": "increased", "query": { "id": "arrangement.zoom" }, "atLeast": 1 } }
+        },
+        {
+          "anchor": { "id": "arrangement.loopLane" },
+          "say": "Zieh hier über den Lauf: Das wird der Loop.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "+", "ctrl": true, "shift": false, "alt": false } ],
+      "manual": { "section": "loop" },
+      "reached": "Der Loop liegt auf der Stelle: Außerhalb ist alles abgedunkelt, und Play wiederholt nur diesen Teil.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.zoomIn" } },
+        { "do": "click", "anchor": { "id": "arrangement.zoomIn" } },
+        { "do": "doubleClick", "anchor": { "id": "arrangement.loopLane" } },
+        { "do": "wait", "ms": 500 }
+      ]
+    },
+    {
+      "id": "langsamer",
+      "title": "Die Stelle langsamer machen",
+      "text": "Im Originaltempo ist der Lauf kaum mitzuspielen. Zieh den Clip mit dem Werkzeug **Stretch** länger: Das Stück wird langsamer, die Tonhöhe bleibt.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "**Stretch** ist ein Werkzeug links in der Werkzeugleiste, neben der Schere; die Taste ist **T**. Ohne Werkzeug geht es mit **Strg** und Ziehen an der Kante des Clips.",
+        "Zieh die rechte Kante des Clips nach rechts: ein Viertel länger heißt ein Viertel langsamer. Genau geht es mit Doppelklick auf den Clip, Feld **Time-Stretch (%)**.",
+        "Drück **T** und zieh die rechte Kante des Clips etwa ein Viertel nach rechts. Der Lauf rutscht dabei nach hinten: Zieh den Loop-Balken hinterher und drück die **Leertaste**."
+      ],
+      "done": {
+        "type": "any",
+        "of": [
+          { "type": "compare", "query": { "id": "track.maxStretch", "track": { "by": "index", "index": 1 } }, "op": "gt", "value": 1.05 },
+          { "type": "compare", "query": { "id": "track.maxStretch", "track": { "by": "index", "index": 2 } }, "op": "gt", "value": 1.05 },
+          { "type": "compare", "query": { "id": "track.maxStretch", "track": { "by": "index", "index": 3 } }, "op": "gt", "value": 1.05 },
+          { "type": "event", "event": { "id": "clip.edited", "edit": "stretch" }, "count": 1 }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.stretch" },
+          "say": "Nimm das Werkzeug Stretch (Taste T).",
+          "advance": { "on": "click" },
+          "keys": [ { "key": "T", "ctrl": false, "shift": false, "alt": false } ]
+        },
+        {
+          "anchor": { "id": "track.clip", "track": { "by": "index", "index": 1 } },
+          "say": "Zieh die rechte Kante nach rechts: langsamer.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "keys": [ { "key": "T", "ctrl": false, "shift": false, "alt": false } ],
+      "reached": "Das Stück läuft langsamer, die Tonhöhe bleibt gleich. Liegt der Lauf nicht mehr im Loop, zieh den Balken nach.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "arrangement.pointer" } },
+        { "do": "doubleClick", "anchor": { "id": "track.clip", "track": { "by": "index", "index": 1 } } },
+        { "do": "wait", "ms": 800 },
+        { "do": "type", "anchor": { "id": "clipProps.stretch" }, "text": "125", "enter": false },
+        { "do": "click", "anchor": { "id": "dialog.ok" } },
+        { "do": "wait", "ms": 1500 }
+      ]
+    },
+    {
+      "id": "tonart",
+      "title": "Die Gitarre in die Tonart bringen",
+      "text": "Das Stück steht in a-Moll. **PITCH** versetzt deine Gitarre um Halbtöne, ohne dass du umstimmst: Bei +5 greifst du e-Moll, und es klingt a-Moll. Schalte PITCH ein und stell die Halbtöne um.",
+      "optional": false,
+      "baseline": "tutorialStart",
+      "tips": [
+        "**PITCH** ist der erste Block der Kette im **RIG**. Die Leuchte schaltet ihn ein, ein Klick auf den Block zeigt seine Regler.",
+        "Er steht auf −12, eine Oktave tiefer. Für Griffe aus e-Moll nimmst du +5; ist ein Stück einen Halbton tiefer gestimmt, −1.",
+        "Klick im **RIG** auf die Leuchte oben links im Block **PITCH**, dann auf den Block selbst und unter **Halbtöne** auf **+5**."
+      ],
+      "done": {
+        "type": "all",
+        "of": [
+          { "type": "compare", "query": { "id": "rig.block.on", "block": "pitch" }, "op": "eq", "value": true },
+          { "type": "changed", "query": { "id": "rig.pitch.semitones" } }
+        ]
+      },
+      "steps": [
+        {
+          "anchor": { "id": "chain.blockSwitch", "block": "pitch" },
+          "say": "Die Leuchte schaltet PITCH ein.",
+          "advance": { "on": "condition", "until": { "type": "compare", "query": { "id": "rig.block.on", "block": "pitch" }, "op": "eq", "value": true } },
+          "skipIf": { "type": "compare", "query": { "id": "rig.block.on", "block": "pitch" }, "op": "eq", "value": true }
+        },
+        {
+          "anchor": { "id": "chain.block", "block": "pitch" },
+          "say": "Klick auf PITCH, um seine Regler zu öffnen.",
+          "advance": { "on": "click" },
+          "skipIf": { "type": "showing", "anchor": { "id": "rig.pitch", "control": "semitones" } }
+        },
+        {
+          "anchor": { "id": "rig.pitchQuick", "interval": "+5" },
+          "say": "Stell die Halbtöne ein, zum Beispiel mit +5.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "manual": { "section": "live-transponieren-pitch-rubber-band" },
+      "reached": "Was du spielst, klingt jetzt um die gewählten Halbtöne versetzt; das Stück bleibt, wie es ist.",
+      "solution": [
+        { "do": "click", "anchor": { "id": "chain.blockSwitch", "block": "pitch" } },
+        { "do": "click", "anchor": { "id": "chain.block", "block": "pitch" } },
+        { "do": "click", "anchor": { "id": "rig.pitchQuick", "interval": "+5" } },
+        { "do": "wait", "ms": 500 }
+      ]
+    },
+    {
+      "id": "tempo",
+      "title": "Extra: Das Projekttempo angleichen",
+      "text": "Das Projekt steht auf 96 BPM, das Stück hat 112. Stell das Tempo so, dass das Metronom mit dem Schlagzeug geht: Dann passen auch Raster und Takte zum Stück.",
+      "optional": true,
+      "baseline": "tutorialStart",
+      "tips": [
+        "Das Tempo steht im **ARRANGEMENT** in der Transportleiste, neben der Taktart. Das Metronom daneben macht hörbar, ob es passt.",
+        "Klick auf **96**, tipp **112** und **Enter**. Hast du das Stück gestreckt, ist es langsamer: bei 125 % etwa 90 BPM."
+      ],
+      "done": { "type": "changed", "query": { "id": "transport.tempo" } },
+      "steps": [
+        {
+          "anchor": { "id": "arrangement.tempo" },
+          "say": "Klick hier und tipp das Tempo des Stücks.",
+          "advance": { "on": "goalDone" }
+        }
+      ],
+      "reached": "Raster und Metronom laufen jetzt im Tempo des Stücks.",
+      "solution": [
+        { "do": "type", "anchor": { "id": "arrangement.tempo" }, "text": "112", "enter": true }
+      ]
+    }
+  ]
+}

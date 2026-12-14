@@ -370,6 +370,55 @@ target_compile_definitions(TonTuner PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JU
 target_link_libraries(TonTuner PRIVATE juce::juce_audio_utils juce::juce_audio_processors
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
+# Development builds: the app gets "plugins/" next to it as in the release package (Ton Tuner,
+# on Windows the plugins of packaging/plugins/windows) plus a small test instrument, so the
+# plugin search, --tutorial-verify and --tutorial-preview find them. The release workflows
+# configure with this OFF and only copy the executable out of the artefacts folder.
+option(JAMFOUNDRY_DEV_PLUGINS "Put the bundled plugins and the test instrument into plugins/ next to the app" ON)
+if (JAMFOUNDRY_DEV_PLUGINS)
+    juce_add_plugin(JamFoundryTestSynth
+        PRODUCT_NAME "JamFoundry Test Synth"
+        COMPANY_NAME "JamFoundry"
+        BUNDLE_ID de.jamfoundry.testsynth
+        PLUGIN_MANUFACTURER_CODE Tona
+        PLUGIN_CODE TSyn
+        FORMATS VST3
+        IS_SYNTH TRUE
+        NEEDS_MIDI_INPUT TRUE
+        NEEDS_MIDI_OUTPUT FALSE
+        VST3_CATEGORIES Instrument Synth
+        COPY_PLUGIN_AFTER_BUILD FALSE)
+    target_sources(JamFoundryTestSynth PRIVATE src/tuner/TestSynthPlugin.cpp)
+    target_compile_definitions(JamFoundryTestSynth PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(JamFoundryTestSynth PRIVATE juce::juce_audio_processors
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+    if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.26)
+        set(copyFolder copy_directory_if_different)
+    else()
+        set(copyFolder copy_directory)
+    endif()
+    set(devPlugins "${CMAKE_CURRENT_BINARY_DIR}/JamFoundry_artefacts/$<CONFIG>/plugins")
+    set(devPluginCopies
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${devPlugins}"
+        COMMAND ${CMAKE_COMMAND} -E ${copyFolder} "${CMAKE_CURRENT_BINARY_DIR}/TonTuner_artefacts/$<CONFIG>/VST3/Ton Tuner.vst3" "${devPlugins}/Ton Tuner.vst3"
+        COMMAND ${CMAKE_COMMAND} -E ${copyFolder} "${CMAKE_CURRENT_BINARY_DIR}/JamFoundryTestSynth_artefacts/$<CONFIG>/VST3/JamFoundry Test Synth.vst3" "${devPlugins}/JamFoundry Test Synth.vst3")
+    if (WIN32)
+        file(GLOB bundledPlugins LIST_DIRECTORIES true "${CMAKE_CURRENT_SOURCE_DIR}/packaging/plugins/windows/*.vst3")
+        foreach (bundle IN LISTS bundledPlugins)
+            get_filename_component(bundleName "${bundle}" NAME)
+            if (IS_DIRECTORY "${bundle}")
+                list(APPEND devPluginCopies COMMAND ${CMAKE_COMMAND} -E ${copyFolder} "${bundle}" "${devPlugins}/${bundleName}")
+            else() # a single-file VST3 (Supermassive)
+                list(APPEND devPluginCopies COMMAND ${CMAKE_COMMAND} -E copy_if_different "${bundle}" "${devPlugins}/${bundleName}")
+            endif()
+        endforeach()
+    endif()
+    add_custom_target(JamFoundryDevPlugins ${devPluginCopies} VERBATIM)
+    add_dependencies(JamFoundryDevPlugins TonTuner_VST3 JamFoundryTestSynth_VST3)
+    add_dependencies(JamFoundry JamFoundryDevPlugins)
+endif()
+
 option(JAMFOUNDRY_BUILD_TESTS "Build the unit tests" ON)
 if (JAMFOUNDRY_BUILD_TESTS)
     enable_testing()
@@ -426,6 +475,10 @@ if (JAMFOUNDRY_BUILD_TESTS)
         src/audio/plugins/WindowsPluginBridge.cpp
         src/tuner/PitchDetector.cpp
             src/ui/shortcuts/Shortcuts.cpp
+        # One window under test (DrumKitTests): the drum machine with its anchors and theme.
+        src/ui/arrangement/DrumMachineComponent.cpp
+        src/ui/tutorial/Anchors.cpp
+        src/ui/components/AmberTheme.cpp
         ${DAW_SOURCES}
         ${RUBBERBAND_SOURCES}
         ${NAM_CORE_SOURCES}
@@ -477,6 +530,18 @@ target_link_libraries(RockAudition PRIVATE setbfree_core juce::juce_audio_device
     juce::juce_data_structures juce::juce_dsp juce::juce_events juce::juce_graphics juce::juce_gui_extra)
 if (MSVC)
     target_compile_options(RockAudition PRIVATE /utf-8 /bigobj)
+endif()
+# Reproducible audio for the tutorials: DI takes, amp/cabinet/delay comparisons, the practice piece.
+juce_add_console_app(TutorialMedia)
+set_target_properties(TutorialMedia PROPERTIES EXCLUDE_FROM_ALL TRUE)
+target_sources(TutorialMedia PRIVATE tests/TutorialMedia.cpp ${DAW_SOURCES} ${RUBBERBAND_SOURCES} ${NAM_CORE_SOURCES})
+target_include_directories(TutorialMedia PRIVATE src third_party/rubberband third_party/NeuralAmpModelerCore
+    third_party/NeuralAmpModelerCore/Dependencies/eigen third_party/NeuralAmpModelerCore/Dependencies/nlohmann)
+target_compile_definitions(TutorialMedia PRIVATE NAM_SAMPLE_FLOAT NAM_ENABLE_A2_FAST JUCE_USE_CURL=0 NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(TutorialMedia PRIVATE setbfree_core juce::juce_audio_devices juce::juce_audio_processors juce::juce_audio_formats
+    juce::juce_data_structures juce::juce_dsp juce::juce_events juce::juce_graphics juce::juce_gui_extra)
+if (MSVC)
+    target_compile_options(TutorialMedia PRIVATE /utf-8 /bigobj)
 endif()
 install(TARGETS JamFoundry
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
