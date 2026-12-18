@@ -6,6 +6,7 @@
 #include <map>
 #include <set>
 
+#include "Composer.h"
 #include "DawText.h"
 #include "DrumStyles.h"
 #include "GuitarSampler.h"
@@ -670,7 +671,8 @@ MidiNotes generateRock(const std::vector<ChordSymbol>& chords, const Accompanime
                     continue;
                 const auto position = bar + static_cast<double>(step) / steps;
                 const auto first = isFirst(step);
-                auto stroke = riffs ? riffStroke(energy, style.riff, step, answer, variation, kick)
+                // The composed riff needs 4/4 and a song form; without them: with the kick.
+                auto stroke = riffs ? riffStroke(energy, style.riff == composedRiff ? kickRiff : style.riff, step, answer, variation, kick)
                                     : guitarStroke(energy, step, steps, accents, variation);
                 if (lift && step >= steps / 2)
                 {
@@ -1105,6 +1107,53 @@ void readDrums(const ArrangementState& state, SongForm& form)
             }
         }
 }
+/** The seven notes that hold most of what the chords play (by their length): the key, when no part names one. 0 without chords. */
+juce::uint16 guessScale(const std::vector<ChordSymbol>& chords)
+{
+    std::array<double, 12> heard {};
+    auto any = false;
+    for (const auto& symbol : chords)
+        if (const auto chord = parse(symbol.name))
+        {
+            any = true;
+            for (const auto interval : chord->intervals)
+                heard[static_cast<size_t>((chord->root + interval) % 12)] += symbol.length * (interval % 12 == 0 ? 1.5 : 1.0);
+        }
+    if (! any)
+        return 0;
+    juce::uint16 best = 0;
+    auto bestScore = -1.0;
+    for (int tonic = 0; tonic < 12; ++tonic)
+    {
+        juce::uint16 scale = 0;
+        auto score = 0.0;
+        for (const auto interval : { 0, 2, 4, 5, 7, 9, 11 })
+        {
+            scale = static_cast<juce::uint16>(scale | (1u << ((tonic + interval) % 12)));
+            score += heard[static_cast<size_t>((tonic + interval) % 12)];
+        }
+        if (score > bestScore + 1.0e-9)
+        {
+            bestScore = score;
+            best = scale;
+        }
+    }
+    return best;
+}
+
+/** Some linked track plays the song's idea: rock guitars or bass with the composed riff, or drums in its style. */
+bool wantsPlan(const ArrangementState& state)
+{
+    for (const auto& track : state.tracks)
+    {
+        if (track.accompaniment && track.accompaniment->linked && track.accompaniment->style.riff == composedRiff
+            && (track.accompaniment->style.layer == AccompanimentStyle::Layer::guitar || track.accompaniment->style.layer == AccompanimentStyle::Layer::rockBass))
+            return true;
+        if (track.drumFollow && track.drumFollow->linked && track.drumFollow->genre == composer::drumStyle())
+            return true;
+    }
+    return false;
+}
 } // namespace
 
 SongForm songForm(const ArrangementState& state)
@@ -1133,6 +1182,10 @@ SongForm songForm(const ArrangementState& state)
     form.bars.assign(static_cast<size_t>(end - first), Energy::verse);
     form.phraseEnds.assign(form.bars.size(), false);
     form.partBars.assign(form.bars.size(), 0);
+    form.partLengths.assign(form.bars.size(), 0);
+    form.partNumbers.assign(form.bars.size(), 0);
+    form.roles.assign(form.bars.size(), static_cast<int>(grooves::PartRole::unknown));
+    form.idea = state.idea;
     readDrums(state, form);
     const auto fill = [&](int from, int count, Energy energy)
     {
@@ -1141,7 +1194,27 @@ SongForm songForm(const ArrangementState& state)
             form.bars[static_cast<size_t>(bar - first)] = energy;
             form.phraseEnds[static_cast<size_t>(bar - first)] = (bar - from) % 4 == 3 || bar == from + count - 1;
             form.partBars[static_cast<size_t>(bar - first)] = bar - from;
+            form.partLengths[static_cast<size_t>(bar - first)] = count;
         }
+    };
+    // The key bar by bar: what the parts say, else the scale that holds most of the chords' notes.
+    {
+        const auto guessed = guessScale(state.chords);
+        form.scales.assign(form.bars.size(), guessed);
+        for (size_t at = 0; at < form.scales.size(); ++at)
+            if (const auto key = harmony::keyAtBar(state.chordSections, first + static_cast<double>(at)))
+            {
+                juce::uint16 scale = 0;
+                for (const auto interval : harmony::scaleOf(key->mode))
+                    scale = static_cast<juce::uint16>(scale | (1u << ((key->tonic + interval) % 12)));
+                form.scales[at] = scale;
+            }
+    }
+    // A composed band: its bars are made once here, for all who play them.
+    const auto compose = [&]
+    {
+        if (grooves::stepsPerBar(state) == 16 && wantsPlan(state))
+            form.plan = composer::compose(form);
     };
 
     if (parts.empty())
@@ -1151,9 +1224,14 @@ SongForm songForm(const ArrangementState& state)
         const auto body = total >= 5 ? total - 1 : total;
         const auto phrase = body >= 16 ? 8 : 4;
         for (int index = 0, bar = first; bar < first + body; ++index, bar += phrase)
+        {
             fill(bar, std::min(phrase, first + body - bar), index % 4 >= 2 ? Energy::chorus : Energy::verse);
+            for (int inPart = bar; inPart < std::min(bar + phrase, first + body); ++inPart)
+                form.partNumbers[static_cast<size_t>(inPart - first)] = index / 2;
+        }
         if (total >= 5)
             fill(end - 1, 1, Energy::ending);
+        compose();
         return form;
     }
 
@@ -1164,6 +1242,7 @@ SongForm songForm(const ArrangementState& state)
     std::vector<float> levels(form.bars.size(), -1.0f), levelEnds(form.bars.size(), -1.0f), steady(form.bars.size(), -1.0f);
     auto bar = partsFirst;
     int lastPartBars = 0;
+    std::vector<juce::String> kinds; // of the parts so far: the second verse is not the first
     for (size_t index = 0; index < parts.size(); ++index)
     {
         const auto& part = parts[index];
@@ -1174,6 +1253,14 @@ SongForm songForm(const ArrangementState& state)
         // Verse and intro; chorus, and a closing part is played out; pre-chorus, bridge and further kinds drive.
         fill(part.firstBar, part.bars, role == Role::verse || role == Role::intro ? Energy::verse
                                        : role == Role::chorus || role == Role::outro ? Energy::chorus : Energy::drive);
+        const auto kind = grooves::partKind(part);
+        const auto number = static_cast<int>(std::count(kinds.begin(), kinds.end(), kind));
+        kinds.push_back(kind);
+        for (int inPart = std::max(part.firstBar, first); inPart < std::min(part.firstBar + part.bars, end); ++inPart)
+        {
+            form.roles[static_cast<size_t>(inPart - first)] = static_cast<int>(role);
+            form.partNumbers[static_cast<size_t>(inPart - first)] = number;
+        }
         if (part.hasLevel())
             for (int inPart = 0; inPart < part.bars; ++inPart)
             {
@@ -1220,6 +1307,7 @@ SongForm songForm(const ArrangementState& state)
                 form.lifts[form.lifts.size() - 2] = false;
         }
     }
+    compose();
     return form;
 }
 
@@ -1366,6 +1454,14 @@ MidiNotes generate(const std::vector<ChordSymbol>& chords, const AccompanimentSt
 {
     if (style.isRock())
     {
+        if (style.riff == composedRiff && style.layer != AccompanimentStyle::Layer::organ && form != nullptr && std::abs(quartersPerBar - 4.0) < 1.0e-6)
+        {
+            // The band plays the song's idea: the same bars for guitars, bass and drums.
+            const auto plan = form->plan != nullptr ? form->plan : composer::compose(*form);
+            auto composed = composer::notes(*plan, *form, chords, style, quartersPerBar, fromBar);
+            separate(composed);
+            return composed;
+        }
         auto rock = style.layer == AccompanimentStyle::Layer::organ ? generateOrgan(chords, style, quartersPerBar, fromBar, form)
                                                                     : generateRock(chords, style, quartersPerBar, fromBar, form);
         separate(rock);
@@ -1503,13 +1599,68 @@ juce::Uuid addRockDrums(ArrangementState& state)
 
 namespace
 {
+const juce::String composedPatternPrefix = "Riff ";
+
+/** Drums that play the song's idea: every phrase of up to four bars is a pattern of its own (the same bars share one),
+    so no bar has to be the same as the one before. */
+grooves::AutoResult composedDrums(const ArrangementState& state, const SongForm& form, int variant)
+{
+    grooves::AutoResult result;
+    result.genre = composer::drumStyle();
+    const auto plan = form.plan != nullptr ? form.plan : composer::compose(form);
+    const auto bars = composer::drums(*plan, form, variant);
+    const auto count = static_cast<int>(bars.size());
+    const auto nameAt = [&](int bar)
+    {
+        for (const auto& part : state.chordSections)
+            if (part.bars > 0 && bar >= part.firstBar && bar < part.firstBar + part.bars)
+                return part.name;
+        return text("Song");
+    };
+    for (int index = 0; index < count;)
+    {
+        const auto partBar = form.partBar(form.firstBar + index);
+        auto end = index + 1;
+        while (end < count && end - index < 4 && (partBar + end - index) % 4 != 0 && form.partBar(form.firstBar + end) == partBar + end - index)
+            ++end;
+        DrumPattern pattern;
+        pattern.steps = 16 * (end - index);
+        for (int bar = index; bar < end; ++bar)
+            for (size_t lane = 0; lane < numDrumLanes; ++lane)
+                std::copy(bars[static_cast<size_t>(bar)][lane].begin(), bars[static_cast<size_t>(bar)][lane].end(),
+                          pattern.velocity[lane].begin() + 16 * (bar - index));
+        if (! pattern.isEmpty())
+        {
+            const auto same = std::find_if(result.patterns.begin(), result.patterns.end(), [&](const DrumPattern& other)
+                                           { return other.steps == pattern.steps && other.velocity == pattern.velocity; });
+            if (same != result.patterns.end())
+                pattern.name = same->name;
+            else
+            {
+                const auto number = static_cast<int>(result.patterns.size());
+                pattern.name = composedPatternPrefix + juce::String::charToString(static_cast<juce::juce_wchar>('A' + number % 26))
+                             + (number >= 26 ? juce::String(number / 26 + 1) : juce::String());
+                result.patterns.push_back(pattern);
+            }
+            result.sections.push_back({ nameAt(form.firstBar + index) + (partBar > 0 ? " (" + juce::String(partBar + 1) + ")" : juce::String()),
+                                        form.firstBar + index, end - index, pattern.name, {}, -1, false });
+        }
+        index = end;
+    }
+    return result;
+}
+
 /** The drums of the song as it stands: sections and the patterns they need (none: no song). */
-grooves::AutoResult drumsFor(const ArrangementState& state, const juce::String& genre, int variant)
+grooves::AutoResult drumsFor(const ArrangementState& state, const juce::String& wanted, int variant)
 {
     const auto form = songForm(state);
     if (form.bars.empty())
         return {};
     const auto steps = grooves::stepsPerBar(state);
+    const auto composed = wanted == composer::drumStyle();
+    if (composed && steps == 16)
+        return composedDrums(state, form, variant);
+    const auto genre = composed ? juce::String("Rock") : wanted; // the idea is written in 4/4
     juce::Random random(20240417 + variant * 7919); // the same song and variant give the same drums
     const auto hasParts = std::any_of(state.chordSections.begin(), state.chordSections.end(), [](const ChordSection& part) { return part.bars > 0; });
     auto result = hasParts ? grooves::autoFill(state.chordSections, steps, random, genre)
@@ -1625,6 +1776,8 @@ grooves::AutoResult drumsFor(const ArrangementState& state, const juce::String& 
         result.sections = shaped;
     }
 
+    if (composed)
+        result.genre = wanted; // it stays what was asked for, and is composed again in 4/4
     return result;
 }
 
@@ -1633,6 +1786,8 @@ juce::String drumSource(const ArrangementState& state, const juce::String& genre
 {
     juce::String text;
     text << genre << '|' << variant << '|' << grooves::stepsPerBar(state) << '|' << juce::String(TimeGrid::of(state).samplesPerBar(), 3) << '|';
+    if (genre == composer::drumStyle())
+        text << state.idea.seed << ':' << state.idea.poly << '|';
     for (const auto& part : state.chordSections)
         text << part.name << ':' << part.firstBar << ':' << part.bars << ':' << juce::String(part.level, 3) << ':' << juce::String(part.levelEnd, 3) << ';';
     const auto form = songForm(state);
@@ -1646,6 +1801,9 @@ void writeDrums(ArrangementState& state, int index, const grooves::AutoResult& r
 {
     auto& track = state.tracks[static_cast<size_t>(index)];
     track.clips.clear();
+    // The patterns of composed drums are written for this song: those of the song before go.
+    track.patterns.erase(std::remove_if(track.patterns.begin(), track.patterns.end(),
+                                        [](const DrumPattern& pattern) { return pattern.name.startsWith(composedPatternPrefix); }), track.patterns.end());
     for (const auto& pattern : result.patterns)
         grooves::ensurePattern(track, pattern);
     track.drumSections = result.sections;
@@ -1694,7 +1852,15 @@ juce::StringArray riffNames()
 {
     return { text("Klassisch – gedämpfte Achtel, Akzente 3 + 3 + 2"), text("Galopp – Achtel und zwei Sechzehntel"),
              text("Synkopen und Stopps – kurze Akkordschläge, Pausen"), text("Mit der Kick – Akzente, wo die Bassdrum schlägt"),
-             text("Halten und Chug – stehender Akkord, gedämpfte Antwort") };
+             text("Halten und Chug – stehender Akkord, gedämpfte Antwort"),
+             text("Komponiert – ein eigenes Riff aus der Song-Idee, Bass und Kick spielen es mit") };
+}
+
+juce::StringArray drumStyles()
+{
+    juce::StringArray styles { composer::drumStyle() };
+    styles.addArray(grooves::genres());
+    return styles;
 }
 
 juce::String layerName(AccompanimentStyle::Layer layer)
@@ -1921,6 +2087,8 @@ JamResult buildJam(ArrangementState& state, const JamRequest& request)
         for (const auto& section : request.chordSections)
             harmony::apply(state, section);
     }
+    if (request.idea)
+        state.idea = { request.idea->seed, juce::jlimit(0, composer::maxPoly, request.idea->poly) };
     if (request.band)
     {
         const auto band = addBand(state, request.rock, result.tracks);

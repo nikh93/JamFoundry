@@ -2,6 +2,11 @@
 
 #include "Arrangement.h"
 
+namespace daw::composer
+{
+struct Plan;
+}
+
 namespace daw::accompaniment
 {
 /** The notes of a chord symbol: root and bass as pitch classes (C = 0),
@@ -45,6 +50,13 @@ struct SongForm
     // of the whole part, so that a small drift does not change the playing in the middle of it.
     std::vector<float> steady;
     std::vector<bool> lifts;       // the last bar before a clearly louder part: everyone builds up to it
+    // For the composer (Composer.h): per bar what its part is in the song (grooves::PartRole), how long
+    // the part is, how many parts of its kind came before it, and the key there as pitch classes
+    // (bit n = pitch class n; 0: unknown).
+    std::vector<int> roles, partLengths, partNumbers;
+    std::vector<juce::uint16> scales;
+    JamIdea idea;                              // ArrangementState::idea
+    std::shared_ptr<const composer::Plan> plan; // what a composed band plays (4/4 only), made when a track asks for it
 
     [[nodiscard]] Energy at(int bar) const noexcept;
     [[nodiscard]] bool variation(int bar) const noexcept;
@@ -75,6 +87,11 @@ constexpr double dynamicsLift = 0.1;     // a part that starts this much louder 
 constexpr int organFullFromVelocity = 64, organFastFromVelocity = 96, organSoftVelocity = 48, organSlowVelocity = 80, organFastVelocity = 112;
 /** The riffs of the rock guitar (AccompanimentStyle::riff), for menus. */
 [[nodiscard]] juce::StringArray riffNames();
+/** The riff that is no pattern: guitars and bass play the song's idea (JamIdea, Composer.h). In other
+    time signatures than 4/4 it is played as the riff "with the kick". */
+constexpr int composedRiff = 5;
+/** The drum styles of the jam track: the drums that play the idea (composer::drumStyle), then grooves::genres. */
+[[nodiscard]] juce::StringArray drumStyles();
 
 /** Velocities of the rock guitar layer: below GuitarSampler::palmMuteBelow a
     stroke is palm-muted, from there on open. level 0.4 ... 1. */
@@ -142,8 +159,8 @@ struct BandRequest
     bool drums = true;
     bool organ = false;                       // a tonewheel organ: held chords, stabs and a glissando into the chorus
     int rhythm = 1;                           // guitars: 0 palm mutes, 1 by song part, 2 open
-    int riff = 3;                             // guitars: riffNames
-    juce::String drumGenre = "Rock";          // drums: a style of grooves::genres
+    int riff = composedRiff;                  // guitars and bass: riffNames
+    juce::String drumGenre = "Zum Riff";      // drums: a style of drumStyles (the default plays the composed riff)
     juce::Uuid drumTrack;                     // drums: this drum track is made anew instead of a new one added
     int drumVariant = 0;                      // drums: another roll of the style's grooves and fills
     juce::String organPreset;                 // organ: a registration of Organ::presets (empty: rock)
@@ -155,6 +172,7 @@ struct JamRequest
 {
     std::vector<ChordSection> chordSections;  // not empty: replaces the lead sheet
     double bpm = 0.0;                          // above 0: the new tempo
+    std::optional<JamIdea> idea;               // the idea of the composed tracks (none: the song keeps its own)
     bool band = false;                         // the tracks of rock (those switched on in it)
     BandRequest rock;
     LayersRequest layers;                      // synth layers (none: no tracks)

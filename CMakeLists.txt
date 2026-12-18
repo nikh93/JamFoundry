@@ -96,6 +96,8 @@ set(DAW_SOURCES
     src/daw/MidiExport.h
     src/daw/Accompaniment.cpp
     src/daw/Accompaniment.h
+    src/daw/Composer.cpp
+    src/daw/Composer.h
     src/daw/Synth.cpp
     src/daw/Synth.h
     src/daw/Drums.h
@@ -490,6 +492,7 @@ if (JAMFOUNDRY_BUILD_TESTS)
         tests/MixingTests.cpp
         tests/DrumKitTests.cpp
         tests/RockAccompanimentTests.cpp
+        tests/ComposerTests.cpp
         tests/OrganTests.cpp
         tests/ChainLayoutTests.cpp
         tests/TunerTests.cpp

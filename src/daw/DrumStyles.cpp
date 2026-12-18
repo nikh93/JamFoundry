@@ -51,7 +51,7 @@ const juce::StringArray& genres()
 std::pair<int, int> tempoRange(const juce::String& genre)
 {
     static const std::map<juce::String, std::pair<int, int>> ranges {
-        { "Rock", { 100, 140 } }, { "Pop", { 90, 125 } }, { "Funk", { 92, 112 } }, { "Disco/House", { 115, 128 } },
+        { "Rock", { 100, 140 } }, { "Zum Riff", { 100, 140 } }, { "Pop", { 90, 125 } }, { "Funk", { 92, 112 } }, { "Disco/House", { 115, 128 } },
         { "Hip-Hop", { 80, 96 } }, { "Metal", { 120, 170 } }, { "Blues/Shuffle", { 75, 120 } }, { "Jazz", { 110, 180 } },
         { "Reggae", { 68, 84 } }, { "Latin", { 120, 140 } }, { "Punk", { 160, 200 } }, { "Country", { 100, 140 } },
         { "Ballade", { 60, 80 } }, { "3/4 & 6/8", { 66, 96 } } };

@@ -324,7 +324,7 @@ public:
 
         beginTest("Riffs: two bars that answer each other, sixteenths, stabs and stops");
         {
-            expectEquals(accompaniment::riffNames().size(), 5);
+            expectEquals(accompaniment::riffNames().size(), 6); // five rhythms and the composed riff (ComposerTests)
             ArrangementState state;
             for (int bar = 0; bar < 8; ++bar)
                 edit::setChord(state, bar, 1.0, "E5");
