@@ -367,3 +367,13 @@ Phase 93 abgeschlossen – Neue Plugins beim Start, Tutorial-Fortsetzung, nur ei
 - JamFoundry läuft nur einmal je Benutzer: Ein zweiter normaler Start fragt „JamFoundry läuft bereits“. „Alte Instanz beenden“ schließt die laufende (sie speichert wie beim Beenden) und startet neu, „Abbrechen“ holt die laufende nach vorn. Diagnose-Modi, Agenten (--mcp) und der Plugin-Scanner sind davon ausgenommen.
 - Geprüft unter Windows: Build, alle Unit-Tests, in der App per MCP die Startprüfung (erst alles, dann nur die fehlende Datei, dann nichts), die Suche vor einem Tutorial mit fehlendem Ton Tuner, der neue Dialog nach dem Rundgang samt „Ja, weiter“, die Einzelinstanz mit beiden Knöpfen.
 - Nicht geprüft: Linux und macOS (Einzelinstanz über benannte Pipes), die E2E-Szenarien, ein laufendes Update mit neuen Plugins.
+
+Phase 94 abgeschlossen – Komponiertes Riff: eine Song-Idee für die ganze Band, Polyrhythmik in fünf Stufen
+- Die Rock-Band des Jam-Tracks spielt jetzt standardmäßig ein eigenes, komponiertes Riff statt fester Muster: Die App würfelt viele Kandidaten, behält den besten und entwickelt ihn durch die Songteile (Strophe gedämpft, Refrain als Akkorde auf dem Riff-Gerüst, Pre-Chorus mit Stopps, Bridge in halbem Tempo, wechselnde Phrasenenden).
+- Gitarren, Bass und das neue Schlagzeug „Zum Riff“ spielen dieselbe Idee: Bass im Unisono mit eigener Refrain-Linie, Bassdrum auf den Akzenten des Riffs, Fills zu seinen Phrasenenden. Das Riff nutzt Einzeltöne, Zweiklänge, Oktaven und Läufe, nicht nur Powerchords.
+- Neu unter Rhythmusgitarren → Anpassen: „Polyrhythmik“ (Aus, Leicht, Mittel, Stark, Insane) von Akzenten in Dreiern bis zu Zyklen von 13 Sechzehnteln über acht Takte mit Quintolen und 5 gegen 4; die Zeile „Song-Idee“ nennt, was gilt, „Neue Idee würfeln“ erfindet ein anderes Riff. Auch nachträglich über das Schild AKKORDE.
+- Die Idee gehört zum Song und wird gespeichert; dieselbe Idee ergibt immer dieselbe Band. Bestehende Projekte klingen unverändert, die fünf alten Riffs und alle Groove-Stile bleiben wählbar.
+- Grenzen: nur im 4/4-Takt (sonst Riff „Mit der Kick“ und Rock-Grooves). Idee und Stufe gelten für den ganzen Song. Orgel und sphärische Flächen spielen wie bisher; Harmonik und Platz für den Solisten sind spätere Stufen.
+- Nebenbei behoben: Die Zeile unten im Dialog zählte ein neues Schlagzeug als „Drum-Spur neu“ statt als neue Spur.
+- Geprüft unter Linux: Build, alle Unit-Tests (neu: Komponist), alle E2E-Szenarien (neu: composer), die Tutorials mit Jam-Track und alle Katalog-Anker, Partituren aller fünf Stufen, Pegel der gerenderten Hörproben.
+- Nicht geprüft: der Klang nach Gehör (Hörproben liegen bei), Windows und macOS (laufen über die CI).

@@ -77,8 +77,10 @@ private:
     juce::Slider tempo { juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft };
     juce::TextButton scopes[3];
     // The options of the blocks (before the rows, which refer to them).
-    juce::ComboBox tonic, mode, length, dynamics, genre, guitarRhythm, riff, registration, padRange, padColour, shimmerRhythm;
-    juce::TextButton roll, drumRoll;
+    juce::ComboBox tonic, mode, length, dynamics, genre, guitarRhythm, riff, poly, registration, padRange, padColour, shimmerRhythm;
+    juce::TextButton roll, drumRoll, ideaRoll;
+    juce::Label ideaLabel;
+    daw::JamIdea idea;         // what the composed riff grows from: the seed and how far the band plays across the bar
     int drumVariant = 0;       // another roll of the drum style's grooves and fills
     juce::Uuid edited { juce::Uuid::null() }; // "Stil ändern": the track, else null
     Block editedBlock = chords;

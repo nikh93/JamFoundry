@@ -132,7 +132,9 @@ public:
     void setDrumHumanise(const juce::Uuid& trackId, bool on);
     /** New style for an accompaniment track; regenerates and links it again.
         The linked rock guitars play one part: a new rhythm or riff goes to all of them. */
-    void setAccompanimentStyle(const juce::Uuid& trackId, const AccompanimentStyle&);
+    void setAccompanimentStyle(const juce::Uuid& trackId, const AccompanimentStyle&, std::optional<JamIdea> idea = std::nullopt);
+    /** Another idea for the composed tracks of the jam track (riff, bass, drums): they are all made anew. */
+    void setJamIdea(const JamIdea&);
     /** Generates the clips from the chords again (hand edits are replaced) and links the track. */
     void relinkAccompaniment(const juce::Uuid& trackId);
     /** Keeps the notes as they are; chord changes no longer touch them. */

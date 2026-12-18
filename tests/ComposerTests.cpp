@@ -1,0 +1,351 @@
+#include <set>
+#include <juce_core/juce_core.h>
+
+#include "daw/Accompaniment.h"
+#include "daw/Composer.h"
+#include "daw/DawText.h"
+#include "daw/GuitarSampler.h"
+#include "daw/Harmony.h"
+
+namespace
+{
+using namespace daw;
+
+// The composed band: one song idea (a seed and how far the riff runs against
+// the bar) from which guitars, bass and drums play the same riff through the
+// parts of the song.
+class ComposerTests final : public juce::UnitTest
+{
+public:
+    ComposerTests() : juce::UnitTest("Composer", "DAW") {}
+
+    /** A song of 32 bars with the whole band on one idea. */
+    static ArrangementState band(JamIdea idea, harmony::Dynamics dynamics = harmony::Dynamics::arc)
+    {
+        juce::Random random(11);
+        harmony::AutoOptions options;
+        options.tonic = 4;
+        options.mode = harmony::Mode::aeolian;
+        options.dynamics = dynamics;
+        accompaniment::JamRequest wanted;
+        wanted.chordSections = harmony::autoFill(0, 32, random, options).sections;
+        wanted.idea = idea;
+        wanted.band = true;
+        ArrangementState state;
+        accompaniment::buildJam(state, wanted);
+        return state;
+    }
+
+    static const Track* trackOf(const ArrangementState& state, AccompanimentStyle::Layer layer)
+    {
+        for (const auto& track : state.tracks)
+            if (track.accompaniment && track.accompaniment->style.layer == layer)
+                return &track;
+        return nullptr;
+    }
+
+    static const Track* drumsOf(const ArrangementState& state)
+    {
+        for (const auto& track : state.tracks)
+            if (track.drums)
+                return &track;
+        return nullptr;
+    }
+
+    /** Every hit of every pattern of the drum track, as text to compare. */
+    static juce::String hitsOf(const ArrangementState& state)
+    {
+        juce::String all;
+        if (const auto* track = drumsOf(state); track != nullptr)
+            for (const auto& pattern : track->patterns)
+            {
+                all << pattern.name << '/' << pattern.steps << ':';
+                for (const auto& lane : pattern.velocity)
+                    for (int step = 0; step < pattern.steps; ++step)
+                        all << static_cast<int>(lane[static_cast<size_t>(step)]) << ',';
+            }
+        return all;
+    }
+
+    static MidiNotes notesOf(const ArrangementState& state, AccompanimentStyle::Layer layer)
+    {
+        MidiNotes all;
+        if (const auto* track = trackOf(state, layer); track != nullptr)
+            for (const auto& clip : track->clips)
+                if (clip.notes != nullptr)
+                    all.insert(all.end(), clip.notes->begin(), clip.notes->end());
+        return all;
+    }
+
+    /** The sixteenths of a bar on which a note starts (bit n). */
+    static int onsets(const MidiNotes& notes, int bar)
+    {
+        auto bits = 0;
+        for (const auto& note : notes)
+        {
+            const auto step = static_cast<int>(std::floor((note.start + 0.06) * 4.0)) - bar * 16;
+            if (step >= 0 && step < 16)
+                bits |= 1 << step;
+        }
+        return bits;
+    }
+
+    static int count(int bits)
+    {
+        auto total = 0;
+        for (; bits != 0; bits &= bits - 1)
+            ++total;
+        return total;
+    }
+
+    void runTest() override
+    {
+        beginTest("The default band is composed: one idea for guitars, bass and drums");
+        {
+            const auto state = band({ 7, 0 });
+            expect(state.idea == JamIdea { 7, 0 });
+            const auto* guitar = trackOf(state, AccompanimentStyle::Layer::guitar);
+            const auto* bass = trackOf(state, AccompanimentStyle::Layer::rockBass);
+            const auto* drums = drumsOf(state);
+            expect(guitar != nullptr && bass != nullptr && drums != nullptr);
+            if (guitar == nullptr || bass == nullptr || drums == nullptr)
+                return;
+            expectEquals(guitar->accompaniment->style.riff, accompaniment::composedRiff);
+            expectEquals(bass->accompaniment->style.riff, accompaniment::composedRiff);
+            expect(drums->drumFollow.has_value() && drums->drumFollow->genre == composer::drumStyle());
+            expect(accompaniment::drumStyles().contains(composer::drumStyle()));
+            expectEquals(composer::polyNames().size(), composer::maxPoly + 1);
+            expect(composer::describe(state.idea).isNotEmpty());
+
+            // The same idea gives the same band, another one another riff.
+            const auto again = band({ 7, 0 });
+            expect(notesOf(again, AccompanimentStyle::Layer::guitar) == notesOf(state, AccompanimentStyle::Layer::guitar));
+            expect(notesOf(again, AccompanimentStyle::Layer::rockBass) == notesOf(state, AccompanimentStyle::Layer::rockBass));
+            expect(hitsOf(again) == hitsOf(state) && drumsOf(again)->drumSections == drums->drumSections);
+            std::set<int> verses;
+            for (int seed = 1; seed <= 12; ++seed)
+            {
+                const auto other = band({ seed, 0 });
+                const auto plan = accompaniment::songForm(other).plan;
+                expect(plan != nullptr);
+                if (plan != nullptr)
+                    for (const auto& bar : plan->bars)
+                        if (bar.kind == composer::Kind::verse)
+                        {
+                            verses.insert(bar.onsets);
+                            break;
+                        }
+            }
+            expectGreaterThan(static_cast<int>(verses.size()), 8); // twelve ideas, hardly a rhythm twice
+        }
+
+        beginTest("The band plays the riff together: bass and drums on its accents");
+        {
+            for (int seed = 1; seed <= 6; ++seed)
+            {
+                const auto state = band({ seed, 0 });
+                const auto form = accompaniment::songForm(state);
+                expect(form.plan != nullptr);
+                if (form.plan == nullptr)
+                    continue;
+                const auto guitar = notesOf(state, AccompanimentStyle::Layer::guitar);
+                const auto bass = notesOf(state, AccompanimentStyle::Layer::rockBass);
+                const auto* drums = drumsOf(state);
+                auto accents = 0, withKick = 0, withBass = 0, verseBars = 0, sameAsPlan = 0;
+                for (int index = 0; index < static_cast<int>(form.plan->bars.size()); ++index)
+                {
+                    const auto& bar = form.plan->bars[static_cast<size_t>(index)];
+                    if (bar.kind != composer::Kind::verse || bar.tail != composer::Tail::none)
+                        continue;
+                    ++verseBars;
+                    // What the guitar track holds is what the plan says.
+                    if ((onsets(guitar, index) & bar.onsets) == bar.onsets)
+                        ++sameAsPlan;
+                    const auto bassBits = onsets(bass, index);
+                    auto kickBits = 0;
+                    for (const auto& section : drums->drumSections)
+                        if (index >= section.firstBar && index < section.firstBar + section.bars)
+                            for (const auto& pattern : drums->patterns)
+                                if (pattern.name == section.groove)
+                                    for (int step = 0; step < 16; ++step)
+                                        for (const auto lane : { 0, 1 }) // the bass drum, and the snare where an accent falls on the backbeat
+                                            if (pattern.velocity[static_cast<size_t>(lane)][static_cast<size_t>(((index - section.firstBar) * 16 + step) % pattern.steps)] > 0)
+                                                kickBits |= 1 << step;
+                    accents += count(bar.hits);
+                    withKick += count(bar.hits & kickBits);
+                    withBass += count(bar.hits & bassBits);
+                }
+                expectGreaterThan(verseBars, 2);
+                expectEquals(sameAsPlan, verseBars);
+                expectGreaterThan(accents, 0);
+                expectGreaterOrEqual(withKick * 10, accents * 9, "bass drum or snare on the accents, seed " + juce::String(seed));
+                expectGreaterOrEqual(withBass * 10, accents * 9, "bass on the accents, seed " + juce::String(seed));
+            }
+        }
+
+        beginTest("Riff, answer and the parts of the song differ; phrases end with a turn");
+        {
+            const auto state = band({ 3, 0 });
+            const auto plan = accompaniment::songForm(state).plan;
+            expect(plan != nullptr);
+            if (plan == nullptr)
+                return;
+            std::set<composer::Kind> kinds;
+            std::set<composer::Tail> tails;
+            std::set<int> verseBars, chorusBars;
+            for (const auto& bar : plan->bars)
+            {
+                kinds.insert(bar.kind);
+                if (bar.tail != composer::Tail::none)
+                    tails.insert(bar.tail);
+                if (bar.kind == composer::Kind::verse && bar.tail == composer::Tail::none)
+                    verseBars.insert(bar.onsets);
+                if (bar.kind == composer::Kind::chorus && bar.tail == composer::Tail::none)
+                    chorusBars.insert(bar.onsets);
+            }
+            expect(kinds.count(composer::Kind::verse) == 1 && kinds.count(composer::Kind::chorus) == 1 && kinds.count(composer::Kind::ending) == 1);
+            expectGreaterOrEqual(static_cast<int>(tails.size()), 2);     // not the same turn every time
+            expectGreaterOrEqual(static_cast<int>(verseBars.size()), 2); // the second bar answers the first
+            for (const auto verse : verseBars)
+                expect(chorusBars.count(verse) == 0);                    // the chorus is no verse played louder
+        }
+
+        beginTest("Notes stay in the key and on the instruments");
+        {
+            for (int poly = 0; poly <= composer::maxPoly; poly += 2)
+            {
+                const auto state = band({ 5, poly });
+                const auto key = harmony::keyAtBar(state.chordSections, 0.0);
+                expect(key.has_value());
+                if (! key.has_value())
+                    continue;
+                auto scale = 0;
+                for (const auto interval : harmony::scaleOf(key->mode))
+                    scale |= 1 << ((key->tonic + interval) % 12);
+                auto outside = 0, total = 0;
+                for (const auto layer : { AccompanimentStyle::Layer::guitar, AccompanimentStyle::Layer::rockBass })
+                    for (const auto& note : notesOf(state, layer))
+                    {
+                        ++total;
+                        outside += ((scale >> (note.pitch % 12)) & 1) == 0 ? 1 : 0;
+                        expect(note.pitch >= 28 && note.pitch <= 88);
+                        expect(note.velocity >= 1 && note.velocity <= 127);
+                        expect(note.length > 0.0);
+                    }
+                expectGreaterThan(total, 200);
+                expectLessThan(outside * 50, total); // chord tones outside the scale are rare
+            }
+        }
+
+        beginTest("Polyrhythm: from accents in threes to cycles across eight bars");
+        {
+            const auto verseCycle = [](int poly)
+            {
+                const auto state = band({ 9, poly });
+                const auto plan = accompaniment::songForm(state).plan;
+                auto cycle = 0;
+                std::set<int> shapes;
+                if (plan != nullptr)
+                    for (const auto& bar : plan->bars)
+                        if (bar.kind == composer::Kind::verse)
+                        {
+                            cycle = std::max(cycle, bar.cycle);
+                            if (bar.tail == composer::Tail::none)
+                                shapes.insert(bar.onsets);
+                        }
+                return std::pair { cycle, static_cast<int>(shapes.size()) };
+            };
+            expectEquals(verseCycle(0).first, 0);
+            expectEquals(verseCycle(1).first, 0);
+            const auto medium = verseCycle(2), strong = verseCycle(3), insane = verseCycle(4);
+            expect(medium.first >= 5 && medium.first <= 7);
+            expect(strong.first == 5 || strong.first == 7 || strong.first == 9);
+            expect(insane.first >= 7 && insane.first % 2 == 1);
+            // The longer the cycle, the more bars before the riff meets the bar line again.
+            expectGreaterOrEqual(strong.second, medium.second);
+            expectGreaterOrEqual(insane.second, 4);
+            // Every level is a different band of the same idea, and each is the same every time.
+            std::set<juce::String> prints;
+            for (int poly = 0; poly <= composer::maxPoly; ++poly)
+            {
+                const auto state = band({ 9, poly });
+                juce::String print;
+                for (const auto& note : notesOf(state, AccompanimentStyle::Layer::guitar))
+                    print << juce::String(note.start, 3) << ':' << note.pitch << ' ';
+                prints.insert(print);
+                expect(notesOf(band({ 9, poly }), AccompanimentStyle::Layer::guitar) == notesOf(state, AccompanimentStyle::Layer::guitar));
+                expect(composer::describe({ 9, poly }).isNotEmpty());
+            }
+            expectEquals(static_cast<int>(prints.size()), composer::maxPoly + 1);
+            // Out of range: the nearest level.
+            expect(notesOf(band({ 9, 99 }), AccompanimentStyle::Layer::guitar) == notesOf(band({ 9, composer::maxPoly }), AccompanimentStyle::Layer::guitar));
+        }
+
+        beginTest("A new idea: every linked track follows, a freed one keeps its notes; saved with the song");
+        {
+            auto state = band({ 2, 1 });
+            const auto guitarBefore = notesOf(state, AccompanimentStyle::Layer::guitar);
+            const auto bassBefore = notesOf(state, AccompanimentStyle::Layer::rockBass);
+            const auto drumsBefore = hitsOf(state);
+
+            const auto loaded = fromValueTree(toValueTree(state, {}), {});
+            expect(loaded.idea == JamIdea { 2, 1 });
+            expectEquals(trackOf(loaded, AccompanimentStyle::Layer::guitar)->accompaniment->style.riff, accompaniment::composedRiff);
+            auto same = loaded;
+            accompaniment::update(same);
+            expect(notesOf(same, AccompanimentStyle::Layer::guitar) == guitarBefore);
+            expect(hitsOf(same) == drumsBefore);
+
+            for (auto& track : state.tracks)
+                if (track.accompaniment && track.accompaniment->style.layer == AccompanimentStyle::Layer::rockBass)
+                    track.accompaniment->linked = false;
+            state.idea.seed = 3;
+            accompaniment::update(state);
+            expect(notesOf(state, AccompanimentStyle::Layer::guitar) != guitarBefore);
+            expect(hitsOf(state) != drumsBefore);
+            expect(notesOf(state, AccompanimentStyle::Layer::rockBass) == bassBefore);
+
+            // A song without an idea of its own is saved as before.
+            ArrangementState plain;
+            expect(! toValueTree(plain, {}).hasProperty("ideaSeed"));
+        }
+
+        beginTest("Other metres and quiet songs: the composed band falls back and steps back");
+        {
+            // 3/4: no composed riff, the band still plays.
+            juce::Random random(5);
+            accompaniment::JamRequest wanted;
+            wanted.chordSections = harmony::autoFill(0, 16, random, 4, harmony::Mode::aeolian).sections;
+            wanted.idea = JamIdea { 4, 2 };
+            wanted.band = true;
+            ArrangementState waltz;
+            waltz.beatsPerBar = 3;
+            accompaniment::buildJam(waltz, wanted);
+            expect(accompaniment::songForm(waltz).plan == nullptr);
+            expectGreaterThan(static_cast<int>(notesOf(waltz, AccompanimentStyle::Layer::guitar).size()), 20);
+            expect(drumsOf(waltz) != nullptr && ! drumsOf(waltz)->clips.empty());
+
+            // A song whose curve starts in silence: the composed band rests there too.
+            const auto swell = band({ 6, 0 }, harmony::Dynamics::build);
+            const auto form = accompaniment::songForm(swell);
+            expect(form.plan != nullptr && form.hasDynamics());
+            if (form.plan != nullptr)
+            {
+                const auto guitar = notesOf(swell, AccompanimentStyle::Layer::guitar);
+                for (int index = 0; index < static_cast<int>(form.plan->bars.size()); ++index)
+                    if (form.plan->bars[static_cast<size_t>(index)].kind == composer::Kind::rest)
+                        expectEquals(onsets(guitar, index), 0);
+                auto loudest = 0, softest = 127;
+                for (const auto& note : guitar)
+                {
+                    loudest = std::max(loudest, static_cast<int>(note.velocity));
+                    softest = std::min(softest, static_cast<int>(note.velocity));
+                }
+                expectGreaterThan(loudest - softest, 30);
+            }
+        }
+    }
+};
+
+ComposerTests composerTests;
+} // namespace

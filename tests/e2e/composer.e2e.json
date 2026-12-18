@@ -1,0 +1,99 @@
+{
+  "name": "composer",
+  "description": "Komponierte Band: Jam-Track mit dem Riff „Komponiert“, Polyrhythmik-Stufe und Song-Idee im Dialog, Schlagzeug „Zum Riff“; danach in „Stil ändern“ eine neue Idee würfeln.",
+  "steps": [
+    {
+      "tool": "navigate",
+      "args": { "action": "view:arrangement" }
+    },
+    {
+      "tool": "navigate",
+      "args": { "action": "open:jamTrack" },
+      "expect": { "windows": { "len": 2 } }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.scopeChoice/all" } }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.more/guitars" } }
+    },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "jamtrack.option/riff", "window": 1 },
+      "expect": { "windows.0.controls.0.text": { "contains": "Komponiert" } },
+      "note": "das komponierte Riff ist die Voreinstellung der Band"
+    },
+    {
+      "tool": "set_value",
+      "args": { "target": { "anchor": "jamtrack.option/poly" }, "value": "Insane" }
+    },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "jamtrack.option/idea", "window": 1 },
+      "expect": { "windows.0.controls.0.text": { "contains": "gegen 4/4" } },
+      "note": "die Song-Idee nennt den Zyklus, der gegen den Takt läuft"
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.option/rollIdea" } }
+    },
+    { "screenshot": "dialog", "window": "all" },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.generate" } }
+    },
+    {
+      "tool": "wait_for",
+      "args": { "window": "JamFoundry", "timeout_ms": 8000 }
+    },
+    {
+      "tool": "query",
+      "args": { "queries": [ { "id": "band.style" }, { "id": "band.groove" }, { "id": "band.sound" } ] },
+      "expect": { "results.0.value": "rock", "results.1.value": "Zum Riff" },
+      "save": { "sound": "results.2.value" }
+    },
+    {
+      "tool": "get_state",
+      "args": { "clips": true },
+      "expect": { "tracks": { "len": 6 }, "tracks.4.name": { "contains": "gitarre" } },
+      "save": { "guitar": "tracks.4.id" },
+      "note": "Schlagzeug, E-Bass und zwei Rhythmusgitarren zu den beiden Spuren des leeren Projekts"
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "track.follow/${guitar}" } },
+      "expect": { "windows": { "len": 2 } }
+    },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "jamtrack.option/poly", "window": 1 },
+      "expect": { "windows.0.controls.0.text": { "contains": "Insane" } },
+      "note": "„Stil ändern“ zeigt die Stufe des Songs"
+    },
+    {
+      "tool": "set_value",
+      "args": { "target": { "anchor": "jamtrack.option/poly" }, "value": "Leicht" }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.option/rollIdea" } }
+    },
+    {
+      "tool": "click",
+      "args": { "target": { "anchor": "jamtrack.generate" } }
+    },
+    {
+      "tool": "wait_for",
+      "args": { "window": "JamFoundry", "timeout_ms": 8000 }
+    },
+    {
+      "tool": "query",
+      "args": { "id": "band.sound" },
+      "expect": { "value": { "ne": "${sound}" } },
+      "note": "die neue Idee gilt für die ganze Band"
+    },
+    { "screenshot": "band" }
+  ]
+}

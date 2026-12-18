@@ -165,9 +165,18 @@ struct AccompanimentStyle
     int colour = 1;  // 0 as written, 1 subtle (add9), 2 rich (7, 9, 11, 13)
     int rhythm = 1;  // shimmer: 0 quarters, 1 eighths, 2 sixteenths; rock guitar and organ: 0 as in a verse, 1 by song part, 2 as in a chorus
     int take = 0;    // rock guitar: doubled tracks play different takes (timing and dynamics differ)
-    int riff = 0;    // rock guitar: the rhythm it plays (accompaniment::riffNames)
+    int riff = 0;    // rock guitar and bass: the rhythm (accompaniment::riffNames); accompaniment::composedRiff: the song's idea (JamIdea)
     [[nodiscard]] bool isRock() const noexcept { return layer == Layer::guitar || layer == Layer::rockBass || layer == Layer::organ; }
     bool operator==(const AccompanimentStyle&) const = default;
+};
+
+/** The idea a composed band plays (composer::compose): which riff - every seed is another one -
+    and how much it plays against the bar (0 not at all ... 4 insane, composer::polyNames). */
+struct JamIdea
+{
+    int seed = 0;
+    int poly = 0;
+    bool operator==(const JamIdea&) const = default;
 };
 
 /** A track generated from the chords. While linked, its clips follow every
@@ -316,6 +325,8 @@ struct ArrangementState
     std::vector<ChordSymbol> chords;
     /** The sections of the chord progression editor (kept to edit them again). */
     std::vector<ChordSection> chordSections;
+    /** What the composed tracks of the jam track play (AccompanimentStyle::riff, DrumFollow::genre). */
+    JamIdea idea;
     /** Export range; empty (end <= start) means the whole song. */
     juce::int64 exportStart = 0;
     juce::int64 exportEnd = 0;

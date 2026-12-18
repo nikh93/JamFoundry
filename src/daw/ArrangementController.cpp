@@ -1198,25 +1198,40 @@ void ArrangementController::setDrumHumanise(const juce::Uuid& trackId, bool on)
     });
 }
 
-void ArrangementController::setAccompanimentStyle(const juce::Uuid& trackId, const AccompanimentStyle& style)
+void ArrangementController::setAccompanimentStyle(const juce::Uuid& trackId, const AccompanimentStyle& style, std::optional<JamIdea> idea)
 {
     perform(text("Begleitung ändern"), [&](ArrangementState& state)
     {
+        // Another idea: every linked track that plays it follows (accompaniment::update).
+        if (idea)
+            state.idea = *idea;
         for (auto& track : state.tracks)
         {
             if (! track.accompaniment)
                 continue;
-            const auto doubled = style.layer == AccompanimentStyle::Layer::guitar && track.accompaniment->linked
-                              && track.accompaniment->style.layer == AccompanimentStyle::Layer::guitar;
-            if (track.id != trackId && ! doubled)
+            const auto ofGuitar = style.layer == AccompanimentStyle::Layer::guitar && track.accompaniment->linked;
+            const auto doubled = ofGuitar && track.accompaniment->style.layer == AccompanimentStyle::Layer::guitar;
+            // The bass plays the riff of the guitars: with a composed riff the same notes, else with the kick drum.
+            const auto bass = ofGuitar && track.accompaniment->style.layer == AccompanimentStyle::Layer::rockBass;
+            if (track.id != trackId && ! doubled && ! bass)
                 continue;
             auto applied = style;
-            if (track.id != trackId)
+            if (track.id != trackId && bass)
+            {
+                applied = track.accompaniment->style;
+                applied.riff = style.riff;
+            }
+            else if (track.id != trackId)
                 applied.take = track.accompaniment->style.take;
             track.accompaniment->style = applied;
             accompaniment::regenerate(state, track);
         }
     });
+}
+
+void ArrangementController::setJamIdea(const JamIdea& idea)
+{
+    perform(text("Song-Idee ändern"), [&](ArrangementState& state) { state.idea = idea; });
 }
 
 void ArrangementController::relinkAccompaniment(const juce::Uuid& trackId)

@@ -894,6 +894,11 @@ juce::ValueTree toValueTree(const ArrangementState& state, const juce::File& pro
     root.setProperty("sampleRate", state.sampleRate, nullptr);
     root.setProperty("bpm", state.bpm, nullptr);
     root.setProperty("tempoSet", state.tempoSet, nullptr);
+    if (state.idea != JamIdea {})
+    {
+        root.setProperty("ideaSeed", state.idea.seed, nullptr);
+        root.setProperty("ideaPoly", state.idea.poly, nullptr);
+    }
     root.setProperty("beatsPerBar", state.beatsPerBar, nullptr);
     root.setProperty("beatUnit", state.beatUnit, nullptr);
     root.setProperty("loopEnabled", state.loopEnabled, nullptr);
@@ -1079,6 +1084,7 @@ ArrangementState fromValueTree(const juce::ValueTree& root, const juce::File& pr
     state.beatsPerBar = juce::jlimit(1, 16, static_cast<int>(root.getProperty("beatsPerBar", 4)));
     state.beatUnit = juce::jlimit(1, 16, static_cast<int>(root.getProperty("beatUnit", 4)));
     state.tempoSet = root.getProperty("tempoSet", false);
+    state.idea = { static_cast<int>(root.getProperty("ideaSeed", 0)), juce::jlimit(0, 4, static_cast<int>(root.getProperty("ideaPoly", 0))) };
     state.loopEnabled = root.getProperty("loopEnabled", false);
     state.loopStart = static_cast<juce::int64>(root.getProperty("loopStart", 0));
     state.loopEnd = static_cast<juce::int64>(root.getProperty("loopEnd", 0));
@@ -1141,7 +1147,7 @@ ArrangementState fromValueTree(const juce::ValueTree& root, const juce::File& pr
                 accompaniment.style.colour = juce::jlimit(0, 2, static_cast<int>(tree.getProperty("colour", 1)));
                 accompaniment.style.rhythm = juce::jlimit(0, 2, static_cast<int>(tree.getProperty("rhythm", 1)));
                 accompaniment.style.take = juce::jlimit(0, 7, static_cast<int>(tree.getProperty("take", 0)));
-                accompaniment.style.riff = juce::jlimit(0, 4, static_cast<int>(tree.getProperty("riff", 0)));
+                accompaniment.style.riff = juce::jlimit(0, 5, static_cast<int>(tree.getProperty("riff", 0)));
                 accompaniment.linked = tree.getProperty("linked", true);
                 accompaniment.signature = tree.getProperty("signature").toString();
                 track.accompaniment = accompaniment;

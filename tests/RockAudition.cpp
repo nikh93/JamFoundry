@@ -1,12 +1,16 @@
 // Offline audition of the rock accompaniment: writes what the arrangement
 // would play for a small song - two guitar takes through their amp models and
 // cabinets, the bass, the drums - as stems and as a mix, to judge by ear.
-// Usage: RockAudition <resources directory> <output directory> [bpm] [riff] [organ preset, or - for none] [organ trial: soft/full/percussion/vibrato/drive/transpose]
+// Usage: RockAudition <resources directory> <output directory> [bpm] [riff] [organ preset, or - for none] [organ trial: soft/full/percussion/vibrato/drive/transpose, or -]
+//                     [song: arc|build|wave|none/bars, or -] [seed of the idea] [poly 0 ... 4]
+// Riff 5 is the composed band (Composer.h): guitars, bass and drums play the idea of the seed.
+// With "-" as output directory only the score is printed.
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_dsp/juce_dsp.h>
 
 #include "NAM/get_dsp.h"
 #include "daw/Accompaniment.h"
+#include "daw/Composer.h"
 #include "daw/DrumStyles.h"
 #include "daw/GuitarSampler.h"
 #include "daw/Harmony.h"
@@ -16,6 +20,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <map>
 
 namespace
 {
@@ -110,8 +115,10 @@ int main(int argc, char** argv)
     {
         if (argc < 3)
             throw std::runtime_error("usage: RockAudition <resources directory> <output directory> [bpm] [riff] [organ preset | -]");
-        const juce::File resources(juce::String::fromUTF8(argv[1])), out(juce::String::fromUTF8(argv[2]));
-        out.createDirectory();
+        const auto scoreOnly = juce::String(argv[2]) == "-";
+        const juce::File resources(juce::String::fromUTF8(argv[1])), out(scoreOnly ? juce::File::getCurrentWorkingDirectory().getChildFile("-") : juce::File(juce::String::fromUTF8(argv[2])));
+        if (! scoreOnly)
+            out.createDirectory();
 
         ArrangementState state;
         state.sampleRate = rate;
@@ -121,7 +128,7 @@ int main(int argc, char** argv)
             { "Strophe 2", { "E5", "G5", "A5", "C5" } }, { "Refrain 2", { "C", "G", "D", "D", "E5" } } };
         int bar = 0;
         // A seventh argument rolls a song instead: "arc", "build", "wave" or "none" (the dynamics), then "/" and the bars.
-        if (argc > 7)
+        if (argc > 7 && juce::String(argv[7]) != "-")
         {
             const auto wanted = juce::StringArray::fromTokens(juce::String(argv[7]), "/", "");
             const auto shape = wanted[0] == "build" ? harmony::Dynamics::build : wanted[0] == "wave" ? harmony::Dynamics::wave
@@ -146,8 +153,13 @@ int main(int argc, char** argv)
         }
         const auto length = static_cast<juce::int64>(std::llround(bar * TimeGrid::of(state).samplesPerBar() + rate));
 
+        const auto riff = argc > 4 ? juce::String(argv[4]).getIntValue() : 3;
+        const auto composed = riff == accompaniment::composedRiff;
+        state.idea = { argc > 8 ? juce::String(argv[8]).getIntValue() : 1, argc > 9 ? juce::String(argv[9]).getIntValue() : 0 };
+        if (composed)
+            std::cout << "idea " << state.idea.seed << ": " << composer::describe(state.idea) << '\n';
         // The drums first: bass and guitar play with them.
-        const auto drumId = accompaniment::addRockDrums(state);
+        const auto drumId = composed ? accompaniment::addDrums(state, composer::drumStyle()) : accompaniment::addRockDrums(state);
         if (const auto* made = state.findTrack(drumId))
             for (const auto& section : made->drumSections)
                 std::cout << "drums " << section.name << "  bars " << section.firstBar + 1 << "-" << section.firstBar + section.bars << "  " << section.groove
@@ -158,7 +170,7 @@ int main(int argc, char** argv)
             AccompanimentStyle style;
             style.layer = kind;
             style.take = take;
-            style.riff = argc > 4 ? juce::String(argv[4]).getIntValue() : 3;
+            style.riff = riff;
             track.accompaniment = Accompaniment { style, true, {} };
             accompaniment::regenerate(state, track);
             return track;
@@ -195,10 +207,52 @@ int main(int argc, char** argv)
                 return text;
             };
             const auto mask = [](juce::uint64 hits) { std::string text(16, '.'); for (int step = 0; step < 16; ++step) if ((hits >> step) & 1u) text[static_cast<size_t>(step)] = 'o'; return text; };
+            // The composed band: what each bar is and how its phrase ends, every drum lane, and the notes by name.
+            if (composed && form.plan != nullptr)
+            {
+                static const char* kinds[] { "rest", "whisper", "quiet", "verse", "loud", "chorus", "pre", "bridge", "ending" };
+                static const char* tails[] { "", "fill", "run", "stop", "push", "build", "hemiola", "triplets", "quintuplets", "five" };
+                static const char* names[] { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+                const auto drumBars = composer::drums(*form.plan, form, 0);
+                const auto pitches = [&](const Track& track, int inBar)
+                {
+                    std::string text;
+                    const auto offset = static_cast<double>(track.clips.front().start) / TimeGrid::of(state).samplesPerQuarter();
+                    std::map<int, int> lowest;
+                    for (const auto& note : *track.clips.front().notes)
+                        if (const auto step = static_cast<int>(std::floor((note.start + offset) * 4.0 + 0.3)) - inBar * 16; step >= 0 && step < 16)
+                            lowest[step] = lowest.count(step) != 0 ? std::min(lowest[step], note.pitch) : note.pitch;
+                    for (const auto& [step, pitch] : lowest)
+                        text += std::string(names[pitch % 12]) + std::to_string(pitch / 12 - 1) + " ";
+                    return text;
+                };
+                const auto lane = [&](int inBar, int index)
+                {
+                    std::string text(16, '.');
+                    for (int step = 0; step < 16; ++step)
+                        if (const auto hit = drumBars[static_cast<size_t>(inBar - form.firstBar)][static_cast<size_t>(index)][static_cast<size_t>(step)]; hit > 0)
+                            text[static_cast<size_t>(step)] = hit >= 100 ? 'X' : hit >= 60 ? 'x' : 'o';
+                    return text;
+                };
+                for (int inBar = 0; inBar < bar; ++inBar)
+                {
+                    const auto* planned = form.plan->at(inBar);
+                    if (planned == nullptr)
+                        continue;
+                    std::cout << "bar " << std::setw(2) << inBar + 1 << " " << std::left << std::setw(8) << kinds[static_cast<int>(planned->kind)] << std::setw(11)
+                              << tails[static_cast<int>(planned->tail)] << std::right << " guitar " << line(guitarTrack, inBar, true) << "  bass " << line(bassTrack, inBar, false)
+                              << "  kick " << lane(inBar, 0) << " snare " << lane(inBar, 1) << " hat " << lane(inBar, 4) << " open " << lane(inBar, 6)
+                              << " toms " << lane(inBar, 7) << "/" << lane(inBar, 8) << "/" << lane(inBar, 9) << " crash " << lane(inBar, 10) << " ride " << lane(inBar, 11) << '\n'
+                              << "                           " << pitches(guitarTrack, inBar) << " | " << pitches(bassTrack, inBar) << '\n';
+                }
+            }
+            else
             for (int inBar = 0; inBar < bar; ++inBar)
                 std::cout << "bar " << (inBar + 1 < 10 ? " " : "") << inBar + 1 << "  kick " << mask(form.kick(inBar)) << "  snare " << mask(form.snare(inBar))
                           << "  bass " << line(bassTrack, inBar, false) << "  guitar " << line(guitarTrack, inBar, true) << "  organ " << organLine(inBar) << '\n';
         }
+        if (scoreOnly)
+            return 0;
         juce::String error;
         const auto guitars = resources.getChildFile("guitars"), defaults = resources.getChildFile("defaults");
         const auto sampler = [&](const juce::String& bank, int take)
@@ -234,7 +288,7 @@ int main(int argc, char** argv)
                 organ = stem;
         }
         // An experiment: "soft/full/percussion/vibrato/drive/transpose", written as orgel-versuch.wav and used in the mix.
-        if (argc > 6)
+        if (argc > 6 && juce::String(argv[6]) != "-")
         {
             const auto parts = juce::StringArray::fromTokens(juce::String(argv[6]), "/", "");
             Organ::Settings own;

@@ -14,7 +14,7 @@
     "catalog": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 7
+      "maximum": 8
     },
     "author": {
       "type": "object",
@@ -2631,7 +2631,10 @@
                 "range",
                 "colours",
                 "swell",
-                "rhythm"
+                "rhythm",
+                "poly",
+                "idea",
+                "rollIdea"
               ],
               "description": "Welche Einstellung."
             }
