@@ -387,3 +387,13 @@ Phase 95 abgeschlossen – Arrangeur: Einstiege, eigene Stimmen der zweiten Gita
 - Die Hörproben-Ausgabe kennt jetzt Grundton und „Platz für dich“ (Beispiele in A äolisch).
 - Geprüft unter Linux: Build, alle Unit-Tests (neu: Arrangeur), alle E2E-Szenarien, Katalog-Anker und die Tutorials mit Jam-Track, Partituren der Einstiege und der drei Stufen.
 - Nicht geprüft: der Klang nach Gehör (Hörproben liegen bei), Windows und macOS (laufen über die CI).
+
+Phase 96 abgeschlossen – Schlagzeuger-Modell: fünf Spielertypen statt fester Grooves
+- Am Schlagzeug „Zum Riff“ sitzt jetzt ein Spieler mit Gewohnheiten: der Solide, der Treibende, der Verspielte, der Wuchtige oder der Feine. Die Zeile „Schlagzeug“ im Jam-Track-Fenster nennt ihn, „Andere Variante würfeln“ setzt den nächsten ans Set.
+- Die Spieler unterscheiden sich hörbar: HiHat (Achtel, Viertel, betontes „und“, Sechzehntel mit einer Hand), Menge der Ghost Notes, Auftakte auf der Bassdrum, Becken im Refrain und die Art der Fills.
+- Ghost Notes stehen dort, wo die Hand Zeit hat (um den Backbeat, in den Lücken des Riffs), und bleiben je zwei Takte gleich. Die HiHat öffnet sich bei manchen Spielern auf Riff-Akzenten.
+- Fills kommen nicht mehr aus einer festen Liste: Jeder entsteht für seinen Takt, spielt mit, was die Band dort spielt, und füllt die Lücken – als Tom-Lauf, Snare-Wirbel, linear mit der Bassdrum oder schwer in Achteln.
+- Alles bleibt spielbar: nie mehr als zwei Hände gleichzeitig, keine offene und geschlossene HiHat zugleich.
+- Grenzen: nur im Stil „Zum Riff“. Mikrotiming je Spieler gibt es nicht; „Menschlich“ gilt wie bisher für die ganze Spur. Bestehende Songs mit „Zum Riff“ klingen nach dem nächsten Neuerzeugen anders.
+- Geprüft unter Linux: Build, alle Unit-Tests (neu: Schlagzeuger), alle E2E-Szenarien, Partituren der fünf Spieler.
+- Nicht geprüft: der Klang nach Gehör (Hörproben liegen bei), Windows und macOS (laufen über die CI).

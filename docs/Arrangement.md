@@ -421,6 +421,17 @@ Stil **Rock** im selben Dialog baut aus den Akkorden eine Band. Ein Verstärker-
 
     Phrasenenden (Fills, Läufe, Stopps) spielt die Band in jeder Wahl gemeinsam.
   - **Schlagzeug *Zum Riff*:** Die Bassdrum schlägt auf den Akzenten des Riffs, die Snare hält den Backbeat. Fills, Stopps und Crashs folgen den Phrasenenden des Riffs. Jede Phrase von bis zu vier Takten ist ein eigenes Pattern (*Riff A*, *Riff B* …) im Drum-Arrangement.
+  - **Der Schlagzeuger:** Am Set sitzt einer von fünf Spielertypen; die Zeile *Schlagzeug* im Dialog nennt ihn. **Andere Variante würfeln** setzt den nächsten ans Set, das Riff bleibt.
+
+    | Spieler | Wie er spielt |
+    |---|---|
+    | **der Solide** | HiHat in Achteln auf dem Schlag, wenige Ghost Notes, Fills die Toms hinunter |
+    | **der Treibende** | HiHat mit Betonung auf dem „und“, öffnet sie auf Riff-Akzenten, Snare-Wirbel in die Toms, Refrain auf offener HiHat |
+    | **der Verspielte** | Sechzehntel-HiHat mit einer Hand, viele Ghost Notes und Auftakte auf der Bassdrum, lineare Fills (Hände und Fuß wechseln sich ab) |
+    | **der Wuchtige** | breite Viertel auf der HiHat, schwere Tom-Fills in Achteln, im lauten Refrain Crash auf jeder Zählzeit |
+    | **der Feine** | Ghost Notes, offene HiHat zu den Akzenten, Fills als Snare-Wirbel mit Akzenten, im Refrain die Ride-Glocke auf dem Schlag |
+
+    Gemeinsam ist allen: Ghost Notes stehen dort, wo die Hand Zeit hat (vor und nach dem Backbeat, in den Lücken des Riffs) und bleiben je zwei Takte gleich, damit ein Groove entsteht. Der Antworttakt bekommt je nach Spieler einen Auftakt auf der Bassdrum. In der zweiten Hälfte eines Teils spielt die Hand etwas fester. Fills entstehen für den jeweiligen Takt: Sie spielen mit, was die Band dort spielt, und füllen die Lücken. Alles bleibt mit zwei Händen und zwei Füßen spielbar.
   - **Polyrhythmik** (fünf Stufen, unter *Rhythmusgitarren → Anpassen*): wie weit das Riff gegen den Takt läuft. Das Schlagzeug hält dabei den 4/4-Puls, das Riff verschiebt sich dagegen und trifft die Eins erst nach mehreren Takten wieder.
 
     | Stufe | Was passiert |

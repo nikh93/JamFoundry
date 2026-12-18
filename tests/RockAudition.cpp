@@ -153,13 +153,14 @@ int main(int argc, char** argv)
         }
         const auto length = static_cast<juce::int64>(std::llround(bar * TimeGrid::of(state).samplesPerBar() + rate));
 
+        const auto drumVariant = argc > 11 ? juce::String(argv[11]).getIntValue() : 0; // another drummer
         const auto riff = argc > 4 ? juce::String(argv[4]).getIntValue() : 3;
         const auto composed = riff == accompaniment::composedRiff;
         state.idea = { argc > 8 ? juce::String(argv[8]).getIntValue() : 1, argc > 9 ? juce::String(argv[9]).getIntValue() : 0, argc > 10 ? juce::String(argv[10]).getIntValue() : 0 };
         if (composed)
-            std::cout << "idea " << state.idea.seed << ": " << composer::describe(state.idea) << '\n';
+            std::cout << "idea " << state.idea.seed << ": " << composer::describe(state.idea) << " - drums: " << composer::drummerName(state.idea, drumVariant) << '\n';
         // The drums first: bass and guitar play with them.
-        const auto drumId = composed ? accompaniment::addDrums(state, composer::drumStyle()) : accompaniment::addRockDrums(state);
+        const auto drumId = composed ? accompaniment::addDrums(state, composer::drumStyle(), {}, drumVariant) : accompaniment::addRockDrums(state);
         if (const auto* made = state.findTrack(drumId))
             for (const auto& section : made->drumSections)
                 std::cout << "drums " << section.name << "  bars " << section.firstBar + 1 << "-" << section.firstBar + section.bars << "  " << section.groove
@@ -213,7 +214,7 @@ int main(int argc, char** argv)
                 static const char* kinds[] { "rest", "whisper", "quiet", "verse", "loud", "chorus", "pre", "bridge", "ending" };
                 static const char* tails[] { "", "fill", "run", "stop", "push", "build", "hemiola", "triplets", "quintuplets", "five" };
                 static const char* names[] { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-                const auto drumBars = composer::drums(*form.plan, form, 0);
+                const auto drumBars = composer::drums(*form.plan, form, drumVariant);
                 const auto pitches = [&](const Track& track, int inBar)
                 {
                     std::string text;

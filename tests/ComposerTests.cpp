@@ -387,6 +387,78 @@ public:
             expect(loaded.idea == JamIdea { 4, 0, 2 });
         }
 
+        beginTest("The drummer: five players, grooves that are playable, fills made for the bar");
+        {
+            // Every variant is the next player at the kit; five variants are five players and five different drum tracks.
+            std::set<juce::String> names, tracks;
+            const auto withVariant = [](int variant, int seed = 3)
+            {
+                auto state = band({ seed, 0 });
+                for (const auto& track : state.tracks)
+                    if (track.drums)
+                    {
+                        accompaniment::addDrums(state, composer::drumStyle(), track.id, variant);
+                        break;
+                    }
+                return state;
+            };
+            for (int variant = 0; variant < 5; ++variant)
+            {
+                names.insert(composer::drummerName({ 3, 0 }, variant));
+                const auto state = withVariant(variant);
+                tracks.insert(hitsOf(state));
+                expect(hitsOf(withVariant(variant)) == hitsOf(state)); // the same every time
+            }
+            expectEquals(static_cast<int>(names.size()), 5);
+            expectEquals(static_cast<int>(tracks.size()), 5);
+            expectEquals(composer::drummerName({ 3, 0 }, 5), composer::drummerName({ 3, 0 }, 0));
+
+            // Whoever plays: never more than two hands at once, never an open and a closed hi-hat together.
+            auto fills = 0;
+            std::set<juce::String> fillShapes;
+            for (int seed = 1; seed <= 5; ++seed)
+                for (int variant = 0; variant < 5; ++variant)
+                {
+                    const auto state = band({ seed, seed % 5 });
+                    const auto form = accompaniment::songForm(state);
+                    expect(form.plan != nullptr);
+                    if (form.plan == nullptr)
+                        continue;
+                    const auto bars = composer::drums(*form.plan, form, variant);
+                    expectEquals(bars.size(), form.plan->bars.size());
+                    for (size_t index = 0; index < bars.size(); ++index)
+                    {
+                        const auto& lanes = bars[index];
+                        for (size_t step = 0; step < 16; ++step)
+                        {
+                            auto hands = 0;
+                            for (const auto lane : { 1, 2, 3, 4, 6, 7, 8, 9, 10, 11 })
+                                hands += lanes[static_cast<size_t>(lane)][step] > 0 ? 1 : 0;
+                            expectLessOrEqual(hands, 2);
+                            expect(! (lanes[4][step] > 0 && lanes[6][step] > 0));
+                        }
+                        const auto& bar = form.plan->bars[index];
+                        if (bar.tail == composer::Tail::fill || bar.tail == composer::Tail::run)
+                        {
+                            ++fills;
+                            juce::String shape;
+                            auto strokes = 0;
+                            for (size_t step = 8; step < 16; ++step)
+                                for (const auto lane : { 0, 1, 7, 8, 9 })
+                                    if (lanes[static_cast<size_t>(lane)][step] > 0)
+                                    {
+                                        shape << static_cast<int>(step) << ':' << lane << ' ';
+                                        strokes += step >= 12 ? 1 : 0;
+                                    }
+                            expectGreaterOrEqual(strokes, 2); // the last beat is never empty
+                            fillShapes.insert(shape);
+                        }
+                    }
+                }
+            expectGreaterThan(fills, 20);
+            expectGreaterThan(static_cast<int>(fillShapes.size()), fills / 3); // made for the bar, not taken from a list of eight
+        }
+
         beginTest("Other metres and quiet songs: the composed band falls back and steps back");
         {
             // 3/4: no composed riff, the band still plays.

@@ -33,6 +33,8 @@ constexpr int maxSolo = 2;
 [[nodiscard]] juce::StringArray soloNames();
 /** DrumFollow::genre of drums that play the idea (not a style of grooves::genres). */
 [[nodiscard]] juce::String drumStyle();
+/** Who sits at the drums of the style drumStyle(): one of five players, by the idea and the variant ("der Treibende"). */
+[[nodiscard]] juce::String drummerName(const JamIdea&, int variant);
 /** The idea in a few words: "Pedal-Riff · 7/16 gegen 4/4 über 4 Takte". */
 [[nodiscard]] juce::String describe(const JamIdea&);
 

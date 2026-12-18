@@ -432,7 +432,7 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
     rows[drums]->addOption(text("Groove"), genre);
     drumRoll.setButtonText(text("Andere Variante würfeln"));
     drumRoll.setName(text("Andere Variante würfeln"));
-    drumRoll.setTooltip(text("Andere Grooves und Fills desselben Stils. Die gewählte Variante bleibt, wenn das Schlagzeug später den Songteilen folgt. "
+    drumRoll.setTooltip(text("Im Stil „Zum Riff“ setzt sich ein anderer Schlagzeuger ans Set (fünf Spielertypen). Sonst: andere Grooves und Fills desselben Stils. Die gewählte Variante bleibt, wenn das Schlagzeug später den Songteilen folgt. "
                              "In den Stilen „Zum Riff“ und Rock bestimmen Riff und Songteile den Groove; dort ändern sich vor allem die Fills."));
     drumRoll.onClick = [this] { ++drumVariant; refresh(); };
     rows[drums]->addOption({}, drumRoll);
@@ -753,7 +753,7 @@ void JamTrackPanel::refresh()
     scaleTip.setText(daw::harmony::pentatonicTip(rolled.key), juce::dontSendNotification);
     const auto variantWords = drumVariant > 0 ? dot() + text("Variante ") + juce::String(drumVariant + 1) : juce::String();
     const auto drumsCompose = genre.getText() == daw::composer::drumStyle();
-    const auto grooveWords = drumsCompose ? text("spielt das Riff mit, Fills zu seinen Phrasenenden") : genre.getText() + text("-Grooves, folgen Songteilen und Dynamik");
+    const auto grooveWords = drumsCompose ? text("spielt das Riff mit") + dot() + text("am Schlagzeug: ") + daw::composer::drummerName(idea, drumVariant) : genre.getText() + text("-Grooves, folgen Songteilen und Dynamik");
     rows[drums]->setSummary(exists[drums] && on(drums) ? text("spielt die vorhandene Drum-Spur neu ein") + dot() + grooveWords + variantWords
                                                        : again(drums, grooveWords + variantWords), on(drums));
     const auto composes = riff.getSelectedItemIndex() == daw::accompaniment::composedRiff;
