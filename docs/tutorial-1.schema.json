@@ -2634,7 +2634,8 @@
                 "rhythm",
                 "poly",
                 "idea",
-                "rollIdea"
+                "rollIdea",
+                "solo"
               ],
               "description": "Welche Einstellung."
             }

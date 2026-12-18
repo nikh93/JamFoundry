@@ -180,9 +180,9 @@ Catalog::Catalog()
     add("jamtrack.cancel", "Fenster Jam-Track", text("Knopf „Abbrechen“."), toJamTrack);
     add("jamtrack.option", "Fenster Jam-Track", text("Eine Einstellung eines Blocks (sichtbar, wenn seine Optionen offen sind, auch in „Stil ändern“ einer erzeugten Spur). "
                                                       "Einträge einer Auswahl: menu.entry."), toJamTrack,
-        // "poly", "idea" and "rollIdea" (the composed riff: its polyrhythm, what it grows from, another one) since revision 8.
+        // "poly", "idea", "rollIdea" and "solo" (the composed riff: its polyrhythm, what it grows from, another one, room for the player) since revision 8.
         { choiceKey("option", { "tonic", "scale", "length", "dynamics", "rollChords", "groove", "rollDrums", "playing", "riff",
-                                "registration", "range", "colours", "swell", "rhythm", "poly", "idea", "rollIdea" }, text("Welche Einstellung.")) });
+                                "registration", "range", "colours", "swell", "rhythm", "poly", "idea", "rollIdea", "solo" }, text("Welche Einstellung.")) });
     anchorSpecs.back().shownWhen = text("die Optionen des Blocks offen sind (Klick auf die Plakette AKKORDE/SONGTEILE einer erzeugten Spur, oder „…“ eines Blocks)");
 
     const std::vector<juce::String> toAddTrackMenu { "view:arrangement", "menu:addTrack" },
@@ -885,7 +885,7 @@ void Catalog::addArrangementRevision3()
                       all << track.drumFollow->genre << ',' << track.drumFollow->variant << ';';
               }
               if (c.arrangement().idea != daw::JamIdea {})
-                  all << c.arrangement().idea.seed << ',' << c.arrangement().idea.poly << ';'; // the composed riff's idea
+                  all << c.arrangement().idea.seed << ',' << c.arrangement().idea.poly << ',' << c.arrangement().idea.solo << ';'; // the composed riff's idea
               return juce::var(fingerprint(all));
           });
     query("clips.count", ValueType::number, text("Anzahl der Clips im Projekt (audio: Aufnahmen und Importe, midi: MIDI-Clips, drum: Pattern-Clips)."),

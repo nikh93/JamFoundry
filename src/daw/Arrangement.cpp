@@ -898,6 +898,7 @@ juce::ValueTree toValueTree(const ArrangementState& state, const juce::File& pro
     {
         root.setProperty("ideaSeed", state.idea.seed, nullptr);
         root.setProperty("ideaPoly", state.idea.poly, nullptr);
+        root.setProperty("ideaSolo", state.idea.solo, nullptr);
     }
     root.setProperty("beatsPerBar", state.beatsPerBar, nullptr);
     root.setProperty("beatUnit", state.beatUnit, nullptr);
@@ -1084,7 +1085,8 @@ ArrangementState fromValueTree(const juce::ValueTree& root, const juce::File& pr
     state.beatsPerBar = juce::jlimit(1, 16, static_cast<int>(root.getProperty("beatsPerBar", 4)));
     state.beatUnit = juce::jlimit(1, 16, static_cast<int>(root.getProperty("beatUnit", 4)));
     state.tempoSet = root.getProperty("tempoSet", false);
-    state.idea = { static_cast<int>(root.getProperty("ideaSeed", 0)), juce::jlimit(0, 4, static_cast<int>(root.getProperty("ideaPoly", 0))) };
+    state.idea = { static_cast<int>(root.getProperty("ideaSeed", 0)), juce::jlimit(0, 4, static_cast<int>(root.getProperty("ideaPoly", 0))),
+                   juce::jlimit(0, 2, static_cast<int>(root.getProperty("ideaSolo", 0))) };
     state.loopEnabled = root.getProperty("loopEnabled", false);
     state.loopStart = static_cast<juce::int64>(root.getProperty("loopStart", 0));
     state.loopEnd = static_cast<juce::int64>(root.getProperty("loopEnd", 0));

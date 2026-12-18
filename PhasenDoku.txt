@@ -377,3 +377,13 @@ Phase 94 abgeschlossen – Komponiertes Riff: eine Song-Idee für die ganze Band
 - Nebenbei behoben: Die Zeile unten im Dialog zählte ein neues Schlagzeug als „Drum-Spur neu“ statt als neue Spur.
 - Geprüft unter Linux: Build, alle Unit-Tests (neu: Komponist), alle E2E-Szenarien (neu: composer), die Tutorials mit Jam-Track und alle Katalog-Anker, Partituren aller fünf Stufen, Pegel der gerenderten Hörproben.
 - Nicht geprüft: der Klang nach Gehör (Hörproben liegen bei), Windows und macOS (laufen über die CI).
+
+Phase 95 abgeschlossen – Arrangeur: Einstiege, eigene Stimmen der zweiten Gitarre, Platz zum Solieren
+- Die komponierte Band spielt nicht mehr durchgehend alles: Beginnt der Song mit dem Riff, steigt sie nach und nach ein (eine Gitarre allein, Rhythmusgruppe zuerst oder Gitarre über Becken) und kommt mit einem Auftakt zusammen.
+- Die zweite Gitarre ist keine reine Dopplung mehr: Sie setzt in der ersten Strophe später ein oder lässt Akkorde liegen und spielt in späteren Strophen die Riff-Akzente als Oktaven; manche späte Strophe beginnt ohne Bass.
+- Neu unter Rhythmusgitarren → Anpassen: „Platz für dich“ mit Volle Band, Frage und Antwort (jeder zweite Takt in Strophe und Bridge gehört dir, Bass und Schlagzeug laufen weiter) und Bühne frei (nur Akzente und liegende Akkorde zum Solieren). Die Zeile „Song-Idee“ nennt die Wahl.
+- Die Wahl gehört zur Song-Idee, wird gespeichert und gilt für alle verknüpften Spuren; Phrasenenden spielt die Band immer gemeinsam.
+- Grenzen: nur beim Riff „Komponiert“ im 4/4-Takt. Refrain und Pre-Chorus bleiben bei „Frage und Antwort“ voll. Die Band hört nicht zu, sie lässt den Platz nach Plan.
+- Die Hörproben-Ausgabe kennt jetzt Grundton und „Platz für dich“ (Beispiele in A äolisch).
+- Geprüft unter Linux: Build, alle Unit-Tests (neu: Arrangeur), alle E2E-Szenarien, Katalog-Anker und die Tutorials mit Jam-Track, Partituren der Einstiege und der drei Stufen.
+- Nicht geprüft: der Klang nach Gehör (Hörproben liegen bei), Windows und macOS (laufen über die CI).

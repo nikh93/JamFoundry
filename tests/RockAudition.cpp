@@ -134,7 +134,7 @@ int main(int argc, char** argv)
             const auto shape = wanted[0] == "build" ? harmony::Dynamics::build : wanted[0] == "wave" ? harmony::Dynamics::wave
                              : wanted[0] == "none" ? harmony::Dynamics::none : harmony::Dynamics::arc;
             juce::Random random(11);
-            const auto song = harmony::autoFill(0, std::max(8, wanted[1].getIntValue()), random, harmony::AutoOptions { 4, harmony::Mode::aeolian, shape });
+            const auto song = harmony::autoFill(0, std::max(8, wanted[1].getIntValue()), random, harmony::AutoOptions { wanted.size() > 2 ? wanted[2].getIntValue() : 4, harmony::Mode::aeolian, shape });
             state.chordSections = song.sections;
             for (const auto& section : song.sections)
             {
@@ -155,7 +155,7 @@ int main(int argc, char** argv)
 
         const auto riff = argc > 4 ? juce::String(argv[4]).getIntValue() : 3;
         const auto composed = riff == accompaniment::composedRiff;
-        state.idea = { argc > 8 ? juce::String(argv[8]).getIntValue() : 1, argc > 9 ? juce::String(argv[9]).getIntValue() : 0 };
+        state.idea = { argc > 8 ? juce::String(argv[8]).getIntValue() : 1, argc > 9 ? juce::String(argv[9]).getIntValue() : 0, argc > 10 ? juce::String(argv[10]).getIntValue() : 0 };
         if (composed)
             std::cout << "idea " << state.idea.seed << ": " << composer::describe(state.idea) << '\n';
         // The drums first: bass and guitar play with them.
@@ -240,8 +240,8 @@ int main(int argc, char** argv)
                     if (planned == nullptr)
                         continue;
                     std::cout << "bar " << std::setw(2) << inBar + 1 << " " << std::left << std::setw(8) << kinds[static_cast<int>(planned->kind)] << std::setw(11)
-                              << tails[static_cast<int>(planned->tail)] << std::right << " guitar " << line(guitarTrack, inBar, true) << "  bass " << line(bassTrack, inBar, false)
-                              << "  kick " << lane(inBar, 0) << " snare " << lane(inBar, 1) << " hat " << lane(inBar, 4) << " open " << lane(inBar, 6)
+                              << tails[static_cast<int>(planned->tail)] << std::right << " guitar " << line(guitarTrack, inBar, true) << " second " << line(layer(AccompanimentStyle::Layer::guitar, 1), inBar, true)
+                              << "  bass " << line(bassTrack, inBar, false) << "  kick " << lane(inBar, 0) << " snare " << lane(inBar, 1) << " hat " << lane(inBar, 4) << " open " << lane(inBar, 6)
                               << " toms " << lane(inBar, 7) << "/" << lane(inBar, 8) << "/" << lane(inBar, 9) << " crash " << lane(inBar, 10) << " ride " << lane(inBar, 11) << '\n'
                               << "                           " << pitches(guitarTrack, inBar) << " | " << pitches(bassTrack, inBar) << '\n';
                 }

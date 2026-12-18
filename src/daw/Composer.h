@@ -28,6 +28,9 @@ namespace daw::composer
 constexpr int maxPoly = 4;
 /** The steps of polyrhythm and polymetre, for menus: off, light, medium, strong, insane. */
 [[nodiscard]] juce::StringArray polyNames();
+constexpr int maxSolo = 2;
+/** How much room the band leaves the player, for menus: the full band, question and answer, the stage is yours. */
+[[nodiscard]] juce::StringArray soloNames();
 /** DrumFollow::genre of drums that play the idea (not a style of grooves::genres). */
 [[nodiscard]] juce::String drumStyle();
 /** The idea in a few words: "Pedal-Riff · 7/16 gegen 4/4 über 4 Takte". */
@@ -71,10 +74,14 @@ struct Bar
     int cycle = 0;           // sixteenths of the riff cell that runs against the bar (0: none)
     int phase = 0;           // where in its span of bars this bar starts, in sixteenths
     bool second = true;      // the doubling guitar plays
+    bool answer = false;     // the guitars leave this bar to the player: a chord rings, the rhythm section goes on
+    bool bassOut = false;    // the bass rests (up to the tail)
+    int drumRole = 0;        // 0 the whole kit, 1 cymbals only, 2 rests (up to the tail)
     bool tied = false;       // its first chord was struck at the end of the bar before
     juce::uint16 hits = 0;   // sixteenths with an accent of the riff (bit n)
     juce::uint16 onsets = 0; // sixteenths where the guitar strikes
     std::vector<Event> guitar, bass;
+    std::vector<Event> other; // the doubling guitar, where it has a part of its own (empty: it plays what the first plays)
 };
 struct Plan
 {

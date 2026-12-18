@@ -1787,7 +1787,7 @@ juce::String drumSource(const ArrangementState& state, const juce::String& genre
     juce::String text;
     text << genre << '|' << variant << '|' << grooves::stepsPerBar(state) << '|' << juce::String(TimeGrid::of(state).samplesPerBar(), 3) << '|';
     if (genre == composer::drumStyle())
-        text << state.idea.seed << ':' << state.idea.poly << '|';
+        text << state.idea.seed << ':' << state.idea.poly << ':' << state.idea.solo << '|';
     for (const auto& part : state.chordSections)
         text << part.name << ':' << part.firstBar << ':' << part.bars << ':' << juce::String(part.level, 3) << ':' << juce::String(part.levelEnd, 3) << ';';
     const auto form = songForm(state);
@@ -2088,7 +2088,7 @@ JamResult buildJam(ArrangementState& state, const JamRequest& request)
             harmony::apply(state, section);
     }
     if (request.idea)
-        state.idea = { request.idea->seed, juce::jlimit(0, composer::maxPoly, request.idea->poly) };
+        state.idea = { request.idea->seed, juce::jlimit(0, composer::maxPoly, request.idea->poly), juce::jlimit(0, composer::maxSolo, request.idea->solo) };
     if (request.band)
     {
         const auto band = addBand(state, request.rock, result.tracks);

@@ -310,6 +310,83 @@ public:
             expect(! toValueTree(plain, {}).hasProperty("ideaSeed"));
         }
 
+        beginTest("The arranger: the band comes in, the second guitar has parts of its own, room for the player");
+        {
+            // Without a curve the song starts with the riff: somebody waits, and nobody waits for ever.
+            std::set<juce::String> entrances;
+            auto ownParts = 0;
+            for (int seed = 1; seed <= 12; ++seed)
+            {
+                juce::Random random(11);
+                harmony::AutoOptions options;
+                options.tonic = 9;
+                options.mode = harmony::Mode::aeolian;
+                options.dynamics = harmony::Dynamics::none;
+                accompaniment::JamRequest wanted;
+                wanted.chordSections = harmony::autoFill(0, 32, random, options).sections;
+                wanted.idea = JamIdea { seed, 0 };
+                wanted.band = true;
+                ArrangementState state;
+                accompaniment::buildJam(state, wanted);
+                const auto plan = accompaniment::songForm(state).plan;
+                expect(plan != nullptr);
+                if (plan == nullptr)
+                    continue;
+                const auto& first = plan->bars.front();
+                entrances.insert(juce::String(first.second ? 1 : 0) + (first.bassOut ? "b" : "") + juce::String(first.drumRole));
+                expect(! first.second);                          // the doubling guitar comes in later
+                expect(plan->bars[4].drumRole == 0 && ! plan->bars[4].bassOut);
+                const auto bass = notesOf(state, AccompanimentStyle::Layer::rockBass);
+                if (first.bassOut)
+                    expectEquals(onsets(bass, 0), 0);
+                const auto* drums = drumsOf(state);
+                if (first.drumRole == 2 && ! drums->drumSections.empty())
+                    for (const auto& pattern : drums->patterns)
+                        if (pattern.name == drums->drumSections.front().groove)
+                            expectEquals(static_cast<int>(pattern.velocity[0][0]), 0); // no bass drum on the one
+                for (const auto& bar : plan->bars)
+                    ownParts += bar.other.empty() ? 0 : 1;
+                // The two guitars are no longer the same part twice.
+                MidiNotes left, right;
+                for (const auto& track : state.tracks)
+                    if (track.accompaniment && track.accompaniment->style.layer == AccompanimentStyle::Layer::guitar)
+                        for (const auto& clip : track.clips)
+                            (track.accompaniment->style.take % 2 == 0 ? left : right).insert((track.accompaniment->style.take % 2 == 0 ? left : right).end(), clip.notes->begin(), clip.notes->end());
+                expect(! left.empty() && ! right.empty());
+                expectGreaterThan(count(onsets(left, 0)), count(onsets(right, 0)));
+            }
+            expectGreaterOrEqual(static_cast<int>(entrances.size()), 2);
+            expectGreaterThan(ownParts, 12);
+
+            // Question and answer: every second bar of the verse is the player's, bass and drums go on.
+            const auto full = band({ 4, 0, 0 }), answer = band({ 4, 0, 1 }), stage = band({ 4, 0, 2 });
+            expect(answer.idea.solo == 1 && composer::soloNames().size() == composer::maxSolo + 1);
+            const auto plan = accompaniment::songForm(answer).plan;
+            expect(plan != nullptr);
+            if (plan != nullptr)
+            {
+                const auto guitar = notesOf(answer, AccompanimentStyle::Layer::guitar), bass = notesOf(answer, AccompanimentStyle::Layer::rockBass);
+                auto answers = 0;
+                for (int index = 0; index < static_cast<int>(plan->bars.size()); ++index)
+                {
+                    const auto& bar = plan->bars[static_cast<size_t>(index)];
+                    if (! bar.answer || bar.tail != composer::Tail::none)
+                        continue;
+                    ++answers;
+                    expectLessOrEqual(count(onsets(guitar, index)), 2); // a chord rings (and a chord change is struck)
+                    expectGreaterThan(count(onsets(bass, index)), 2);
+                    expect(bar.kind != composer::Kind::chorus && bar.kind != composer::Kind::pre);
+                }
+                expectGreaterThan(answers, 1);
+            }
+            const auto strokes = [](const ArrangementState& state) { return static_cast<int>(notesOf(state, AccompanimentStyle::Layer::guitar).size()); };
+            expectGreaterThan(strokes(full), strokes(answer));
+            expectGreaterThan(strokes(answer), strokes(stage));
+            expect(notesOf(full, AccompanimentStyle::Layer::rockBass) == notesOf(answer, AccompanimentStyle::Layer::rockBass)); // the rhythm section is the same
+            const auto loaded = fromValueTree(toValueTree(stage, {}), {});
+            expect(loaded.idea == JamIdea { 4, 0, 2 });
+        }
+
         beginTest("Other metres and quiet songs: the composed band falls back and steps back");
         {
             // 3/4: no composed riff, the band still plays.

@@ -175,7 +175,8 @@ struct AccompanimentStyle
 struct JamIdea
 {
     int seed = 0;
-    int poly = 0;
+    int poly = 0;  // how far the riff runs against the bar (composer::polyNames)
+    int solo = 0;  // how much room the band leaves the player (composer::soloNames)
     bool operator==(const JamIdea&) const = default;
 };
 

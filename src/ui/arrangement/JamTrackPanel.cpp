@@ -446,6 +446,10 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
            text("Wie weit das komponierte Riff gegen den Takt läuft. Leicht: Akzente in Dreiergruppen und Hemiolen. Mittel: eine Figur von 5, 6 oder 7 Sechzehnteln wandert über den 4/4-Takt. "
                 "Stark: längere Zyklen, auch im Pre-Chorus, dazu Triolen. Insane: Zyklen bis 13 Sechzehntel über acht Takte, Becken im eigenen Kreis, Quintolen und 5 gegen 4."));
     poly.onChange = [this] { idea.poly = std::max(0, poly.getSelectedItemIndex()); refresh(); };
+    choice(solo, daw::composer::soloNames(), 0, text("Platz für dich"),
+           text("Wie viel Raum die Band deinem Spiel lässt. Volle Band: das Riff läuft durch. Frage und Antwort: Die Gitarren spielen einen Takt Riff und lassen im nächsten "
+                "einen Akkord stehen, Bass und Schlagzeug laufen weiter; die Antwort spielst du. Bühne frei: Die Gitarren setzen nur Akzente und liegende Akkorde, zum Solieren."));
+    solo.onChange = [this] { idea.solo = std::max(0, solo.getSelectedItemIndex()); refresh(); };
     ideaLabel.setName(text("Song-Idee"));
     ideaLabel.setColour(juce::Label::textColourId, Theme::amber());
     ideaLabel.setFont(juce::FontOptions(13.0f));
@@ -458,6 +462,7 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
     rows[guitars]->addOption(text("Spielweise"), guitarRhythm);
     rows[guitars]->addOption(text("Riff"), riff);
     rows[guitars]->addOption(text("Polyrhythmik"), poly);
+    rows[guitars]->addOption(text("Platz für dich"), solo);
     rows[guitars]->addOption(text("Song-Idee"), ideaLabel);
     rows[guitars]->addOption({}, ideaRoll);
 
@@ -516,7 +521,7 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
         { "tonic", &tonic }, { "scale", &mode }, { "length", &length }, { "dynamics", &dynamics }, { "rollChords", &roll },
         { "groove", &genre }, { "rollDrums", &drumRoll }, { "playing", &guitarRhythm }, { "riff", &riff },
         { "registration", &registration }, { "range", &padRange }, { "colours", &padColour }, { "swell", &swell },
-        { "rhythm", &shimmerRhythm }, { "poly", &poly }, { "idea", &ideaLabel }, { "rollIdea", &ideaRoll } };
+        { "rhythm", &shimmerRhythm }, { "poly", &poly }, { "idea", &ideaLabel }, { "rollIdea", &ideaRoll }, { "solo", &solo } };
     for (const auto& [key, option] : options)
         anchors.add("jamtrack.option", *option, juce::String(key));
     // Revision 6: each scope button, each block's switch and its "Anpassen".
@@ -754,6 +759,8 @@ void JamTrackPanel::refresh()
     const auto composes = riff.getSelectedItemIndex() == daw::accompaniment::composedRiff;
     poly.setSelectedItemIndex(juce::jlimit(0, daw::composer::maxPoly, idea.poly), juce::dontSendNotification);
     poly.setEnabled(composes || drumsCompose);
+    solo.setSelectedItemIndex(juce::jlimit(0, daw::composer::maxSolo, idea.solo), juce::dontSendNotification);
+    solo.setEnabled(composes);
     ideaRoll.setEnabled(composes || drumsCompose);
     ideaLabel.setText(composes || drumsCompose ? daw::composer::describe(idea) : text("nur mit dem Riff „Komponiert“"), juce::dontSendNotification);
     rows[rockBass]->setSummary(again(rockBass, composes ? text("spielt das Riff der Gitarren mit")
