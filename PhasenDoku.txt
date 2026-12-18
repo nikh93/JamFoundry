@@ -397,3 +397,13 @@ Phase 96 abgeschlossen – Schlagzeuger-Modell: fünf Spielertypen statt fester 
 - Grenzen: nur im Stil „Zum Riff“. Mikrotiming je Spieler gibt es nicht; „Menschlich“ gilt wie bisher für die ganze Spur. Bestehende Songs mit „Zum Riff“ klingen nach dem nächsten Neuerzeugen anders.
 - Geprüft unter Linux: Build, alle Unit-Tests (neu: Schlagzeuger), alle E2E-Szenarien, Partituren der fünf Spieler.
 - Nicht geprüft: der Klang nach Gehör (Hörproben liegen bei), Windows und macOS (laufen über die CI).
+
+Phase 97 abgeschlossen – Harmonie: Clean-Gitarre mit farbigen Akkorden in den ruhigen Teilen
+- Zur Rock-Band mit dem Riff „Komponiert“ gehört jetzt eine dritte Gitarrenspur „Clean-Gitarre“ über einen cleanen Amp (Twin Reverb, Chorus, Hall), in der Mitte. Schalter „Clean-Gitarre in den ruhigen Teilen“ unter Rhythmusgitarren → Anpassen, Standard: an.
+- Ihr gehören die leisen Teile: Intro, sehr leise und leise Teile, je nach Song-Idee auch die halbe erste Strophe und die Bridge. Die verzerrten Gitarren pausieren dort und kommen mit dem Phrasenende und einem Crash zurück; die Snare spielt solange Rimclick.
+- Statt Powerchords spielt sie Akkorde mit vier Tönen und Farben aus der Tonart: add9, sus2, Septimen. Derselbe Akkord klingt im ganzen Song gleich; notierte Septimen werden gespielt.
+- Spielweise je Teil: einzelne Töne im Intro, Achtel-Arpeggien mit den Akzenten des Riffs in der Strophe, angeschlagene Akkorde in der Bridge. „Frage und Antwort“ und „Bühne frei“ gelten auch für sie.
+- Grenzen: nur mit dem Riff „Komponiert“ im 4/4-Takt. Der Schalter gilt beim Erzeugen; später die Spur löschen oder die Band neu erzeugen. Refrain und Pre-Chorus bleiben Powerchords. Bestehende Songs ändern sich nicht.
+- Tutorials erzeugen ihre Band weiter mit zwei Gitarren. Katalog-Revision 9 (Anker „solo“ und „clean“ im Jam-Track-Fenster).
+- Geprüft unter Linux: Build, alle Unit-Tests (neu: Clean-Gitarre), alle E2E-Szenarien, Katalog-Anker, Tutorials mit Jam-Track, Partituren und Pegel der Spuren.
+- Nicht geprüft: der Klang nach Gehör (Hörproben liegen bei, ohne Hall und Chorus der App), Windows und macOS (laufen über die CI).

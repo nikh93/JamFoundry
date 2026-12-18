@@ -14,7 +14,7 @@
     "catalog": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 8
+      "maximum": 9
     },
     "author": {
       "type": "object",
@@ -2635,7 +2635,8 @@
                 "poly",
                 "idea",
                 "rollIdea",
-                "solo"
+                "solo",
+                "clean"
               ],
               "description": "Welche Einstellung."
             }

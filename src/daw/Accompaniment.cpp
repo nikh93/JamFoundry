@@ -1142,6 +1142,15 @@ juce::uint16 guessScale(const std::vector<ChordSymbol>& chords)
 }
 
 /** Some linked track plays the song's idea: rock guitars or bass with the composed riff, or drums in its style. */
+/** A linked clean guitar plays the composed song: the quiet parts are planned for it. */
+bool hasCleanGuitar(const ArrangementState& state)
+{
+    return std::any_of(state.tracks.begin(), state.tracks.end(), [](const Track& track)
+    {
+        return track.accompaniment && track.accompaniment->linked && track.accompaniment->style.isClean() && track.accompaniment->style.riff == composedRiff;
+    });
+}
+
 bool wantsPlan(const ArrangementState& state)
 {
     for (const auto& track : state.tracks)
@@ -1186,6 +1195,7 @@ SongForm songForm(const ArrangementState& state)
     form.partNumbers.assign(form.bars.size(), 0);
     form.roles.assign(form.bars.size(), static_cast<int>(grooves::PartRole::unknown));
     form.idea = state.idea;
+    form.clean = hasCleanGuitar(state);
     readDrums(state, form);
     const auto fill = [&](int from, int count, Energy energy)
     {
@@ -1458,10 +1468,13 @@ MidiNotes generate(const std::vector<ChordSymbol>& chords, const AccompanimentSt
         {
             // The band plays the song's idea: the same bars for guitars, bass and drums.
             const auto plan = form->plan != nullptr ? form->plan : composer::compose(*form);
-            auto composed = composer::notes(*plan, *form, chords, style, quartersPerBar, fromBar);
+            auto composed = style.isClean() ? composer::clean(*plan, *form, chords, style, quartersPerBar, fromBar)
+                                            : composer::notes(*plan, *form, chords, style, quartersPerBar, fromBar);
             separate(composed);
             return composed;
         }
+        if (style.isClean())
+            return {}; // it has no part in the fixed riffs
         auto rock = style.layer == AccompanimentStyle::Layer::organ ? generateOrgan(chords, style, quartersPerBar, fromBar, form)
                                                                     : generateRock(chords, style, quartersPerBar, fromBar, form);
         separate(rock);
@@ -1588,8 +1601,9 @@ const RockGuitarRig& rockGuitarRig(int side) noexcept
     static const RockGuitarRig rigs[] {
         { "Helga B 6505+ Red Ch - NoBoost rock.nam", "T3K Marshall JCM900 1960 4x12 - SM57.wav", 16.0f },
         { "Tim R JCM2000 L2 G6.nam", "T3K Marshall JCM900 1960 4x12 - Sennheiser e609.wav", 9.0f },
+        { "T3K ronkiballe - Twin Reverb 67 Clean Lenny Dirty Pool.nam", "T3K Marshall JCM900 1960 4x12 - Blended.wav", 9.0f }, // the clean guitar
     };
-    return rigs[juce::jlimit(0, 1, side)];
+    return rigs[juce::jlimit(0, 2, side)];
 }
 
 juce::Uuid addRockDrums(ArrangementState& state)
@@ -1787,7 +1801,7 @@ juce::String drumSource(const ArrangementState& state, const juce::String& genre
     juce::String text;
     text << genre << '|' << variant << '|' << grooves::stepsPerBar(state) << '|' << juce::String(TimeGrid::of(state).samplesPerBar(), 3) << '|';
     if (genre == composer::drumStyle())
-        text << state.idea.seed << ':' << state.idea.poly << ':' << state.idea.solo << '|';
+        text << state.idea.seed << ':' << state.idea.poly << ':' << state.idea.solo << (hasCleanGuitar(state) ? ":clean|" : "|");
     for (const auto& part : state.chordSections)
         text << part.name << ':' << part.firstBar << ':' << part.bars << ':' << juce::String(part.level, 3) << ':' << juce::String(part.levelEnd, 3) << ';';
     const auto form = songForm(state);
@@ -2028,7 +2042,7 @@ LayersAdded addSynthLayers(ArrangementState& state, const LayersRequest& request
 /** The tracks of the rock band; the two guitars are returned for their amps. */
 struct BandAdded
 {
-    juce::Uuid left, right;
+    juce::Uuid left, right, clean;
 };
 
 BandAdded addBand(ArrangementState& state, const BandRequest& request, std::vector<juce::Uuid>& ids)
@@ -2066,10 +2080,15 @@ BandAdded addBand(ArrangementState& state, const BandRequest& request, std::vect
         const auto name = layerName(AccompanimentStyle::Layer::guitar);
         added.left = add(AccompanimentStyle::Layer::guitar, 0, name + text(" L (Akkorde)"), GuitarSampler::settingsFor(GuitarSampler::guitarBankId(), 0), rockGuitarVolumeDb, -1.0f);
         added.right = add(AccompanimentStyle::Layer::guitar, 1, name + text(" R (Akkorde)"), GuitarSampler::settingsFor(GuitarSampler::guitarBankId(), 1), rockGuitarVolumeDb, 1.0f);
+        if (request.clean && request.riff == composedRiff)
+            added.clean = add(AccompanimentStyle::Layer::guitar, AccompanimentStyle::cleanTake, text("Clean-Gitarre (Akkorde)"),
+                              GuitarSampler::settingsFor(GuitarSampler::guitarBankId(), 0), rockCleanVolumeDb, 0.0f);
     }
     if (request.organ)
         add(AccompanimentStyle::Layer::organ, 0, layerName(AccompanimentStyle::Layer::organ) + text(" (Akkorde)"),
             Organ::settingsFor(request.organPreset.isNotEmpty() ? request.organPreset : Organ::rockPresetId()), rockOrganVolumeDb, 0.0f);
+    if (added.clean != juce::Uuid())
+        update(state); // the band makes room for the clean guitar that has just joined
     return added;
 }
 } // namespace
@@ -2094,6 +2113,7 @@ JamResult buildJam(ArrangementState& state, const JamRequest& request)
         const auto band = addBand(state, request.rock, result.tracks);
         result.guitarLeft = band.left;
         result.guitarRight = band.right;
+        result.guitarClean = band.clean;
     }
     const auto layers = addSynthLayers(state, request.layers, result.tracks);
     result.newReturn = layers.newReturn;

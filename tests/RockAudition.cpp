@@ -159,6 +159,18 @@ int main(int argc, char** argv)
         state.idea = { argc > 8 ? juce::String(argv[8]).getIntValue() : 1, argc > 9 ? juce::String(argv[9]).getIntValue() : 0, argc > 10 ? juce::String(argv[10]).getIntValue() : 0 };
         if (composed)
             std::cout << "idea " << state.idea.seed << ": " << composer::describe(state.idea) << " - drums: " << composer::drummerName(state.idea, drumVariant) << '\n';
+        // The clean guitar belongs to the song: with it the quiet parts are planned for it ("-" as twelfth argument: without).
+        const auto withClean = composed && ! (argc > 12 && juce::String(argv[12]) == "-");
+        if (withClean)
+        {
+            auto track = edit::makeMidiTrack(state, "clean");
+            AccompanimentStyle style;
+            style.layer = AccompanimentStyle::Layer::guitar;
+            style.take = AccompanimentStyle::cleanTake;
+            style.riff = riff;
+            track.accompaniment = Accompaniment { style, true, {} };
+            state.tracks.push_back(std::move(track));
+        }
         // The drums first: bass and guitar play with them.
         const auto drumId = composed ? accompaniment::addDrums(state, composer::drumStyle(), {}, drumVariant) : accompaniment::addRockDrums(state);
         if (const auto* made = state.findTrack(drumId))
@@ -245,6 +257,11 @@ int main(int argc, char** argv)
                               << "  bass " << line(bassTrack, inBar, false) << "  kick " << lane(inBar, 0) << " snare " << lane(inBar, 1) << " hat " << lane(inBar, 4) << " open " << lane(inBar, 6)
                               << " toms " << lane(inBar, 7) << "/" << lane(inBar, 8) << "/" << lane(inBar, 9) << " crash " << lane(inBar, 10) << " ride " << lane(inBar, 11) << '\n'
                               << "                           " << pitches(guitarTrack, inBar) << " | " << pitches(bassTrack, inBar) << '\n';
+                    if (planned->clean)
+                    {
+                        const auto cleanTrack = layer(AccompanimentStyle::Layer::guitar, AccompanimentStyle::cleanTake);
+                        std::cout << "                           clean  " << line(cleanTrack, inBar, true) << "  " << pitches(cleanTrack, inBar) << '\n';
+                    }
                 }
             }
             else
@@ -268,11 +285,15 @@ int main(int argc, char** argv)
         auto right = renderTrack(state, layer(AccompanimentStyle::Layer::guitar, 1), *sampler(GuitarSampler::guitarBankId(), 1), length);
         write(out.getChildFile("gitarre-L-DI.wav"), left);
         std::cout << "guitar DI      peak " << decibels(left, true) << " dBFS, rms " << decibels(left, false) << " dBFS\n";
-        for (int side = 0; side < 2; ++side)
+        auto clean = renderTrack(state, layer(AccompanimentStyle::Layer::guitar, AccompanimentStyle::cleanTake), *sampler(GuitarSampler::guitarBankId(), AccompanimentStyle::cleanTake), length);
+        std::cout << "clean DI       peak " << decibels(clean, true) << " dBFS, rms " << decibels(clean, false) << " dBFS\n";
+        for (int side = 0; side < 3; ++side)
         {
             const auto& rig = accompaniment::rockGuitarRig(side);
-            amplify(side == 0 ? left : right, defaults.getChildFile(rig.model), defaults.getChildFile(rig.cabinet), rig.outputDb);
+            amplify(side == 0 ? left : side == 1 ? right : clean, defaults.getChildFile(rig.model), defaults.getChildFile(rig.cabinet), rig.outputDb);
         }
+        if (! withClean)
+            clean.clear();
         auto bass = renderTrack(state, layer(AccompanimentStyle::Layer::rockBass, 0), *sampler(GuitarSampler::bassBankId(), 0), length);
         // The organ, alone in several registrations and (the one named) in the mix.
         const auto organPreset = argc > 5 ? juce::String(argv[5]) : Organ::rockPresetId();
@@ -320,9 +341,10 @@ int main(int argc, char** argv)
 
         write(out.getChildFile("gitarre-L-amp.wav"), left);
         write(out.getChildFile("gitarre-R-amp.wav"), right);
+        write(out.getChildFile("gitarre-clean-amp.wav"), clean);
         write(out.getChildFile("bass.wav"), bass);
         write(out.getChildFile("drums.wav"), drums);
-        for (const auto& [name, stem] : { std::pair { "guitar L amp ", &left }, std::pair { "guitar R amp ", &right }, std::pair { "bass         ", &bass }, std::pair { "drums        ", &drums } })
+        for (const auto& [name, stem] : { std::pair { "guitar L amp ", &left }, std::pair { "guitar R amp ", &right }, std::pair { "guitar clean ", &clean }, std::pair { "bass         ", &bass }, std::pair { "drums        ", &drums } })
             std::cout << name << "  peak " << decibels(*stem, true) << " dBFS, rms " << decibels(*stem, false) << " dBFS\n";
 
         // The mix with the track levels the rock mode sets (volumes in dB, guitars hard left and right).
@@ -335,6 +357,7 @@ int main(int argc, char** argv)
         for (int channel = 0; channel < 2; ++channel)
         {
             mix.addFrom(channel, 0, bass, channel, 0, mix.getNumSamples(), juce::Decibels::decibelsToGain(bassDb));
+            mix.addFrom(channel, 0, clean, channel, 0, mix.getNumSamples(), juce::Decibels::decibelsToGain(accompaniment::rockCleanVolumeDb));
             mix.addFrom(channel, 0, drums, channel, 0, mix.getNumSamples(), drumGain);
         }
         std::cout << "mix, no organ  peak " << decibels(mix, true) << " dBFS, rms " << decibels(mix, false) << " dBFS\n";
@@ -358,7 +381,7 @@ int main(int argc, char** argv)
         std::cout << std::fixed << std::setprecision(1);
         for (const auto& part : state.chordSections)
             std::cout << "level " << std::left << std::setw(12) << part.name.toStdString() << " mix " << std::setw(7) << partLevel(mix, part) << " guitar L " << std::setw(7) << partLevel(left, part)
-                      << " guitar R " << std::setw(7) << partLevel(right, part) << " bass " << std::setw(7) << partLevel(bass, part) << " drums " << std::setw(7) << partLevel(drums, part)
+                      << " guitar R " << std::setw(7) << partLevel(right, part) << " clean " << std::setw(7) << partLevel(clean, part) << " bass " << std::setw(7) << partLevel(bass, part) << " drums " << std::setw(7) << partLevel(drums, part)
                       << " organ " << partLevel(organ, part) << '\n';
         return 0;
     }

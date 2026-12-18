@@ -180,9 +180,10 @@ Catalog::Catalog()
     add("jamtrack.cancel", "Fenster Jam-Track", text("Knopf „Abbrechen“."), toJamTrack);
     add("jamtrack.option", "Fenster Jam-Track", text("Eine Einstellung eines Blocks (sichtbar, wenn seine Optionen offen sind, auch in „Stil ändern“ einer erzeugten Spur). "
                                                       "Einträge einer Auswahl: menu.entry."), toJamTrack,
-        // "poly", "idea", "rollIdea" and "solo" (the composed riff: its polyrhythm, what it grows from, another one, room for the player) since revision 8.
+        // "poly", "idea" and "rollIdea" (the composed riff: its polyrhythm, what it grows from, another one) since revision 8;
+        // "solo" and "clean" (room for the player, the clean guitar of the quiet parts) since revision 9.
         { choiceKey("option", { "tonic", "scale", "length", "dynamics", "rollChords", "groove", "rollDrums", "playing", "riff",
-                                "registration", "range", "colours", "swell", "rhythm", "poly", "idea", "rollIdea", "solo" }, text("Welche Einstellung.")) });
+                                "registration", "range", "colours", "swell", "rhythm", "poly", "idea", "rollIdea", "solo", "clean" }, text("Welche Einstellung.")) });
     anchorSpecs.back().shownWhen = text("die Optionen des Blocks offen sind (Klick auf die Plakette AKKORDE/SONGTEILE einer erzeugten Spur, oder „…“ eines Blocks)");
 
     const std::vector<juce::String> toAddTrackMenu { "view:arrangement", "menu:addTrack" },

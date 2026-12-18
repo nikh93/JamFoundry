@@ -76,6 +76,7 @@ struct Bar
     int cycle = 0;           // sixteenths of the riff cell that runs against the bar (0: none)
     int phase = 0;           // where in its span of bars this bar starts, in sixteenths
     bool second = true;      // the doubling guitar plays
+    bool clean = false;      // the clean guitar's bar: the two rhythm guitars rest up to the tail
     bool answer = false;     // the guitars leave this bar to the player: a chord rings, the rhythm section goes on
     bool bassOut = false;    // the bass rests (up to the tail)
     int drumRole = 0;        // 0 the whole kit, 1 cymbals only, 2 rests (up to the tail)
@@ -100,6 +101,14 @@ struct Plan
                               double quartersPerBar, double fromBar);
 
 /** The drums, bar by bar: velocities per lane (drumLanes) and sixteenth. variant: another roll of cymbals, ghost notes and fills. */
+/** The clean guitar of a composed song (AccompanimentStyle::isClean): arpeggios and ringing chords in the
+    bars the plan marks as clean, with the colours voicing() gives the chords. */
+[[nodiscard]] MidiNotes clean(const Plan&, const accompaniment::SongForm&, const std::vector<ChordSymbol>&, const AccompanimentStyle&, double quartersPerBar, double fromBar);
+/** A chord as the clean guitar holds it, low to high: four notes with a colour from the key - an added ninth,
+    a seventh, a suspended second - chosen by the idea, the same for the same chord throughout the song.
+    Never a note outside the scale that the chord itself does not name. */
+[[nodiscard]] std::array<int, 4> voicing(const accompaniment::ChordTones&, juce::uint16 scale, int seed);
+
 using DrumBar = std::array<std::array<juce::uint8, 16>, numDrumLanes>;
 [[nodiscard]] std::vector<DrumBar> drums(const Plan&, const accompaniment::SongForm&, int variant);
 

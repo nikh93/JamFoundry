@@ -27,7 +27,7 @@ namespace nam::ui
 class JamTrackPanel final : public juce::Component
 {
 public:
-    /** guitarSound: the effect chain (amp and cabinet) of the left (0) and right (1) rock guitar. */
+    /** guitarSound: the effect chain (amp and cabinet) of the left (0) and right (1) rock guitar and of the clean one (2). */
     JamTrackPanel(daw::ArrangementController&, std::function<juce::ValueTree()> spaceEffect, std::function<juce::ValueTree(int side)> guitarSound);
     ~JamTrackPanel() override;
 
@@ -85,7 +85,7 @@ private:
     juce::Uuid edited { juce::Uuid::null() }; // "Stil ändern": the track, else null
     Block editedBlock = chords;
     std::unique_ptr<Preview> progression; // the song in parts: its dynamics as a curve, its chords
-    juce::ToggleButton swell;
+    juce::ToggleButton swell, cleanGuitar;
     std::array<std::unique_ptr<Row>, numBlocks> rows;
     juce::TextButton ok, cancel;
     int opened = -1;

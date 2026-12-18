@@ -856,8 +856,9 @@ public:
             whole.rock.organPreset = "blues";
             made = accompaniment::buildJam(band, whole);
             expect(band.chords == before);
-            expectEquals(static_cast<int>(made.tracks.size()), 5); // drums, bass, two guitars, organ
+            expectEquals(static_cast<int>(made.tracks.size()), 6); // drums, bass, two guitars and the clean one, organ
             expect(made.guitarLeft != juce::Uuid() && made.guitarRight != juce::Uuid() && made.guitarLeft != made.guitarRight);
+            expect(band.findTrack(made.guitarClean) != nullptr && band.findTrack(made.guitarClean)->accompaniment->style.isClean());
             int linked = 0;
             for (const auto& track : band.tracks)
             {
@@ -869,7 +870,7 @@ public:
                         expect(Organ::settingsFor("blues").isEquivalentTo(track.instrument->settings));
                 }
             }
-            expectEquals(linked, 4);
+            expectEquals(linked, 5);
 
             // Synth layers with their shared room; nothing asked for makes nothing.
             ArrangementState atmo = band;

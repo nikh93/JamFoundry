@@ -167,6 +167,9 @@ struct AccompanimentStyle
     int take = 0;    // rock guitar: doubled tracks play different takes (timing and dynamics differ)
     int riff = 0;    // rock guitar and bass: the rhythm (accompaniment::riffNames); accompaniment::composedRiff: the song's idea (JamIdea)
     [[nodiscard]] bool isRock() const noexcept { return layer == Layer::guitar || layer == Layer::rockBass || layer == Layer::organ; }
+    /** The third guitar of the band: through a clean amp, it plays the quiet parts of a composed song. */
+    static constexpr int cleanTake = 2;
+    [[nodiscard]] bool isClean() const noexcept { return layer == Layer::guitar && take == cleanTake; }
     bool operator==(const AccompanimentStyle&) const = default;
 };
 

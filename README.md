@@ -84,6 +84,9 @@ arrangement view. The interface is in German.
   own (single notes, dyads, octaves, runs into the next chord) that guitars, bass and drums play
   together and develop through the parts of the song; "roll a new idea" writes another one, and
   five levels of **polyrhythm** from accents in threes to cycles of 13 sixteenths against 4/4
+- **Clean guitar for the quiet parts**: a third guitar through a clean amp plays the intro, quiet
+  verses and often the bridge as arpeggios and ringing chords with colours from the key (add9,
+  sus2, sevenths) while the distorted guitars rest
 - Drum machine: step sequencer with pattern clips, played by bundled **sampled acoustic kits**
   (SM Drums in stereo with up to 16 velocity layers and round robins, AVL Black Pearl and
   Red Zeppelin), an electronic synth kit or any General MIDI VST3 drum instrument such as

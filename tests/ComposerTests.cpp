@@ -20,14 +20,15 @@ public:
     ComposerTests() : juce::UnitTest("Composer", "DAW") {}
 
     /** A song of 32 bars with the whole band on one idea. */
-    static ArrangementState band(JamIdea idea, harmony::Dynamics dynamics = harmony::Dynamics::arc)
+    static ArrangementState band(JamIdea idea, harmony::Dynamics dynamics = harmony::Dynamics::arc, bool clean = false, int tonic = 4)
     {
         juce::Random random(11);
         harmony::AutoOptions options;
-        options.tonic = 4;
+        options.tonic = tonic;
         options.mode = harmony::Mode::aeolian;
         options.dynamics = dynamics;
         accompaniment::JamRequest wanted;
+        wanted.rock.clean = clean; // (most tests look at the two rhythm guitars alone)
         wanted.chordSections = harmony::autoFill(0, 32, random, options).sections;
         wanted.idea = idea;
         wanted.band = true;
@@ -326,6 +327,7 @@ public:
                 wanted.chordSections = harmony::autoFill(0, 32, random, options).sections;
                 wanted.idea = JamIdea { seed, 0 };
                 wanted.band = true;
+                wanted.rock.clean = false;
                 ArrangementState state;
                 accompaniment::buildJam(state, wanted);
                 const auto plan = accompaniment::songForm(state).plan;
@@ -385,6 +387,128 @@ public:
             expect(notesOf(full, AccompanimentStyle::Layer::rockBass) == notesOf(answer, AccompanimentStyle::Layer::rockBass)); // the rhythm section is the same
             const auto loaded = fromValueTree(toValueTree(stage, {}), {});
             expect(loaded.idea == JamIdea { 4, 0, 2 });
+        }
+
+        beginTest("The clean guitar: the quiet parts are its own, with chords that are more than fifths");
+        {
+            const auto notesIn = [](const ArrangementState& state, bool clean)
+            {
+                MidiNotes all;
+                for (const auto& track : state.tracks)
+                    if (track.accompaniment && track.accompaniment->style.layer == AccompanimentStyle::Layer::guitar && track.accompaniment->style.isClean() == clean)
+                        for (const auto& clip : track.clips)
+                            all.insert(all.end(), clip.notes->begin(), clip.notes->end());
+                return all;
+            };
+            // Off: the band as before, nothing planned for it.
+            const auto without = band({ 3, 0, 0 });
+            expect(notesIn(without, true).empty());
+            for (const auto& bar : accompaniment::songForm(without).plan->bars)
+                expect(! bar.clean);
+
+            auto cleanBars = 0, songsWithCleanVerse = 0, songsWithDistortedBridge = 0;
+            std::set<int> coloursHeard;
+            for (int seed = 1; seed <= 12; ++seed)
+            {
+                const auto state = band({ seed, seed % 3, 0 }, harmony::Dynamics::arc, true, 9);
+                const auto form = accompaniment::songForm(state);
+                expect(form.clean && form.plan != nullptr);
+                if (form.plan == nullptr)
+                    continue;
+                const auto clean = notesIn(state, true), distorted = notesIn(state, false);
+                const auto drumBars = composer::drums(*form.plan, form, 0);
+                expect(! clean.empty());
+                auto verse = false, bridge = false;
+                for (int index = 0; index < static_cast<int>(form.plan->bars.size()); ++index)
+                {
+                    const auto& bar = form.plan->bars[static_cast<size_t>(index)];
+                    const auto mask = (1 << std::min(16, bar.from)) - 1;
+                    if (! bar.clean)
+                    {
+                        expectEquals(onsets(clean, index), 0, "bar " + juce::String(index + 1));
+                        bridge = bridge || bar.kind == composer::Kind::bridge;
+                        continue;
+                    }
+                    ++cleanBars;
+                    verse = verse || bar.kind == composer::Kind::verse;
+                    // The rhythm guitars rest until the tail; the clean guitar plays up to it.
+                    expectEquals(onsets(distorted, index) & mask, 0, "seed " + juce::String(seed) + " bar " + juce::String(index + 1));
+                    expect((onsets(clean, index) & mask) != 0 || bar.from == 0);
+                    expectEquals(onsets(clean, index) & ~mask, 0);
+                    // The stick lies across the snare.
+                    for (int step = 0; step < std::min(16, bar.from); ++step)
+                        expect(drumBars[static_cast<size_t>(index)][1][static_cast<size_t>(step)] < 60);
+                }
+                songsWithCleanVerse += verse ? 1 : 0;
+                songsWithDistortedBridge += bridge ? 1 : 0;
+                // Every note belongs to the key or to the chord as written, and a chord is more than root and fifth.
+                for (const auto& chord : state.chords)
+                {
+                    const auto tones = accompaniment::parse(chord.name);
+                    if (! tones)
+                        continue;
+                    const auto barIndex = static_cast<int>(std::floor(chord.bar + 1.0e-6)) - form.firstBar;
+                    const auto scale = form.scales[static_cast<size_t>(barIndex)];
+                    std::set<int> classes;
+                    for (const auto& note : clean)
+                        if (const auto at = note.start / 4.0; at >= chord.bar - 0.02 && at < chord.end() - 0.02)
+                        {
+                            const auto interval = ((note.pitch - tones->root) % 12 + 12) % 12;
+                            classes.insert(interval);
+                            const auto written = std::any_of(tones->intervals.begin(), tones->intervals.end(), [&](int own) { return own % 12 == interval; });
+                            expect(written || ((scale >> (note.pitch % 12)) & 1u) != 0, chord.name + " " + juce::String(note.pitch));
+                            expect(interval != 1, "no flat ninth: " + chord.name);
+                            expect(note.velocity >= 64 && note.pitch >= 40 && note.pitch <= 84);
+                        }
+                    if (classes.size() >= 3)
+                        for (const auto interval : classes)
+                            if (interval == 2 || interval == 10 || interval == 11)
+                                coloursHeard.insert(interval);
+                    if (form.plan->bars[static_cast<size_t>(barIndex)].clean && form.plan->bars[static_cast<size_t>(barIndex)].from >= 16 && chord.length >= 1.0)
+                        expectGreaterOrEqual(static_cast<int>(classes.size()), 3, chord.name);
+                }
+            }
+            expectGreaterThan(cleanBars, 12 * 4);
+            expect(songsWithCleanVerse > 0 && songsWithCleanVerse < 12);       // some songs open their verse clean, some do not
+            expect(songsWithDistortedBridge > 0 && songsWithDistortedBridge < 12);
+            expect(coloursHeard.count(2) != 0 && (coloursHeard.count(10) != 0 || coloursHeard.count(11) != 0)); // ninths and sevenths
+
+            // Room for the player: the clean guitar steps back like the others.
+            {
+                const auto full = band({ 3, 0, 0 }, harmony::Dynamics::arc, true, 9), answer = band({ 3, 0, 1 }, harmony::Dynamics::arc, true, 9),
+                           stage = band({ 3, 0, 2 }, harmony::Dynamics::arc, true, 9);
+                expectGreaterThan(notesIn(full, true).size(), notesIn(answer, true).size());
+                expectGreaterThan(notesIn(answer, true).size(), notesIn(stage, true).size());
+                expect(! notesIn(stage, true).empty());
+            }
+
+            // The voicings: the same chord keeps its colour, a written seventh is played, low to high within the guitar's range.
+            const juce::uint16 aMinor = (1 << 9) | (1 << 11) | (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7);
+            std::set<juce::String> shapes;
+            for (int seed = 1; seed <= 20; ++seed)
+            {
+                const auto chord = composer::voicing(*accompaniment::parse("Am"), aMinor, seed);
+                expect(chord == composer::voicing(*accompaniment::parse("Am"), aMinor, seed));
+                expect(chord[0] % 12 == 9 && chord[0] >= 40 && chord[0] <= 56 && chord[3] <= 79);
+                expect(chord[1] > chord[0] && chord[2] > chord[1] && chord[3] >= chord[2]);
+                shapes.insert(juce::String(chord[1] - chord[0]) + "," + juce::String(chord[2] - chord[0]) + "," + juce::String(chord[3] - chord[0]));
+                const auto phrygian = composer::voicing(*accompaniment::parse("Em"), aMinor, seed);
+                for (const auto pitch : phrygian)
+                    expect((pitch - phrygian[0]) % 12 != 1 && (pitch - phrygian[0]) % 12 != 2); // E minor in A minor: neither F nor F sharp
+                const auto dominant = composer::voicing(*accompaniment::parse("G7"), aMinor, seed);
+                expect(std::any_of(dominant.begin(), dominant.end(), [&](int pitch) { return (pitch - dominant[0]) % 12 == 10; }));
+            }
+            expectGreaterOrEqual(static_cast<int>(shapes.size()), 3);
+
+            // A fixed riff has no plan: the clean guitar is not made.
+            accompaniment::JamRequest fixed;
+            juce::Random random(11);
+            fixed.chordSections = harmony::autoFill(0, 16, random, harmony::AutoOptions {}).sections;
+            fixed.band = true;
+            fixed.rock.riff = 3;
+            ArrangementState plain;
+            const auto made = accompaniment::buildJam(plain, fixed);
+            expect(made.guitarClean == juce::Uuid() || plain.findTrack(made.guitarClean) == nullptr);
         }
 
         beginTest("The drummer: five players, grooves that are playable, fills made for the bar");

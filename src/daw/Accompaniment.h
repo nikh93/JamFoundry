@@ -56,6 +56,7 @@ struct SongForm
     std::vector<int> roles, partLengths, partNumbers;
     std::vector<juce::uint16> scales;
     JamIdea idea;                              // ArrangementState::idea
+    bool clean = false;                        // a clean guitar plays along: the quiet parts are its own
     std::shared_ptr<const composer::Plan> plan; // what a composed band plays (4/4 only), made when a track asks for it
 
     [[nodiscard]] Energy at(int bar) const noexcept;
@@ -127,7 +128,7 @@ struct RockGuitarRig
 };
 [[nodiscard]] const RockGuitarRig& rockGuitarRig(int side) noexcept;
 /** Track volumes of the rock mode: a balanced mix that leaves headroom on the master. */
-constexpr float rockGuitarVolumeDb = -2.0f, rockBassVolumeDb = -2.0f, rockDrumVolumeDb = -4.0f, rockOrganVolumeDb = -2.0f;
+constexpr float rockGuitarVolumeDb = -2.0f, rockBassVolumeDb = -2.0f, rockDrumVolumeDb = -4.0f, rockOrganVolumeDb = -2.0f, rockCleanVolumeDb = -2.0f;
 
 /** Rock mode: adds a drum track made by the drum auto mode in the style
     "Rock", the groove of every part chosen to match what the guitars play
@@ -164,7 +165,9 @@ struct BandRequest
     juce::Uuid drumTrack;                     // drums: this drum track is made anew instead of a new one added
     int drumVariant = 0;                      // drums: another roll of the style's grooves and fills
     juce::String organPreset;                 // organ: a registration of Organ::presets (empty: rock)
+    bool clean = true;                        // guitars: a third one through a clean amp for the quiet parts (composed riff only)
     juce::ValueTree guitarLeft, guitarRight;  // effect chain of each guitar (amp and cabinet); invalid: none
+    juce::ValueTree guitarClean;              // ... and of the clean guitar
 };
 /** A jam track in one go: a chord progression for the lead sheet, a tempo,
     and the tracks that play it - as much of it as wanted. */
@@ -181,7 +184,7 @@ struct JamRequest
 struct JamResult
 {
     std::vector<juce::Uuid> tracks;
-    juce::Uuid guitarLeft, guitarRight, newReturn;
+    juce::Uuid guitarLeft, guitarRight, guitarClean, newReturn;
     int spaceSlot = -1;
 };
 JamResult buildJam(ArrangementState&, const JamRequest&);

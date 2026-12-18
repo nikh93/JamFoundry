@@ -2563,6 +2563,7 @@ void MainComponent::buildTutorialProjects(const juce::File& folder, const juce::
             log("the jam track dialog proposes " + juce::String(wanted.bpm) + " BPM; the song keeps its tempo");
         wanted.bpm = 0.0;
         wanted.chordSections.clear();
+        wanted.rock.clean = false; // the takes of this lesson are made for the two rhythm guitars
         if (wanted.band && wanted.rock.guitars && arrangementView.createGuitarSound)
         {
             wanted.rock.guitarLeft = arrangementView.createGuitarSound(0);

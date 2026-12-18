@@ -41,7 +41,7 @@ anchor|jamtrack.style||
 anchor|jamtrack.scope||
 anchor|jamtrack.generate||
 anchor|jamtrack.cancel||
-anchor|jamtrack.option||option:1:tonic,scale,length,dynamics,rollChords,groove,rollDrums,playing,riff,registration,range,colours,swell,rhythm,poly,idea,rollIdea,solo
+anchor|jamtrack.option||option:1:tonic,scale,length,dynamics,rollChords,groove,rollDrums,playing,riff,registration,range,colours,swell,rhythm,poly,idea,rollIdea
 anchor|menu.addTrack.jamTrack||
 anchor|menu.addTrack.audio||
 anchor|menu.addTrack.drum||

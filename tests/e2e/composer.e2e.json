@@ -49,6 +49,12 @@
       "tool": "click",
       "args": { "target": { "anchor": "jamtrack.option/rollIdea" } }
     },
+    {
+      "tool": "get_ui",
+      "args": { "filter": "jamtrack.option/clean", "window": 1 },
+      "expect": { "windows.0.controls": { "len": 1 } },
+      "note": "die Clean-Gitarre der ruhigen Teile ist mit dem komponierten Riff dabei"
+    },
     { "screenshot": "dialog", "window": "all" },
     {
       "tool": "click",
@@ -67,9 +73,9 @@
     {
       "tool": "get_state",
       "args": { "clips": true },
-      "expect": { "tracks": { "len": 6 }, "tracks.4.name": { "contains": "gitarre" } },
+      "expect": { "tracks": { "len": 7 }, "tracks.4.name": { "contains": "gitarre" }, "tracks.6.name": { "contains": "Clean-Gitarre" } },
       "save": { "guitar": "tracks.4.id", "drums": "tracks.2.id" },
-      "note": "Schlagzeug, E-Bass und zwei Rhythmusgitarren zu den beiden Spuren des leeren Projekts"
+      "note": "Schlagzeug, E-Bass, zwei Rhythmusgitarren und die Clean-Gitarre zu den beiden Spuren des leeren Projekts"
     },
     {
       "tool": "scroll",
