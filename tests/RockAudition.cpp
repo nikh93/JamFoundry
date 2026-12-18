@@ -2,6 +2,7 @@
 // would play for a small song - two guitar takes through their amp models and
 // cabinets, the bass, the drums - as stems and as a mix, to judge by ear.
 // Usage: RockAudition <resources directory> <output directory> [bpm] [riff] [organ preset, or - for none] [organ trial: soft/full/percussion/vibrato/drive/transpose, or -]
+// The environment variable JAMFOUNDRY_AUDITION_SONG gives a song written out instead: parts split by ";", each "name@level@end level@chords".
 //                     [song: arc|build|wave|none/bars, or -] [seed of the idea] [poly 0 ... 4]
 // Riff 5 is the composed band (Composer.h): guitars, bass and drums play the idea of the seed.
 // With "-" as output directory only the score is printed.
@@ -128,7 +129,22 @@ int main(int argc, char** argv)
             { "Strophe 2", { "E5", "G5", "A5", "C5" } }, { "Refrain 2", { "C", "G", "D", "D", "E5" } } };
         int bar = 0;
         // A seventh argument rolls a song instead: "arc", "build", "wave" or "none" (the dynamics), then "/" and the bars.
-        if (argc > 7 && juce::String(argv[7]) != "-")
+        if (const auto given = juce::SystemStats::getEnvironmentVariable("JAMFOUNDRY_AUDITION_SONG", {}); given.isNotEmpty())
+        {
+            // A song written out: parts split by ';', each "name@level@end level@chords".
+            for (const auto& part : juce::StringArray::fromTokens(given, ";", ""))
+            {
+                const auto fields = juce::StringArray::fromTokens(part, "@", "");
+                ChordSection section { fields[0].trim(), bar, juce::StringArray::fromTokens(fields[3], "|", "").size(), fields[3].trim(), {} };
+                section.level = fields[1].getFloatValue();
+                section.levelEnd = fields[2].getFloatValue();
+                state.chordSections.push_back(section);
+                harmony::apply(state, section);
+                bar += section.bars;
+                std::cout << "part " << section.name << "  bars " << section.firstBar + 1 << "-" << section.firstBar + section.bars << "  level " << section.level << "  " << section.text << '\n';
+            }
+        }
+        else if (argc > 7 && juce::String(argv[7]) != "-")
         {
             const auto wanted = juce::StringArray::fromTokens(juce::String(argv[7]), "/", "");
             const auto shape = wanted[0] == "build" ? harmony::Dynamics::build : wanted[0] == "wave" ? harmony::Dynamics::wave
