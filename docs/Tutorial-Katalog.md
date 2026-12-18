@@ -2,7 +2,7 @@
 
 Erzeugt von `JamFoundry --tutorial-schema`. Nicht von Hand ändern: Quelle ist `src/ui/tutorial/Catalog.cpp`.
 
-Katalog-Revision: **8** (Feld `catalog` einer Datei).
+Katalog-Revision: **9** (Feld `catalog` einer Datei).
 
 ## Anker
 
@@ -51,7 +51,7 @@ Katalog-Revision: **8** (Feld `catalog` einer Datei).
 | `jamtrack.scope` | – | Fenster Jam-Track | Umfang: Nur Akkorde, Akkorde + Schlagzeug, Ganze Band. |
 | `jamtrack.generate` | – | Fenster Jam-Track | Knopf „Erzeugen“. |
 | `jamtrack.cancel` | – | Fenster Jam-Track | Knopf „Abbrechen“. |
-| `jamtrack.option` | `option`: tonic, scale, length, dynamics, rollChords, groove, rollDrums, playing, riff, registration, range, colours, swell, rhythm, poly, idea, rollIdea | Fenster Jam-Track | Eine Einstellung eines Blocks (sichtbar, wenn seine Optionen offen sind, auch in „Stil ändern“ einer erzeugten Spur). Einträge einer Auswahl: menu.entry. Nur sichtbar, wenn die Optionen des Blocks offen sind (Klick auf die Plakette AKKORDE/SONGTEILE einer erzeugten Spur, oder „…“ eines Blocks). |
+| `jamtrack.option` | `option`: tonic, scale, length, dynamics, rollChords, groove, rollDrums, playing, riff, registration, range, colours, swell, rhythm, poly, idea, rollIdea, solo, clean | Fenster Jam-Track | Eine Einstellung eines Blocks (sichtbar, wenn seine Optionen offen sind, auch in „Stil ändern“ einer erzeugten Spur). Einträge einer Auswahl: menu.entry. Nur sichtbar, wenn die Optionen des Blocks offen sind (Klick auf die Plakette AKKORDE/SONGTEILE einer erzeugten Spur, oder „…“ eines Blocks). |
 | `menu.addTrack.jamTrack` | – | Menü „+ Spur“ | Eintrag „Jam-Track erstellen …“. |
 | `menu.addTrack.audio` | – | Menü „+ Spur“ | Eintrag „Audiospur mit Live-Rig“. |
 | `menu.addTrack.drum` | – | Menü „+ Spur“ | Eintrag „Drum-Spur“. |

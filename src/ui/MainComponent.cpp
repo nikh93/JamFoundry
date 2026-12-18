@@ -2582,6 +2582,13 @@ juce::ValueTree MainComponent::rockGuitarSettings(int side)
         sound.configurationId = model->configurationId;
     }
     sound.irBypassed = sound.irId.isEmpty();
+    if (side == 2)
+    {
+        // The clean guitar: a little room and width, as one would dial it in.
+        sound.reverbBypassed = false;
+        sound.reverbMix = 0.24f;
+        sound.chorusBypassed = false;
+    }
     return sound.toValueTree();
 }
 

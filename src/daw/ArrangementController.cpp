@@ -1180,6 +1180,8 @@ std::vector<juce::Uuid> ArrangementController::createJamTrack(const JamRequest& 
         setTrackFx(made.guitarLeft, request.rock.guitarLeft, true, false);
     if (made.guitarRight != juce::Uuid() && request.rock.guitarRight.isValid())
         setTrackFx(made.guitarRight, request.rock.guitarRight, true, false);
+    if (made.guitarClean != juce::Uuid() && request.rock.guitarClean.isValid())
+        setTrackFx(made.guitarClean, request.rock.guitarClean, true, false);
     if (made.newReturn != juce::Uuid())
         setTrackFx(made.newReturn, request.layers.spaceEffect.isValid() ? request.layers.spaceEffect : returnDefaults ? returnDefaults(made.spaceSlot) : juce::ValueTree(), true, false);
     if (! made.tracks.empty() && current.chords.empty())

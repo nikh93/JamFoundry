@@ -705,6 +705,62 @@ void clearFrom(Grid& grid, int from)
         grid[static_cast<size_t>(step)] = {};
 }
 
+/** What a guitar makes of the bar's riff. */
+enum class Voice
+{
+    riff,     // as written
+    skeleton, // only its accents
+    hold,     // one chord on the one, ringing
+    high,     // its accents as a note and its octave: a second line above the riff
+    rest
+};
+struct Voicing
+{
+    Voice lead = Voice::riff, other = Voice::riff;
+    bool bassOut = false, answer = false, clean = false;
+    int drums = 0;
+};
+
+/** The riff as one guitar plays it; from the tail on every guitar plays what is written. */
+Grid voiced(const Grid& grid, Voice voice, int from, Kind kind, bool tied)
+{
+    if (voice == Voice::riff)
+        return grid;
+    auto result = grid;
+    for (int step = 0; step < std::min(from, steps); ++step)
+    {
+        auto& slot = result[static_cast<size_t>(step)];
+        const auto keep = slot.accent && sounds(slot.kind);
+        switch (voice)
+        {
+            case Voice::skeleton:
+                if (! keep)
+                    slot = {};
+                break;
+            case Voice::high:
+                if (! keep)
+                    slot = {};
+                else if (slot.kind == 'X' || slot.kind == 'S' || slot.kind == 'N' || slot.kind == 'x' || slot.kind == 'm')
+                {
+                    slot.kind = 'O';
+                    slot.level = 0.8;
+                }
+                break;
+            case Voice::hold:
+            case Voice::rest:
+            case Voice::riff:
+                slot = {};
+                break;
+        }
+    }
+    if (voice == Voice::hold && from > 0 && ! tied)
+    {
+        result[0] = { kind == Kind::chorus ? 'D' : 'X', 0, true };
+        result[0].level = 0.86;
+    }
+    return result;
+}
+
 /** Writes the end of a phrase into the bar; tuplets go to extras. */
 void applyTail(Bar& bar, Grid& grid, std::vector<Event>& extras, Rng& rng)
 {
@@ -987,6 +1043,11 @@ juce::StringArray polyNames()
              text("Stark – 5er, 7er, 9er über vier Takte, Triolen gegen Sechzehntel"), text("Insane – drei Metren zugleich, 5 gegen 4") };
 }
 
+juce::StringArray soloNames()
+{
+    return { text("Volle Band – das Riff läuft durch"), text("Frage und Antwort – jeder zweite Takt gehört dir"), text("Bühne frei – die Band begleitet nur") };
+}
+
 juce::String drumStyle()
 {
     return text("Zum Riff");
@@ -1010,6 +1071,8 @@ juce::String describe(const JamIdea& wanted)
         if (idea.cymbal > 0)
             words << dot << text("Becken alle ") << idea.cymbal << text(" Sechzehntel");
     }
+    if (const auto solo = juce::jlimit(0, maxSolo, wanted.solo); solo > 0)
+        words << dot << (solo == 1 ? text("Frage und Antwort") : text("Bühne frei"));
     return words;
 }
 
@@ -1128,6 +1191,116 @@ std::shared_ptr<const Plan> compose(const SongForm& form)
             applyTail(bar, grids[static_cast<size_t>(index)], extras[static_cast<size_t>(index)], rng);
     }
 
+    // The arranger: who plays what. A song that starts with the riff lets the band come in,
+    // the second guitar gets parts of its own, and the player gets the room asked for.
+    std::vector<Voicing> voicings(static_cast<size_t>(count));
+    {
+        const auto solo = juce::jlimit(0, maxSolo, form.idea.solo);
+        auto part = -1, entrance = 0, verseOther = 0;
+        auto drop = false;
+        for (int index = 0; index < count; ++index)
+        {
+            const auto& bar = plan->bars[static_cast<size_t>(index)];
+            const auto partBar = partBarAt(index), partLength = partLengthAt(form, index);
+            if (partBar == 0 || part < 0)
+            {
+                ++part;
+                Rng rng(mix(mix(seed, 0xA22A), static_cast<juce::uint64>(part)));
+                entrance = rng.below(3);
+                verseOther = rng.below(2);
+                drop = rng.chance(0.4);
+            }
+            auto& voicing = voicings[static_cast<size_t>(index)];
+            if (! plays(bar.kind))
+                continue;
+            const auto verseLike = bar.kind == Kind::verse || bar.kind == Kind::quiet || bar.kind == Kind::loud;
+            const auto firstHalf = partBar < std::max(1, partLength / 2);
+            // The clean guitar's parts: whatever is quiet, the intro, and - by the idea - the first half of
+            // the first verse and the bridge. The rhythm guitars rest there and come back with the tail.
+            if (form.clean)
+            {
+                using Role = grooves::PartRole;
+                const auto role = static_cast<size_t>(index) < form.roles.size() ? static_cast<Role>(form.roles[static_cast<size_t>(index)]) : Role::unknown;
+                Rng taste(mix(seed, 0xC1EA));
+                const auto cleanVerse = taste.chance(0.5), cleanBridge = taste.chance(0.65), cleanIntro = taste.chance(0.7);
+                const auto opening = taste.below(3);
+                if (bar.kind == Kind::whisper || bar.kind == Kind::quiet
+                    || (role == Role::intro && bar.kind == Kind::verse && cleanIntro)
+                    || (bar.kind == Kind::verse && role != Role::intro && numberAt(index) == 0 && cleanVerse && firstHalf && partLength >= 4)
+                    || (bar.kind == Kind::bridge && cleanBridge))
+                {
+                    voicing.clean = true;
+                    voicing.lead = voicing.other = Voice::rest;
+                    if (role == Role::intro && bar.kind == Kind::verse && firstHalf && partLength >= 4 && opening > 0)
+                    {
+                        voicing.bassOut = true; // the song opens with the clean guitar alone or over the cymbals
+                        voicing.drums = opening == 1 ? 2 : 1;
+                    }
+                    continue;
+                }
+            }
+            if (bar.kind == Kind::whisper)
+                continue;
+            if (verseLike && part == 0 && partLength >= 4)
+            {
+                if (firstHalf)
+                    switch (entrance)
+                    {
+                        case 0: // one guitar states the riff alone
+                            voicing.other = Voice::rest;
+                            voicing.bassOut = true;
+                            voicing.drums = 2;
+                            break;
+                        case 1: // bass and drums play it, the guitar marks its accents
+                            voicing.lead = Voice::skeleton;
+                            voicing.other = Voice::rest;
+                            break;
+                        default: // a guitar over the cymbals
+                            voicing.other = Voice::rest;
+                            voicing.bassOut = true;
+                            voicing.drums = 1;
+                            break;
+                    }
+            }
+            else if (verseLike && bar.kind != Kind::loud)
+            {
+                if (numberAt(index) == 0)
+                {
+                    if (firstHalf)
+                        voicing.other = verseOther == 0 ? Voice::rest : Voice::hold; // the second guitar comes in halfway
+                }
+                else
+                {
+                    voicing.other = Voice::high; // a later verse: a line above the riff
+                    if (drop && partBar < 2 && partLength >= 8)
+                    {
+                        voicing.bassOut = true; // ... and it starts thin
+                        voicing.drums = 1;
+                    }
+                }
+            }
+            else if (bar.kind == Kind::bridge && firstHalf)
+                voicing.other = Voice::hold;
+
+            if (solo >= 1 && (verseLike || bar.kind == Kind::bridge))
+            {
+                if (partBar % 2 == 1)
+                {
+                    voicing.lead = Voice::hold; // the answer is the player's
+                    voicing.other = Voice::rest;
+                    voicing.answer = true;
+                }
+                else if (solo >= 2)
+                {
+                    voicing.lead = Voice::skeleton;
+                    voicing.other = Voice::rest;
+                }
+            }
+            if (solo >= 2 && bar.kind == Kind::chorus)
+                voicing.other = Voice::hold;
+        }
+    }
+
     // A chord struck early is not struck again; then the players' notes.
     for (int index = 0; index < count; ++index)
     {
@@ -1156,18 +1329,39 @@ std::shared_ptr<const Plan> compose(const SongForm& form)
         const auto& grid = grids[static_cast<size_t>(index)];
         if (bar.kind == Kind::rest)
             continue;
-        bar.onsets = onsetsOf(grid);
-        bar.hits = accentsOf(grid);
-        for (int step = 0; step < steps; ++step)
-            if (grid[static_cast<size_t>(step)].kind != '-')
-                bar.guitar.push_back(eventOf(grid[static_cast<size_t>(step)], step));
-        for (const auto& extra : extras[static_cast<size_t>(index)])
-            bar.guitar.push_back(extra);
-        std::stable_sort(bar.guitar.begin(), bar.guitar.end(), [](const Event& a, const Event& b) { return a.at < b.at; });
+        const auto& voicing = voicings[static_cast<size_t>(index)];
+        bar.hits = accentsOf(grid); // the riff itself: bass and drums go on playing it
+        bar.answer = voicing.answer;
+        bar.clean = voicing.clean;
+        bar.bassOut = voicing.bassOut;
+        bar.drumRole = voicing.drums;
+        const auto eventsOf = [&](Voice voice, bool tied)
+        {
+            const auto own = voiced(grid, voice, bar.from, bar.kind, tied);
+            std::vector<Event> events;
+            for (int step = 0; step < steps; ++step)
+                if (own[static_cast<size_t>(step)].kind != '-')
+                    events.push_back(eventOf(own[static_cast<size_t>(step)], step));
+            for (const auto& extra : extras[static_cast<size_t>(index)])
+                events.push_back(extra);
+            std::stable_sort(events.begin(), events.end(), [](const Event& a, const Event& b) { return a.at < b.at; });
+            return events;
+        };
+        const auto restedBefore = index > 0 && voicings[static_cast<size_t>(index - 1)].other == Voice::rest;
+        bar.onsets = onsetsOf(voiced(grid, voicing.lead, bar.from, bar.kind, bar.tied));
+        bar.guitar = eventsOf(voicing.lead, bar.tied);
+        if (voicing.clean)
+            bar.second = bar.kind != Kind::whisper || bar.from < steps; // (whispered bars had one guitar; it rests now)
+        if (voicing.other == Voice::rest && bar.from >= steps)
+            bar.second = false;
+        else if (voicing.other != voicing.lead || (bar.tied && restedBefore))
+            bar.other = eventsOf(voicing.other, bar.tied && ! restedBefore);
         Rng rng(mix(mix(seed, 0xBA55), static_cast<juce::uint64>(index)));
         const auto steady = dynamic ? form.steadyLevel(form.firstBar + index) : 1.0;
         const auto nextPlays = index + 1 < count && plan->bars[static_cast<size_t>(index + 1)].kind != Kind::rest;
         bar.bass = bassOf(bar, grid, extras[static_cast<size_t>(index)], idea, idea.chorusMode == 1 || (dynamic && steady >= 0.9), nextPlays && rng.chance(0.6), rng);
+        if (bar.bassOut)
+            bar.bass.erase(std::remove_if(bar.bass.begin(), bar.bass.end(), [&](const Event& event) { return event.at < bar.from; }), bar.bass.end());
     }
     return plan;
 }
@@ -1294,7 +1488,11 @@ MidiNotes notes(const Plan& plan, const SongForm& form, const std::vector<ChordS
     std::vector<Stroke> strokes;
     const auto firstBar = static_cast<int>(std::floor(parsed.front().from + tolerance));
     const auto lastBar = static_cast<int>(std::ceil(parsed.back().to - tolerance));
-    const auto restsIn = [&](const Bar* bar) { return bar == nullptr || bar->kind == Kind::rest || (doubling && ! bar->second); };
+    const auto restsIn = [&](const Bar* bar)
+    {
+        return bar == nullptr || bar->kind == Kind::rest || (doubling && ! bar->second) || (! guitar && bar->bassOut && bar->bass.empty())
+               || (guitar && bar->clean && bar->guitar.empty());
+    };
     for (int bar = firstBar; bar < lastBar; ++bar)
     {
         const auto* planned = plan.at(bar);
@@ -1305,7 +1503,13 @@ MidiNotes notes(const Plan& plan, const SongForm& form, const std::vector<ChordS
             strokes.push_back({ static_cast<double>(bar), bar, stop, Kind::rest });
             continue;
         }
-        for (const auto& event : guitar ? planned->guitar : planned->bass)
+        if (guitar && planned->clean)
+        {
+            Event stop;
+            stop.art = Art::damp; // the clean guitar's bar: only the tail is played
+            strokes.push_back({ static_cast<double>(bar), bar, stop, Kind::rest });
+        }
+        for (const auto& event : ! guitar ? planned->bass : doubling && ! planned->other.empty() ? planned->other : planned->guitar)
             if (const auto position = bar + event.at / steps; chordAt(position) != nullptr)
                 strokes.push_back({ position, bar, event, planned->kind });
     }
@@ -1317,6 +1521,8 @@ MidiNotes notes(const Plan& plan, const SongForm& form, const std::vector<ChordS
         if (restsIn(planned))
             continue;
         const auto at = (chord.from - bar) * steps;
+        if (guitar && planned->clean && at < planned->from)
+            continue; // the clean guitar plays the chord
         if (at < 1.0e-3 && (planned->tied || planned->cycle > 0))
             continue; // struck early, or the cell runs across the bar line
         const auto near = [&](const Stroke& stroke) { return stroke.bar == bar && stroke.event.art != Art::damp && std::abs(stroke.event.at - at) < 0.3; };
@@ -1445,21 +1651,202 @@ MidiNotes notes(const Plan& plan, const SongForm& form, const std::vector<ChordS
     return out;
 }
 
+//==============================================================================
+// The clean guitar.
+
+std::array<int, 4> voicing(const ChordTones& chord, juce::uint16 scale, int seed)
+{
+    const auto has = [&](int interval)
+    {
+        return std::any_of(chord.intervals.begin(), chord.intervals.end(), [&](int own) { return own % 12 == interval; });
+    };
+    const auto inScale = [&](int interval) { return scale != 0 && ((scale >> ((chord.root + interval) % 12)) & 1u) != 0; };
+    // What the chord says comes first; what it leaves open, the key decides.
+    const auto third = has(4) ? 4 : has(3) ? 3 : has(5) ? 5 : has(2) ? 2 : inScale(3) && ! inScale(4) ? 3 : 4;
+    const auto fifth = has(7) ? 7 : has(6) ? 6 : has(8) ? 8 : 7;
+    const auto seventh = has(10) ? 10 : has(11) ? 11 : inScale(11) ? 11 : inScale(10) ? 10 : 0;
+    const auto named = has(10) || has(11);
+    const auto ninth = has(2) || inScale(2); // never the flat ninth
+    auto root = 45 + ((chord.root - 45) % 12 + 12) % 12; // A2 ... G#3: the A and D strings
+    if (root > 54)
+        root -= 12; // high roots an octave down, on the low E string
+    enum Colour { add9, seven, sus2, spread };
+    Rng rng(mix(mix(static_cast<juce::uint64>(static_cast<juce::int64>(seed)), 0xC0102), static_cast<juce::uint64>(chord.root * 16 + third)));
+    const auto colour = named ? seven
+                              : static_cast<Colour>(rng.pick({ ninth ? 36 : 0, seventh != 0 && fifth == 7 ? 28 : 0, ninth && fifth == 7 ? 14 : 0, 22 }));
+    switch (colour)
+    {
+        case add9: return { root, root + fifth, root + 14, root + 12 + third };
+        case seven: return { root, root + fifth, root + seventh, root + 12 + third };
+        case sus2: return { root, root + 7, root + 14, root + 19 };
+        case spread: break;
+    }
+    return { root, root + fifth, root + 12, root + 12 + third };
+}
+
+MidiNotes clean(const Plan& plan, const SongForm& form, const std::vector<ChordSymbol>& chords, const AccompanimentStyle& style, double quartersPerBar, double fromBar)
+{
+    MidiNotes out;
+    struct Chord
+    {
+        double from, to;
+        ChordTones tones;
+    };
+    std::vector<Chord> parsed;
+    for (const auto& symbol : chords)
+        if (const auto tones = accompaniment::parse(symbol.name); tones && symbol.length > 0.0)
+            parsed.push_back({ symbol.bar, symbol.end(), *tones });
+    if (parsed.empty())
+        return out;
+    const auto chordAt = [&](double bar) -> const Chord*
+    {
+        for (const auto& chord : parsed)
+            if (bar >= chord.from - tolerance && bar < chord.to - tolerance)
+                return &chord;
+        return nullptr;
+    };
+    const auto dynamic = form.hasDynamics();
+    const auto sixteenth = quartersPerBar / steps;
+    const auto seed = static_cast<juce::uint64>(static_cast<juce::int64>(plan.idea.seed));
+    // The hand's figure over the four notes, in eighths; the answering bar takes the next one.
+    static const int figures[][8] { { 0, 1, 2, 3, 2, 1, 2, 3 }, { 0, 2, 1, 2, 3, 2, 1, 2 }, { 0, 1, 3, 2, 0, 1, 3, 2 }, { 0, 3, 2, 3, 1, 3, 2, 3 } };
+    Rng taste(mix(seed, 0xC1EA2));
+    const auto figure = taste.below(4);
+    const auto firstBar = static_cast<int>(std::floor(parsed.front().from + tolerance));
+    const auto lastBar = static_cast<int>(std::ceil(parsed.back().to - tolerance));
+    juce::uint32 id = 0;
+    for (int barNumber = firstBar; barNumber < lastBar; ++barNumber)
+    {
+        const auto* bar = plan.at(barNumber);
+        if (bar == nullptr || ! bar->clean)
+            continue;
+        const auto index = barNumber - form.firstBar;
+        const auto scale = juce::isPositiveAndBelow(index, static_cast<int>(form.scales.size())) ? form.scales[static_cast<size_t>(index)] : juce::uint16 { 0 };
+        const auto partBar = form.partBar(barNumber);
+        const auto level = dynamic ? 0.8 + 0.28 * form.level(barNumber) : 1.0;
+        const auto until = std::min(bar->from, steps);
+        const auto& shape = figures[(figure + partBar % 2) % 4];
+        const Chord* sounding = nullptr;
+        const auto strike = [&](int step, int string, double force, double spread = 0.0)
+        {
+            const auto position = barNumber + static_cast<double>(step) / steps;
+            const auto* chord = chordAt(position);
+            if (chord == nullptr)
+                return;
+            if (chord != sounding)
+                string = spread > 0.0 ? string : 0; // a new chord is heard from its root
+            sounding = chord;
+            const auto notes = voicing(chord->tones, scale, plan.idea.seed);
+            // It rings until the chord goes or the band comes back, two bars at most.
+            const auto ends = std::min({ chord->to, barNumber + static_cast<double>(until) / steps + (until >= steps ? 1.0 : 0.0), position + 2.0 });
+            const auto start = (position - fromBar) * quartersPerBar + spread + 0.006 * noise(style.take, id, 0);
+            const auto length = std::max(sixteenth, (ends - position) * quartersPerBar - spread);
+            const auto struck = force * level * (1.0 + 0.07 * noise(style.take, id, 1));
+            out.push_back({ std::max(0.0, start), length, notes[static_cast<size_t>(juce::jlimit(0, 3, string))], std::max(66, accompaniment::openVelocity(struck)) });
+            ++id;
+        };
+        // Room for the player: in the answering bar the chord is left to ring, on the stage every bar.
+        const auto solo = juce::jlimit(0, maxSolo, form.idea.solo);
+        const auto leaves = bar->kind != Kind::whisper && (solo >= 2 || (solo == 1 && partBar % 2 == 1));
+        if (leaves)
+        {
+            if (until > 0)
+                for (int string = 0; string < 4; ++string)
+                    strike(0, string, 0.8 - 0.04 * string, 0.035 * string);
+            if (solo >= 2 && partBar % 2 == 0 && until > 10)
+                strike(10, 3, 0.66); // one note of its own in the bars that were the riff's
+        }
+        else if (bar->kind == Kind::whisper)
+        {
+            // Barely there: one note a beat, the chord from the bottom up.
+            for (int step = 0; step < until; step += 4)
+                strike(step, shape[step / 4 * 2 % 8] == 0 && step > 0 ? 2 : (step / 4) % 4, step == 0 ? 0.46 : 0.42);
+        }
+        else if (bar->kind == Kind::bridge)
+        {
+            // The chord strummed and left to ring, single notes above it on the riff's accents.
+            if (until > 0)
+                for (int string = 0; string < 4; ++string)
+                    strike(0, string, 0.78 - 0.04 * string, 0.035 * string);
+            auto high = 0;
+            for (int step = 4; step < until; ++step)
+                if ((bar->hits >> step) & 1u || (step % 4 == 0 && step >= 8))
+                    strike(step, 3 - (high++ % 3), 0.64);
+        }
+        else
+        {
+            // The riff's rhythm, played as an arpeggio: eighths, and where the riff has an accent off the
+            // eighths, the top note comes early and the next eighth is left out.
+            auto skip = -1;
+            for (int step = 0; step < until; ++step)
+            {
+                const auto accent = ((bar->hits >> step) & 1u) != 0;
+                if (step % 2 == 1)
+                {
+                    if (accent && step + 1 < until)
+                    {
+                        strike(step, 3, 0.86);
+                        skip = step + 1;
+                    }
+                    continue;
+                }
+                if (step == skip)
+                    continue;
+                const auto string = shape[step / 2];
+                strike(step, string, (string == 0 ? 0.9 : 0.78) + (accent ? 0.08 : 0.0) + (bar->kind == Kind::quiet ? -0.06 : 0.0));
+            }
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const MidiNote& a, const MidiNote& b) { return a.start < b.start; });
+    return out;
+}
+
+//==============================================================================
+// The drummer: a player with habits, not a table of grooves.
+
+struct Drummer
+{
+    const char* name;
+    double busy;  // ghost notes, pickups on the bass drum, how full the fills are
+    int hat;      // the verse: 0 eighths with the beat, 1 broad quarters, 2 eighths pushed on the offbeat, 3 sixteenths with one hand
+    int fills;    // 0 down the toms, 1 a snare roll into the toms, 2 linear with the bass drum, 3 heavy toms, 4 on the snare with accents
+    bool barks;   // opens the hi-hat on the riff's offbeat accents
+    int chorus;   // 0 ride, 1 open hi-hat, 2 crashes on every beat when it is loud, 3 ride with the bell on the beat
+};
+const Drummer drummers[] {
+    { "der Solide", 0.2, 0, 0, false, 0 },
+    { "der Treibende", 0.5, 2, 1, true, 1 },
+    { "der Verspielte", 0.85, 3, 2, true, 0 },
+    { "der Wuchtige", 0.35, 1, 3, false, 2 },
+    { "der Feine", 0.6, 0, 4, true, 3 },
+};
+
+juce::uint64 drumSeed(const JamIdea& idea) noexcept { return mix(static_cast<juce::uint64>(static_cast<juce::int64>(idea.seed)), 0xD12); }
+
+const Drummer& drummerOf(const JamIdea& idea, int variant)
+{
+    // The idea brings its drummer; every other variant is the next one at the kit.
+    Rng feel(mix(drumSeed(idea), 0xD0D0));
+    const auto players = static_cast<int>(std::size(drummers));
+    return drummers[static_cast<size_t>(((feel.below(players) + variant) % players + players) % players)];
+}
+
+juce::String drummerName(const JamIdea& idea, int variant)
+{
+    return text(drummerOf(idea, variant).name);
+}
+
 std::vector<DrumBar> drums(const Plan& plan, const SongForm& form, int variant)
 {
     std::vector<DrumBar> out(plan.bars.size());
     const auto idea = roll(plan.idea);
     const auto poly = juce::jlimit(0, maxPoly, plan.idea.poly);
-    const auto seed = mix(static_cast<juce::uint64>(static_cast<juce::int64>(plan.idea.seed)), 0xD12);
+    const auto seed = drumSeed(plan.idea);
+    const auto& drummer = drummerOf(plan.idea, variant);
     Rng feel(mix(seed, static_cast<juce::uint64>(variant)));
     // The drummer's habits: what the hi-hat does in the verse, where the ghost notes fall, the cymbal of the chorus.
-    const auto verseHat = feel.pick({ 50, 22, 28 });
-    static const juce::uint16 ghostSets[] { 0, 1u << 7, 1u << 9, (1u << 7) | (1u << 9), 1u << 15, (1u << 9) | (1u << 15), (1u << 2) | (1u << 9) };
-    const auto ghosts = ghostSets[feel.below(7)];
-    const auto chorusCymbal = feel.pick({ 45, 30, 25 });
+    const auto chorusCymbal = drummer.chorus;
     const auto preToms = feel.chance(0.5);
-    static const char* bigFills[] { "x-xxx-xx", "xxx-xx-x", "x-x-xxxx", "xx-xxxxx" };
-    static const char* smallFills[] { "x-xx", "xxx-", "x-x-", "xxxx" };
     const auto dynamic = form.hasDynamics();
     const auto count = static_cast<int>(plan.bars.size());
     const auto bandOf = [&](int index)
@@ -1471,10 +1858,13 @@ std::vector<DrumBar> drums(const Plan& plan, const SongForm& form, int variant)
     };
     const auto bit = [](juce::uint16 mask, int step) { return step >= 0 && step < steps && ((mask >> step) & 1u) != 0; };
 
+    auto part = -1;
     for (int index = 0; index < count; ++index)
     {
         const auto& bar = plan.bars[static_cast<size_t>(index)];
         auto& lanes = out[static_cast<size_t>(index)];
+        if (index == 0 || form.partBar(form.firstBar + index) == 0)
+            ++part;
         if (bar.kind == Kind::rest)
             continue;
         const auto put = [&](Lane lane, int step, int velocity)
@@ -1516,9 +1906,66 @@ std::vector<DrumBar> drums(const Plan& plan, const SongForm& form, int variant)
             kicks |= bit(backbeat, 8) ? (1u << 10) : (1u << 8);
         if (bar.kind == Kind::pre && ! stops && preToms)
             kicks |= 0x1111; // on every beat under the toms
+        // The answering bar gets a pickup: a sixteenth on the bass drum into one of the riff's accents.
+        Rng habit(mix(mix(seed, static_cast<juce::uint64>(variant) + 0x6057), static_cast<juce::uint64>(part * 2 + partBar % 2)));
+        const auto partLength = partLengthAt(form, index);
+        const auto secondHalf = partLength >= 4 && partBar >= partLength / 2;
+        auto pickup = -1;
+        if (partBar % 2 == 1 && ! stops && ! breakdown && band >= 3 && habit.chance(0.25 + 0.6 * drummer.busy))
+            for (int step = 15; step >= 3 && pickup < 0; --step)
+                if (bit(kicks, step) && step % 2 == 0 && ! bit(kicks, step - 1) && ! bit(kicks, step - 2) && ! bit(backbeat, step - 1))
+                    pickup = step - 1;
         for (int step = 0; step < steps; ++step)
             if (bit(kicks, step))
                 put(kick, step, step == 0 ? 118 : bit(bar.hits, step) ? 112 : 102);
+        if (pickup >= 0)
+            put(kick, pickup, 88);
+
+        // Ghost notes: where the hand has time - dragged into the backbeat, after it, and where the riff leaves a gap.
+        // The same in every two bars of a part, so that it is a groove, and others in the next part.
+        juce::uint16 ghosts = 0;
+        {
+            auto wanted = static_cast<int>(std::lround(drummer.busy * 3.4)) + (secondHalf ? 1 : 0);
+            if (band <= 2)
+                wanted = std::min(wanted, 1);
+            std::array<int, steps> weight {};
+            for (int step = 1; step < steps; ++step)
+            {
+                if (bit(kicks, step) || bit(backbeat, step) || step == pickup)
+                    continue;
+                auto value = step % 2 == 1 ? 3 : 1;
+                if (bit(backbeat, step + 1))
+                    value += 5;
+                if (bit(backbeat, step - 1))
+                    value += 3;
+                if (! bit(bar.onsets, step))
+                    value += 2;
+                if (bit(kicks, step - 1) || bit(kicks, step + 1))
+                    value = std::max(1, value / 2);
+                weight[static_cast<size_t>(step)] = value;
+            }
+            for (int chosen = 0; chosen < wanted; ++chosen)
+            {
+                const auto total = std::accumulate(weight.begin(), weight.end(), 0);
+                if (total <= 0)
+                    break;
+                auto roll = habit.below(total);
+                for (int step = 0; step < steps; ++step)
+                {
+                    if (roll < weight[static_cast<size_t>(step)])
+                    {
+                        ghosts = static_cast<juce::uint16>(ghosts | (1u << step));
+                        weight[static_cast<size_t>(step)] = 0;
+                        if (step > 0)
+                            weight[static_cast<size_t>(step - 1)] = 0; // no two in a row
+                        if (step + 1 < steps)
+                            weight[static_cast<size_t>(step + 1)] = 0;
+                        break;
+                    }
+                    roll -= weight[static_cast<size_t>(step)];
+                }
+            }
+        }
 
         if (stops)
         {
@@ -1536,8 +1983,8 @@ std::vector<DrumBar> drums(const Plan& plan, const SongForm& form, int variant)
                     put(snare, step, bar.kind == Kind::chorus ? 118 : 110);
             if (verseLike || halfTime)
                 for (int step = 0; step < steps; ++step)
-                    if (bit(ghosts, step) && ! bit(kicks, step) && ! bit(backbeat, step))
-                        put(snare, step, 36);
+                    if (bit(ghosts, step))
+                        put(snare, step, bit(backbeat, step + 1) ? 44 : 34);
         }
 
         // Cymbals.
@@ -1571,6 +2018,8 @@ std::vector<DrumBar> drums(const Plan& plan, const SongForm& form, int variant)
                     put(crash, step, 100);
             else if (chorusCymbal == 1)
                 eighths(openHat, 92, 72);
+            else if (chorusCymbal == 3)
+                eighths(ride, 118, 70); // the bell on the beat
             else
                 eighths(ride, 100, 74);
         }
@@ -1591,17 +2040,43 @@ std::vector<DrumBar> drums(const Plan& plan, const SongForm& form, int variant)
             eighths(ride, 94, 64);
         else if (bar.kind == Kind::loud)
             eighths(openHat, 88, 70);
-        else if (verseHat == 1)
-        {
-            for (int step = 0; step < steps; step += 4)
-                put(closedHat, step, 98);
-            if (partBar % 2 == 1)
-                put(openHat, 14, 84);
-        }
         else
         {
-            eighths(closedHat, 98, 70);
-            if (verseHat == 2 && partBar % 2 == 1)
+            // The verse: the hand on the hi-hat as this drummer holds it, a little firmer in the second half of the part.
+            const auto lift = secondHalf ? 6 : 0;
+            switch (drummer.hat)
+            {
+                case 1:
+                    for (int step = 0; step < steps; step += 4)
+                        put(closedHat, step, 102 + lift);
+                    break;
+                case 2:
+                    eighths(closedHat, 72, 98 + lift);
+                    break;
+                case 3:
+                    // Sixteenths with one hand: it leaves the hi-hat for the backbeat.
+                    for (int step = 0; step < steps; ++step)
+                        if (! bit(backbeat, step))
+                            put(closedHat, step, step % 4 == 0 ? 96 + lift : step % 2 == 0 ? 66 : 46);
+                    break;
+                default:
+                    eighths(closedHat, 98 + lift, 70);
+                    break;
+            }
+            // The hi-hat barks with the riff: open on an accent off the beat, closed by the foot on the next eighth.
+            auto barked = false;
+            if (drummer.barks && band >= 3)
+                for (int step = 2; step < steps; step += 4)
+                    if (bit(bar.hits, step) && ! bit(backbeat, step))
+                    {
+                        clear(closedHat, step, step + 1);
+                        put(openHat, step, 96);
+                        if (step + 2 < steps && lanes[closedHat][static_cast<size_t>(step + 2)] == 0)
+                            put(pedalHat, step + 2, 70);
+                        barked = true;
+                    }
+            // ... or it opens at the end of every second bar.
+            if (! barked && partBar % 2 == 1 && bar.tail == Tail::none && habit.chance(0.35 + 0.4 * drummer.busy))
             {
                 clear(closedHat, 14);
                 put(openHat, 14, 84);
@@ -1639,21 +2114,55 @@ std::vector<DrumBar> drums(const Plan& plan, const SongForm& form, int variant)
             case Tail::fill:
             case Tail::run:
             {
+                // A fill of this drummer's kind, made for this bar: it plays what the band plays there and fills the gaps.
                 const auto from = bar.from <= 8 ? 8 : 12;
+                const auto length = steps - from;
                 silence(from);
-                const auto* shape = from == 8 ? bigFills[feel.below(4)] : smallFills[rng.below(4)];
+                const auto density = 0.6 * drummer.busy + (band >= 5 ? 0.25 : band >= 4 ? 0.15 : 0.0) + (from == 8 ? 0.1 : 0.0);
+                std::array<bool, steps> on {};
+                for (int step = from; step < steps; ++step)
+                    on[static_cast<size_t>(step)] = bit(bar.onsets, step) || (step % 2 == 0 ? rng.chance(0.5 + 0.5 * density) : rng.chance(0.85 * density));
+                on[static_cast<size_t>(from)] = true;
+                on[14] = true;
+                if (drummer.fills == 3)
+                    for (int step = from + 1; step < 13; step += 2)
+                        on[static_cast<size_t>(step)] = false; // heavy: eighths, the sixteenths only at the very end
+                auto played = 0;
                 for (int step = from; step < steps; ++step)
                 {
-                    if (shape[step - from] != 'x' && ! bit(bar.onsets, step))
+                    if (! on[static_cast<size_t>(step)])
                         continue;
-                    const auto quarter = (step - from) * 4 / (steps - from);
-                    const auto lane = from == 8 ? (quarter == 0 ? snare : quarter == 1 ? highTom : quarter == 2 ? midTom : lowTom)
-                                                : (step < 14 ? snare : step == 14 ? midTom : lowTom);
-                    hit(lane, step, 92 + 3 * (step - from) + (bit(bar.hits, step) ? 8 : 0));
+                    const auto along = static_cast<double>(step - from) / length;
+                    const auto quarter = (step - from) * 4 / length;
+                    auto lane = snare;
+                    switch (drummer.fills)
+                    {
+                        case 0: lane = quarter == 0 ? snare : quarter == 1 ? highTom : quarter == 2 ? midTom : lowTom; break;
+                        case 1: lane = step < 12 ? snare : step == 12 ? highTom : step == 13 ? midTom : lowTom; break;
+                        case 2:
+                        {
+                            // Linear: never two limbs at once, every third stroke is the foot.
+                            static const Lane hands[] { snare, highTom, snare, midTom, snare, lowTom };
+                            lane = played % 3 == 2 ? kick : hands[(played - played / 3) % 6];
+                            break;
+                        }
+                        case 3: lane = step >= 14 ? lowTom : (step / 2) % 2 == 0 ? midTom : lowTom; break;
+                        default: lane = step == 15 && from == 8 ? lowTom : snare; break;
+                    }
+                    const auto accent = bit(bar.hits, step) || step == from;
+                    const auto level = drummer.fills == 4 && ! accent ? 54 + static_cast<int>(20 * along) // a roll with accents
+                                                                      : 88 + static_cast<int>(20 * along) + (accent ? 8 : 0);
+                    hit(lane, step, level);
+                    ++played;
                 }
-                hit(kick, from, 108);
-                if (from == 8)
-                    hit(kick, 12, 108);
+                if (drummer.fills != 2)
+                {
+                    hit(kick, from, 108);
+                    if (from == 8)
+                        hit(kick, 12, 108);
+                    if (drummer.fills == 3)
+                        hit(kick, 10, 100);
+                }
                 break;
             }
             case Tail::stop:
@@ -1694,24 +2203,68 @@ std::vector<DrumBar> drums(const Plan& plan, const SongForm& form, int variant)
             }
         }
 
+        // Under the clean guitar the stick lies across the snare.
+        if (bar.clean)
+            for (int step = 0; step < std::min(bar.from, steps); ++step)
+                if (const auto level = lanes[snare][static_cast<size_t>(step)]; level >= 60)
+                {
+                    lanes[rim][static_cast<size_t>(step)] = static_cast<juce::uint8>(std::min(127, level + 4));
+                    lanes[snare][static_cast<size_t>(step)] = 0;
+                }
+
+        // The arranger's rests: cymbals only, or nothing - up to the tail, and a pickup into the band's entrance.
+        const auto reducedBefore = index > 0 && plan.bars[static_cast<size_t>(index - 1)].drumRole > 0;
+        if (bar.drumRole > 0)
+        {
+            for (int lane = 0; lane < numDrumLanes; ++lane)
+                if (bar.drumRole == 2 || (lane != closedHat && lane != pedalHat && lane != openHat && lane != ride))
+                    clear(static_cast<Lane>(lane), 0, bar.from);
+            const auto nextFull = index + 1 < count && plan.bars[static_cast<size_t>(index + 1)].drumRole == 0 && plays(plan.bars[static_cast<size_t>(index + 1)].kind);
+            if (nextFull && bar.tail == Tail::none)
+            {
+                put(snare, 13, 84);
+                put(snare, 14, 98);
+                put(lowTom, 15, 108);
+            }
+        }
+
         // A crash opens what is new - unless it gets quieter there.
         if (index > 0 && band >= 3 && bar.kind != Kind::whisper)
         {
             const auto& before = plan.bars[static_cast<size_t>(index - 1)];
             const auto afterTail = before.tail != Tail::none && before.tail != Tail::push;
             const auto newPart = partBar == 0 && (! dynamic || form.level(barNumber) >= form.level(barNumber - 1) - 0.02);
-            if ((afterTail || newPart) && before.kind != Kind::ending && ! bar.tied)
+            if ((afterTail || newPart || (reducedBefore && bar.drumRole == 0) || (before.clean && ! bar.clean)) && before.kind != Kind::ending && ! bar.tied && bar.drumRole < 2)
             {
                 for (const auto lane : { closedHat, openHat, ride })
                     clear(lane, 0, 1);
                 put(crash, 0, 112);
             }
         }
-        else if (index == 0 && band >= 4)
+        else if (index == 0 && band >= 4 && bar.drumRole == 0)
         {
             for (const auto lane : { closedHat, openHat, ride })
                 clear(lane, 0, 1);
             put(crash, 0, 108);
+        }
+
+        // Two hands, two feet: where more is written than a drummer has limbs, the time-keeping hand gives way.
+        for (int step = 0; step < steps; ++step)
+        {
+            const auto at = static_cast<size_t>(step);
+            if (lanes[openHat][at] > 0)
+                lanes[closedHat][at] = lanes[pedalHat][at] = 0;
+            static const Lane giveWay[] { closedHat, ride, openHat, rim, clap, highTom, midTom, crash };
+            const auto hands = [&]
+            {
+                auto used = 0;
+                for (const auto lane : { snare, rim, clap, closedHat, openHat, lowTom, midTom, highTom, crash, ride })
+                    used += lanes[lane][at] > 0 ? 1 : 0;
+                return used;
+            };
+            for (const auto lane : giveWay)
+                if (hands() > 2)
+                    lanes[lane][at] = 0;
         }
     }
     return out;

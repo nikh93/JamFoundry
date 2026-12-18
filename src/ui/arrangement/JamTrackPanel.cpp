@@ -432,7 +432,7 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
     rows[drums]->addOption(text("Groove"), genre);
     drumRoll.setButtonText(text("Andere Variante würfeln"));
     drumRoll.setName(text("Andere Variante würfeln"));
-    drumRoll.setTooltip(text("Andere Grooves und Fills desselben Stils. Die gewählte Variante bleibt, wenn das Schlagzeug später den Songteilen folgt. "
+    drumRoll.setTooltip(text("Im Stil „Zum Riff“ setzt sich ein anderer Schlagzeuger ans Set (fünf Spielertypen). Sonst: andere Grooves und Fills desselben Stils. Die gewählte Variante bleibt, wenn das Schlagzeug später den Songteilen folgt. "
                              "In den Stilen „Zum Riff“ und Rock bestimmen Riff und Songteile den Groove; dort ändern sich vor allem die Fills."));
     drumRoll.onClick = [this] { ++drumVariant; refresh(); };
     rows[drums]->addOption({}, drumRoll);
@@ -446,6 +446,10 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
            text("Wie weit das komponierte Riff gegen den Takt läuft. Leicht: Akzente in Dreiergruppen und Hemiolen. Mittel: eine Figur von 5, 6 oder 7 Sechzehnteln wandert über den 4/4-Takt. "
                 "Stark: längere Zyklen, auch im Pre-Chorus, dazu Triolen. Insane: Zyklen bis 13 Sechzehntel über acht Takte, Becken im eigenen Kreis, Quintolen und 5 gegen 4."));
     poly.onChange = [this] { idea.poly = std::max(0, poly.getSelectedItemIndex()); refresh(); };
+    choice(solo, daw::composer::soloNames(), 0, text("Platz für dich"),
+           text("Wie viel Raum die Band deinem Spiel lässt. Volle Band: das Riff läuft durch. Frage und Antwort: Die Gitarren spielen einen Takt Riff und lassen im nächsten "
+                "einen Akkord stehen, Bass und Schlagzeug laufen weiter; die Antwort spielst du. Bühne frei: Die Gitarren setzen nur Akzente und liegende Akkorde, zum Solieren."));
+    solo.onChange = [this] { idea.solo = std::max(0, solo.getSelectedItemIndex()); refresh(); };
     ideaLabel.setName(text("Song-Idee"));
     ideaLabel.setColour(juce::Label::textColourId, Theme::amber());
     ideaLabel.setFont(juce::FontOptions(13.0f));
@@ -458,6 +462,16 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
     rows[guitars]->addOption(text("Spielweise"), guitarRhythm);
     rows[guitars]->addOption(text("Riff"), riff);
     rows[guitars]->addOption(text("Polyrhythmik"), poly);
+    rows[guitars]->addOption(text("Platz für dich"), solo);
+    cleanGuitar.setButtonText(text("Clean-Gitarre in den ruhigen Teilen"));
+    cleanGuitar.setName(text("Clean-Gitarre"));
+    cleanGuitar.setTooltip(text("Eine dritte Gitarrenspur über einen cleanen Amp: Im Intro, in leisen Strophen und oft in der Bridge spielt sie Arpeggien und liegende Akkorde "
+                                "mit Farben aus der Tonart (add9, sus2, Septimen), die verzerrten Gitarren pausieren dort. Nur mit dem Riff „Komponiert“."));
+    cleanGuitar.setColour(juce::ToggleButton::textColourId, Theme::text());
+    cleanGuitar.setColour(juce::ToggleButton::tickColourId, Theme::amber());
+    cleanGuitar.setToggleState(true, juce::dontSendNotification);
+    cleanGuitar.onClick = [this] { refresh(); };
+    rows[guitars]->addOption({}, cleanGuitar);
     rows[guitars]->addOption(text("Song-Idee"), ideaLabel);
     rows[guitars]->addOption({}, ideaRoll);
 
@@ -516,7 +530,7 @@ JamTrackPanel::JamTrackPanel(daw::ArrangementController& c, std::function<juce::
         { "tonic", &tonic }, { "scale", &mode }, { "length", &length }, { "dynamics", &dynamics }, { "rollChords", &roll },
         { "groove", &genre }, { "rollDrums", &drumRoll }, { "playing", &guitarRhythm }, { "riff", &riff },
         { "registration", &registration }, { "range", &padRange }, { "colours", &padColour }, { "swell", &swell },
-        { "rhythm", &shimmerRhythm }, { "poly", &poly }, { "idea", &ideaLabel }, { "rollIdea", &ideaRoll } };
+        { "rhythm", &shimmerRhythm }, { "poly", &poly }, { "idea", &ideaLabel }, { "rollIdea", &ideaRoll }, { "solo", &solo }, { "clean", &cleanGuitar } };
     for (const auto& [key, option] : options)
         anchors.add("jamtrack.option", *option, juce::String(key));
     // Revision 6: each scope button, each block's switch and its "Anpassen".
@@ -702,6 +716,7 @@ daw::ArrangementController::JamRequest JamTrackPanel::request() const
     band.organ = on(organ);
     band.rhythm = std::max(0, guitarRhythm.getSelectedItemIndex());
     band.riff = std::max(0, riff.getSelectedItemIndex());
+    band.clean = cleanGuitar.getToggleState();
     if (const auto index = registration.getSelectedItemIndex(); juce::isPositiveAndBelow(index, static_cast<int>(daw::Organ::presets().size())))
         band.organPreset = daw::Organ::presets()[static_cast<size_t>(index)].id;
     wanted.band = band.drums || band.bass || band.guitars || band.organ;
@@ -748,17 +763,21 @@ void JamTrackPanel::refresh()
     scaleTip.setText(daw::harmony::pentatonicTip(rolled.key), juce::dontSendNotification);
     const auto variantWords = drumVariant > 0 ? dot() + text("Variante ") + juce::String(drumVariant + 1) : juce::String();
     const auto drumsCompose = genre.getText() == daw::composer::drumStyle();
-    const auto grooveWords = drumsCompose ? text("spielt das Riff mit, Fills zu seinen Phrasenenden") : genre.getText() + text("-Grooves, folgen Songteilen und Dynamik");
+    const auto grooveWords = drumsCompose ? text("spielt das Riff mit") + dot() + text("am Schlagzeug: ") + daw::composer::drummerName(idea, drumVariant) : genre.getText() + text("-Grooves, folgen Songteilen und Dynamik");
     rows[drums]->setSummary(exists[drums] && on(drums) ? text("spielt die vorhandene Drum-Spur neu ein") + dot() + grooveWords + variantWords
                                                        : again(drums, grooveWords + variantWords), on(drums));
     const auto composes = riff.getSelectedItemIndex() == daw::accompaniment::composedRiff;
     poly.setSelectedItemIndex(juce::jlimit(0, daw::composer::maxPoly, idea.poly), juce::dontSendNotification);
     poly.setEnabled(composes || drumsCompose);
+    solo.setSelectedItemIndex(juce::jlimit(0, daw::composer::maxSolo, idea.solo), juce::dontSendNotification);
+    solo.setEnabled(composes);
+    cleanGuitar.setEnabled(composes);
+    const auto withClean = composes && cleanGuitar.getToggleState();
     ideaRoll.setEnabled(composes || drumsCompose);
     ideaLabel.setText(composes || drumsCompose ? daw::composer::describe(idea) : text("nur mit dem Riff „Komponiert“"), juce::dontSendNotification);
     rows[rockBass]->setSummary(again(rockBass, composes ? text("spielt das Riff der Gitarren mit")
                                                         : on(drums) || hadDrums ? text("spielt mit der Bassdrum") : text("spielt ein Rock-Muster, bis es eine Drum-Spur gibt")), on(rockBass));
-    rows[guitars]->setSummary(again(guitars, text("gedoppelt links/rechts") + dot() + text("Riff: ") + shortName(riff.getText())), on(guitars));
+    rows[guitars]->setSummary(again(guitars, text("gedoppelt links/rechts") + (withClean ? text(" + Clean-Gitarre") : juce::String()) + dot() + text("Riff: ") + shortName(riff.getText())), on(guitars));
     rows[organ]->setSummary(again(organ, text("Akkorde und Stabs") + dot() + shortName(registration.getText())), on(organ));
     rows[pad]->setSummary(again(pad, text("Flächen, Lage ") + padRange.getText().toLowerCase() + (swell.getToggleState() ? text(", anschwellend") : juce::String())), on(pad));
     rows[subBass]->setSummary(again(subBass, text("Grundton tief")), on(subBass));
@@ -780,7 +799,7 @@ void JamTrackPanel::refresh()
         parts.add(juce::String(bars) + text(" Takte Akkorde"));
     auto tracks = static_cast<int>(wanted.layers.layers.size());
     if (wanted.band)
-        tracks += (wanted.rock.drums && wanted.rock.drumTrack.isNull() ? 1 : 0) + (wanted.rock.bass ? 1 : 0) + (wanted.rock.guitars ? 2 : 0) + (wanted.rock.organ ? 1 : 0);
+        tracks += (wanted.rock.drums && wanted.rock.drumTrack.isNull() ? 1 : 0) + (wanted.rock.bass ? 1 : 0) + (wanted.rock.guitars ? (wanted.rock.clean && wanted.rock.riff == daw::accompaniment::composedRiff ? 3 : 2) : 0) + (wanted.rock.organ ? 1 : 0);
     const auto redoDrums = wanted.band && wanted.rock.drums && ! wanted.rock.drumTrack.isNull();
     if (redoDrums)
         parts.add(text("Drum-Spur neu"));
@@ -796,6 +815,7 @@ void JamTrackPanel::refresh()
         const auto hasOptions = editedBlock == drums || editedBlock == guitars || editedBlock == pad || editedBlock == shimmer;
         ok.setEnabled(true);
         swell.setEnabled(false); // a choice of the pad's instrument, made when the track was created
+        cleanGuitar.setEnabled(false); // a track of its own, made with the band
         result.setText(hasOptions ? keys::localise(text("Erzeugt die Spur neu. Strg+Z nimmt es zurück."))
                                   : editedBlock == organ ? text("Die Registrierung wählst du am Instrument-Knopf der Spur.")
                                                          : text("Diese Spur hat keine eigenen Stil-Einstellungen."),
@@ -868,6 +888,7 @@ void JamTrackPanel::create()
     {
         wanted.rock.guitarLeft = guitarSound(0);
         wanted.rock.guitarRight = guitarSound(1);
+        wanted.rock.guitarClean = guitarSound(2);
     }
     if (wanted.layers.space && ! wanted.layers.layers.empty() && spaceEffect)
         wanted.layers.spaceEffect = spaceEffect();
